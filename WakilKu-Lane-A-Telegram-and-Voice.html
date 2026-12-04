@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WakilKu · Lane A · Telegram &amp; voice</title>
+<style>:root {--accent:#08675d}
+
+:root {color-scheme:light; --ink:#162e34; --muted:#455b61; --rule:#cfdcda}
+* {box-sizing:border-box}
+body {margin:0; background:#f4f7f6; color:var(--ink); font:16px/1.56 system-ui,sans-serif}
+main, nav, footer {max-width:900px; margin:auto; padding-inline:clamp(18px,5vw,56px)}
+nav, footer {display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; padding-block:18px; font-size:.86rem}
+a {color:var(--accent); text-underline-offset:3px}
+nav strong {margin-right:auto}
+[aria-current=page] {font-weight:750}
+section {margin-block:10px 32px}
+header {border-top:5px solid var(--accent); padding-top:20px}
+.kicker, dt {font-weight:700; color:var(--accent)}
+h1,h2,h3 {line-height:1.16; letter-spacing:-.03em}
+h1 {font-size:clamp(2.1rem,6vw,3.8rem); margin:5px 0 20px}
+h2 {font-size:1.55rem; margin:0 0 10px}
+h3 {font-size:1.12rem; margin:0}
+p {margin:7px 0 12px}
+.lead {font-size:1.12rem}
+dl {background:white; padding:16px 20px; border-left:3px solid var(--accent); margin:16px 0 0}
+dl div {display:grid; grid-template-columns:7.8rem 1fr; padding-block:5px}
+dd {margin:0; overflow-wrap:anywhere}
+ol {list-style:none; margin:15px 0 0; padding:0}
+li {display:grid; grid-template-columns:7.8rem 1fr; padding:19px 0 7px; border-top:1px solid var(--rule)}
+.time {font-weight:720; color:var(--accent); font-variant-numeric:tabular-nums}
+.check {color:var(--muted)}
+footer {border-top:1px solid var(--rule)}
+@media(max-width:620px){li, dl div{grid-template-columns:1fr;gap:5px} nav strong{width:100%}}
+@media print {body{background:white;font-size:10pt} main{max-width:none;padding:0} nav,footer{display:none} li,dl{break-inside:avoid} h2,h3{break-after:avoid} section{margin-bottom:12px}}
+</style>
+</head>
+<body>
+<nav aria-label="Team work plans"><strong>WakilKu / Team Agamemnon</strong> <a href="WakilKu-Lane-A-Telegram-and-Voice.html" aria-current="page">Lane A</a> <a href="WakilKu-Lane-B-Backend-and-Security.html">Lane B</a> <a href="WakilKu-Lane-C-Agents-and-Dashboard.html">Lane C</a> <a href="WakilKu-Project-Specification.html">Project specification</a> <a href="WakilKu-Demo-Plan.html">Live demo plan and stage script</a></nav>
+<main>
+<section aria-labelledby="summary">
+<header><div class="kicker">Developer A · 5 December 2026</div><h1>Telegram &amp; voice</h1></header>
+<h2 id="summary">Summary</h2><p class="lead">Turn a seller’s voice note into a listing they can review, then guide a buyer through checkout in a separate Telegram chat.</p>
+<dl><div><dt>Deliver</dt><dd>Two working bots, editable listing drafts, product photos, receipt intake and confirmations routed to the right chat.</dd></div>
+<div><dt>Code you own</dt><dd>src/bots/ · src/voice/ · src/media/</dd></div>
+<div><dt>Handoffs</dt><dd>Give C a transcript and trusted session context. Send confirmed actions directly to B and deliver the resulting messages.</dd></div>
+<div><dt>Agent instruction</dt><dd>Read the <a href="WakilKu-Project-Specification.html">main spec</a> and your lane. Use the agreed contracts, work within your lane, and verify each checkpoint. Flag any shared contract change before implementing it.</dd></div></dl>
+</section>
+<section aria-labelledby="plan"><h2 id="plan">Execution plan</h2>
+<p>Planned checkpoints in Malaysia time. At kickoff, confirm event timing and name the integration and presentation owners. Keep the final hour for rehearsal and submission.</p>
+<ol><li><span class="time">10:00</span><div><h3>Agree on the Telegram handoffs</h3><p>With B, agree on the authenticated context, callback IDs and service results. With C, agree on the text, transcript, media reference and reply format. Configure two grammY bots with separate tokens and a preconfigured seller Telegram ID.</p><p class="check"><strong>Check</strong> · Send a text to each bot against a mock agent. Verify that an unrecognised seller ID cannot open the owner menu.</p></div></li>
+<li><span class="time">11:30</span><div><h3>Make the voice listing usable</h3><p>Transcribe a BM or English voice note and show the transcript. For “kerepek pisang RM15 satu pek, stok ada 20,” show the exact product, unit price and stock returned in the draft. Offer Confirm, Edit and Cancel. Attach an optional photo and use shared storage or re-upload it through the buyer bot. Add spoken replies with visible text.</p><p class="check"><strong>Check</strong> · Correct a misheard price. Only the corrected draft can be published. Use inline confirmation while trusted voice confirmation remains undecided.</p></div></li>
+<li><span class="time">13:00</span><div><h3>Connect both chats to the real services</h3><p>Run listing confirmation, buyer browsing, multi-item cart and quote confirmation with B and C. Bind each button press to the authenticated user and the specific pending action or quote. Show totals from the service result.</p><p class="check"><strong>Check</strong> · Publish the voice listing in the seller chat and buy it from the buyer chat. A second tap on Confirm leaves the original order and stock count intact.</p></div></li>
+<li><span class="time">14:30</span><div><h3>Close the approval and payment loops</h3><p>Send the seller one notification when B creates an eligible request. Route Approve, Reject and Counter to that request and show any new counter to the buyer for acceptance. Collect a receipt against the buyer’s own order and show the seller the exact payment decision. Report notification delivery success or failure to B.</p><p class="check"><strong>Check</strong> · A receipt moves the order into review. After checking funds, the seller can verify it. If the full loop is behind, switch the demo to B’s clearly labelled trusted mock payment.</p></div></li>
+<li><span class="time">15:30</span><div><h3>Freeze the chat flows</h3><p>Try a stale button, another buyer’s order, a repeated approval and a mistyped voice amount. Keep transcripts readable and use demo payment details.</p><p class="check"><strong>Check</strong> · Prepare the two Telegram chats and a repeatable voice note for rehearsal.</p></div></li>
+<li><span class="time">16:00–17:00</span><div><h3>Rehearse the live interactions</h3><p>Start from B’s seed and run the three-minute demo twice with the team. Capture the working chats for the backup recording and hand them to the presentation owner before submission.</p><p class="check"><strong>Check</strong> · Both runs reach the same confirmed listing, checkout and seller decision without manual fixes.</p></div></li></ol>
+</section>
+</main>
+<footer aria-label="Source sections"><strong>Specification</strong> <a href="WakilKu-Project-Specification.html#seller">Seller workflow</a> <a href="WakilKu-Project-Specification.html#buyer">Buyer checkout</a> <a href="WakilKu-Project-Specification.html#orders">Payment and stock</a></footer>
+</body></html>

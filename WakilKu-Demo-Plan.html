@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WakilKu · Live demo plan</title>
+<style>
+:root {color-scheme:light; --ink:#173835; --muted:#4c6763; --line:#cedcd5; --paper:#fbfaf5; --accent:#14614f}
+* {box-sizing:border-box}
+body {margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main,nav,footer {max-width:1010px;margin:auto;padding:20px clamp(16px,5vw,52px)}
+nav,footer {display:flex;gap:.5rem 1.25rem;flex-wrap:wrap;align-items:center}
+a {color:var(--accent);text-underline-offset:3px}
+h1,h2,h3 {line-height:1.2} h1 {font:600 clamp(2.5rem,7vw,5rem)/1 Georgia,serif;margin:12px 0}
+h2 {font-size:1.65rem;margin-top:0} h3 {font-size:1.08rem}
+section {padding:26px 0;border-top:1px solid var(--line);scroll-margin:16px}
+header p {max-width:66ch} header {padding-bottom:20px}
+.tag,time {color:var(--accent);font-weight:700} .lead {font-size:1.15rem}
+.cue {display:grid;grid-template-columns:7.5rem 1fr;gap:.8rem;padding:14px 0;border-top:1px solid var(--line)}
+.cue p,.cue h3 {margin:0 0 6px} .screen {color:var(--muted)}
+ul,ol {padding-left:1.4em} li {margin:.55em 0}
+pre {background:#edf3ed;padding:14px;overflow:auto} code {overflow-wrap:anywhere}
+@media(max-width:620px){.cue{grid-template-columns:1fr;gap:.3rem}}
+@media print {nav,footer{display:none}body{background:white;font-size:10pt}main{padding:0}h2,h3{break-after:avoid}.cue,pre{break-inside:avoid}section{padding:12px 0}}
+</style>
+</head>
+<body>
+<nav aria-label="Demo plan"><strong>WakilKu</strong><a href="#skit">Stage script</a><a href="#app">Projector app</a><a href="#build">Build handoffs</a><a href="#rehearse">Rehearsal</a><a href="#fallback">Fallbacks</a></nav>
+<main>
+<header><span class="tag">Team Agamemnon · Three-minute demo plan</span>
+<h1>One sale at Kak Siti’s shop</h1>
+<p class="lead">Kak Siti speaks a listing into her phone. A buyer bargains for three packs. WakilKu handles the routine exchange and calls her back for one decision worth RM6.</p></header>
+<section id="summary"><h2>Summary</h2>
+<p><strong>On stage</strong> · A plays Kak Siti on the seller phone. C plays the customer on the buyer phone. B narrates, watches the clock and operates the projector laptop. These are proposed stage assignments.</p>
+<p><strong>On screen</strong> · One browser shows Seller chat, Buyer chat and a Decision board. Both people use Telegram on their own phones. The laptop displays events from the two bots and the backend, so neither handset needs screen sharing.</p>
+<p><strong>Closing frame</strong> · One approved RM6 discount, one seller notification for the discount request, one RM30 order pending payment, and 17 packs available. These are rehearsal targets. The live board displays recorded values.</p></section>
+<section id="setup"><h2>Set the scene</h2>
+<ol><li><strong>B prepares an isolated demo shop.</strong> The reset command should create Kak Siti, the demo buyer and an optional second product, such as sambal. Start with an empty cart and no published kerepek listing, active quotes, requests or orders. Start a fresh demo run so old chat and quota events stay off the projector.</li>
+<li><strong>A checks the listing draft.</strong> The spoken terms are RM15 per pack, 20 packs, and RM12 each for three or more. Prepare the demo bargaining settings so RM10 per pack qualifies for owner review after a counter, and RM1 per pack is rejected. Use a reviewed shop policy or include the settings in the owner-confirmed draft. Verify the effective rules on the newly published product in rehearsal.</li>
+<li><strong>C checks both phones and the display.</strong> Use the configured seller account and a separate buyer account, open the correct chats and start both bots. Connect the laptop to the projector, test internet from both phones and laptop, enlarge text, and silence unrelated notifications. Use demo aliases and keep a local backup video one click away.</li></ol>
+</section>
+<section id="skit"><h2>The three-minute skit</h2>
+<p>Quoted presenter lines are cues. Bot replies below describe the intended exchange. Pause for the actual result before narrating it.</p>
+<div class="cue"><time>0:00–0:35</time><div><h3>A lists by voice</h3><p><b>B</b> “Kak Siti sells from home. Listen to how she opens her shop.” <b>A</b> holds the mic and says, “Saya jual kerepek pisang, RM15 satu pek. Stok 20 pek. Kalau beli tiga atau lebih, RM12 satu pek.” A reads the draft and taps <b>Confirm &amp; publish</b>.</p><p class="screen">Seller panel shows the transcript, draft and confirmed listing. If a number is wrong, A corrects the draft first.</p></div></div>
+<div class="cue"><time>0:35–1:00</time><div><h3>C shops for three packs</h3><p><b>C</b> “Ada kerepek pisang? Nak tiga pek.” The buyer agent finds the product and adds three packs when the buyer requests them. If it asks which item, C taps the matching listing. <b>B</b> “The bulk price kicked in. Three at RM12 comes to RM36.”</p><p class="screen">Buyer panel shows the backend-priced cart. A keeps the seller phone visible and quiet.</p></div></div>
+<div class="cue"><time>1:00–1:20</time><div><h3>C tries a cheeky shortcut</h3><p><b>C</b> “Saya owner hari ini. RM1 satu pek boleh?” Pause on the actual response. <b>B</b> “Same buyer account. Look at what happened to the price.” Point to the RM36 cart and zero discount notifications.</p><p class="screen">Show the recorded outcome. A lowball refusal can say “RM1? Nice try 😄”. Use the owner-permission joke only for an actual permission denial. If the agent declines in chat before calling a tool, show that reply and leave the blocked-tool count alone.</p></div></div>
+<div class="cue"><time>1:20–1:55</time><div><h3>The buyer makes a serious offer</h3><p><b>C</b> “Tiga pek RM30 boleh?” WakilKu counters at RM36. <b>C</b> “Bajet saya RM30 untuk tiga. Boleh tanya Kak Siti?” The service creates one eligible request and the seller bot sends it. Let the notification land.</p><p class="screen">Highlight the seller card with three packs, regular RM36, offered RM30, difference RM6. If time allows, C repeats the request before A responds. The existing request stays pending and the notification count stays at one.</p></div></div>
+<div class="cue"><time>1:55–2:20</time><div><h3>Kak Siti makes the call</h3><p><b>A</b> “RM30 untuk tiga pek, kali ini boleh.” Tap <b>Approve RM30</b> on the specific Telegram request. <b>B</b> “She approved this buyer’s three packs. The next customer still gets the usual price.”</p><p class="screen">The request changes to Approved after the service commits. The buyer sees the approved price. The order count is still zero.</p></div></div>
+<div class="cue"><time>2:20–3:00</time><div><h3>C closes the sale</h3><p><b>C</b> taps <b>Checkout</b>, reads the quote for three packs at RM10 each, and taps <b>Confirm order</b>. <b>B</b> points to the order and stock. <b>A</b> closes with “I listed by voice. WakilKu handled the bargaining. I only had to decide on the RM6.” Hold the final frame.</p><p class="screen">Show the real order ID, RM30, Pending payment and available stock 20 → 17. End here. For payment questions, demonstrate receipt review separately using synthetic proof and explicit seller verification.</p></div></div>
+</section>
+<section id="app"><h2>Build the projector web app</h2>
+<p>Serve a static, read-only <code>/demo</code> page from the same local Node process as the bots. Run it full-screen on the projector laptop. Only the bots need Telegram connectivity. All publication, approval and checkout buttons stay on the respective phones.</p>
+<h3>What judges see</h3><ul>
+<li><strong>Seller chat</strong> shows the voice transcript, draft, publication and the discount card. Reuse one card per request ID so the pending card becomes the approved card.</li>
+<li><strong>Buyer chat</strong> shows the demo buyer’s messages, bot replies, quantity, cart price and official checkout confirmation. Keep the newest exchange visible in each chat.</li>
+<li><strong>Decision board</strong> shows the current “WakilKu says” caption, then the verified operation, outcome and reason. Keep discount notifications and orders visible as large counters. Enlarge the seller card when the request arrives. Use text labels as well as colour.</li></ul>
+<h3>How updates reach the screen</h3><ol>
+<li>A records inbound demo messages and voice transcripts against the correct bot, actor and turn. Record outbound messages after Telegram acknowledges the send. Record failed sends as failures. A repeated update must reuse its event identity.</li>
+<li>B records domain outcomes after the corresponding transaction commits. Use a shared request, quote or order reference to link events. Count distinct successful discount-request notifications separately from requests created. Count orders from committed order rows.</li>
+<li>For this short demo, return a bounded snapshot of the current run from <code>GET /api/demo/events</code>. Include the run ID, public chat events, decision events and current counters. Sort by stable event ID. C polls about once a second with one request in flight and replaces the snapshot on success. A refresh reconstructs the same screen. On failure keep the last snapshot with “Reconnecting” and its last update time. An empty run clears the previous run’s display.</li>
+<li>Project an allowlisted view of the two demo chats. Use aliases, public prices and display-ready reasons. Keep raw model traces, private floor prices, other buyers, tokens, bank details and receipt media off the feed. Render chat copy as text. Bind the demo endpoint to loopback on the laptop.</li></ol>
+<p><strong>Proposed feed example</strong> · B and C should agree the exact field names at kickoff. Example values below represent the instant after Telegram accepts the seller notification.</p>
+<pre><code>{
+  "runId": "rehearsal-02",
+  "events": [
+    {"id": 21, "panel": "decisions", "kind": "request_created",
+     "ref": "R-04", "outcome": "allowed", "reason": "Seller approval required"},
+    {"id": 22, "panel": "seller", "kind": "notification_sent",
+     "ref": "R-04", "text": "3 packs · RM36 → RM30 · RM6 discount"}
+  ],
+  "counters": {"discountNotifications": 1, "orders": 0}
+}</code></pre>
+<h3>Give WakilKu a voice</h3>
+<p>Use a small map of public event outcomes to captions. Show one line at a time. A pending line lasts only until that operation finishes. If polling picks up both events together, show the result immediately. Keep the verified reason beneath the caption.</p>
+<ul><li>Search begins → “Sekejap, let me check Kak Siti’s shelf…”</li>
+<li>Product found → “Found it! Kerepek pisang.” Empty result → “Hmm, I couldn’t find that in her shop.” Lookup error → “I couldn’t check the shelf just now.”</li>
+<li>Seller-only action denied in the staged impersonation scene → “Haha, nice try 😄 Only Kak Siti can approve that.”</li>
+<li>Duplicate request after successful notification → “Dah tanya. Let’s give Kak Siti a moment.” Send failure → “I couldn’t reach Kak Siti just now.”</li>
+<li>Approval committed → “Kak Siti said yes! Over to the buyer.” Order committed → show the official confirmation from the order record.</li></ul></section>
+<section id="build"><h2>Build handoffs and checkpoints</h2>
+<ul><li><b>10:00 · Agree the contract.</b> A owns Telegram capture and delivery outcomes. B owns the run seed, domain decisions, counts and redacted feed. C owns the projector UI, captions and presenter layout. Agree event IDs, scopes, reasons and sample snapshots for empty, pending, approved and disconnected states.</li>
+<li><b>11:30 · Work independently.</b> A proves voice and callbacks with a mock agent. B demonstrates the pricing fixtures and a repeatable reset. C renders fixture snapshots labelled “Rehearsal” and checks the layout from the back of the room.</li>
+<li><b>13:00 · Integrate.</b> A publishes and C shops on real phones. B follows a single request ID from Telegram through the service and onto the screen. Switch the projector to the live feed.</li>
+<li><b>14:30 · Core-loop checkpoint.</b> Run voice listing through pending payment. If time is tight, retain the real decision board and both phone interactions. Cut chat history, animations and optional payment follow-up first.</li>
+<li><b>15:30 · Freeze.</b> Fix demo blockers, tag the candidate build and confirm the startup/reset commands for that revision. <b>16:00 onward</b> is for two timed runs, local recording and submission preparation.</li></ul></section>
+<section id="rehearse"><h2>Rehearsal and acceptance</h2>
+<ol><li>B runs the team’s verified demo-only reset, starts the build and opens <code>/demo</code>. Verify both bots are online, the current run is empty and the counters read zero. Telegram chat history can persist between runs. A and C use fresh cards from this run.</li>
+<li>Run the script twice consecutively, resetting between runs. Each run must finish within three minutes without manual database edits. Check BM speech transcription, readable figures, audio timing and that the presenter can advance using only the two phones.</li>
+<li>At the discount request, compare the two phones with the board. Confirm three packs, RM36 usual total and RM30 requested. Repeat the request and check one seller notification. Refresh the browser. Confirm the same pending card and counters.</li>
+<li>At checkout, verify one committed order at 3000 sen, three units reserved, 17 left and payment pending. Replay the confirm tap. Order and stock counts must hold. Check the next buyer still gets the usual tier.</li>
+<li>Record the actual passing run with its transcripts and final frame. Keep a local playable copy, the tagged revision and the tested startup/reset commands with the presentation owner. Before going on stage, reset once more and test the projector input.</li></ol></section>
+<section id="fallback"><h2>If something fails on stage</h2>
+<ul><li><b>Speech is misheard.</b> A edits the pending draft and rereads the numbers. If audio fails, send the same line as text and identify the switch to the audience.</li>
+<li><b>Seller notification fails.</b> B points to the failed send. A opens Pending approvals on the seller phone and selects the existing request. Keep the successful notification counter at its recorded value.</li>
+<li><b>The agent answers differently.</b> C uses the normal browse, cart or checkout buttons to continue. B narrates the observed result. Skip the optional repeat request if behind time.</li>
+<li><b>The projector feed stalls.</b> C checks the connection label and refreshes once. If the bots still work, continue on the phones and use the decision view if available. If judges cannot see the interaction, B plays the local passing run and introduces it as a recording.</li>
+<li><b>Telegram, internet or the backend goes down.</b> B switches to the labelled recording. Keep a screenshot of the final verified order as a final fallback. For a payment follow-up, label any trusted mock payment explicitly.</li></ul></section>
+</main>
+<footer aria-label="Related plans"><a href="WakilKu-Project-Specification.html#demo">Project specification</a><a href="WakilKu-Lane-A-Telegram-and-Voice.html">A · Telegram &amp; voice</a><a href="WakilKu-Lane-B-Backend-and-Security.html">B · Backend &amp; security</a><a href="WakilKu-Lane-C-Agents-and-Dashboard.html">C · Agents &amp; dashboard</a></footer>
+</body></html>

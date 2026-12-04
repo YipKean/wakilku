@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WakilKu · Lane B · Backend &amp; security</title>
+<style>:root {--accent:#245a80}
+
+:root {color-scheme:light; --ink:#162e34; --muted:#455b61; --rule:#cfdcda}
+* {box-sizing:border-box}
+body {margin:0; background:#f4f7f6; color:var(--ink); font:16px/1.56 system-ui,sans-serif}
+main, nav, footer {max-width:900px; margin:auto; padding-inline:clamp(18px,5vw,56px)}
+nav, footer {display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; padding-block:18px; font-size:.86rem}
+a {color:var(--accent); text-underline-offset:3px}
+nav strong {margin-right:auto}
+[aria-current=page] {font-weight:750}
+section {margin-block:10px 32px}
+header {border-top:5px solid var(--accent); padding-top:20px}
+.kicker, dt {font-weight:700; color:var(--accent)}
+h1,h2,h3 {line-height:1.16; letter-spacing:-.03em}
+h1 {font-size:clamp(2.1rem,6vw,3.8rem); margin:5px 0 20px}
+h2 {font-size:1.55rem; margin:0 0 10px}
+h3 {font-size:1.12rem; margin:0}
+p {margin:7px 0 12px}
+.lead {font-size:1.12rem}
+dl {background:white; padding:16px 20px; border-left:3px solid var(--accent); margin:16px 0 0}
+dl div {display:grid; grid-template-columns:7.8rem 1fr; padding-block:5px}
+dd {margin:0; overflow-wrap:anywhere}
+ol {list-style:none; margin:15px 0 0; padding:0}
+li {display:grid; grid-template-columns:7.8rem 1fr; padding:19px 0 7px; border-top:1px solid var(--rule)}
+.time {font-weight:720; color:var(--accent); font-variant-numeric:tabular-nums}
+.check {color:var(--muted)}
+footer {border-top:1px solid var(--rule)}
+@media(max-width:620px){li, dl div{grid-template-columns:1fr;gap:5px} nav strong{width:100%}}
+@media print {body{background:white;font-size:10pt} main{max-width:none;padding:0} nav,footer{display:none} li,dl{break-inside:avoid} h2,h3{break-after:avoid} section{margin-bottom:12px}}
+</style>
+</head>
+<body>
+<nav aria-label="Team work plans"><strong>WakilKu / Team Agamemnon</strong> <a href="WakilKu-Lane-A-Telegram-and-Voice.html">Lane A</a> <a href="WakilKu-Lane-B-Backend-and-Security.html" aria-current="page">Lane B</a> <a href="WakilKu-Lane-C-Agents-and-Dashboard.html">Lane C</a> <a href="WakilKu-Project-Specification.html">Project specification</a> <a href="WakilKu-Demo-Plan.html">Live demo plan and stage script</a></nav>
+<main>
+<section aria-labelledby="summary">
+<header><div class="kicker">Developer B · 5 December 2026</div><h1>Backend &amp; security</h1></header>
+<h2 id="summary">Summary</h2><p class="lead">Make SQLite the authority for who may act, what a buyer pays and how much stock remains after an order.</p>
+<dl><div><dt>Deliver</dt><dd>A repeatable seed/reset command and tested services for listings, pricing, approvals, checkout, payments and decision logs.</dd></div>
+<div><dt>Code you own</dt><dd>src/database/ · src/services/</dd></div>
+<div><dt>Handoffs</dt><dd>Give A authenticated callback services. Give C public product projections, typed results, reason codes and a read-only decision feed.</dd></div>
+<div><dt>Agent instruction</dt><dd>Read the <a href="WakilKu-Project-Specification.html">main spec</a> and your lane. Use the agreed contracts, work within your lane, and verify each checkpoint. Flag any shared contract change before implementing it.</dd></div></dl>
+</section>
+<section aria-labelledby="plan"><h2 id="plan">Execution plan</h2>
+<p>Planned checkpoints in Malaysia time. At kickoff, confirm event timing and name the integration and presentation owners. Keep the final hour for rehearsal and submission.</p>
+<ol><li><span class="time">10:00</span><div><h3>Freeze contracts and seed the shop</h3><p>Agree on AuthContext, Result, IDs and the audit event with A and C. Choose one canonical pricing representation. Agree on quote, escalation and unpaid-order timeouts, including what happens during payment review. Seed one seller, two buyers, kerepek and sambal in SQLite with foreign keys, integer sen and versioned records.</p><p class="check"><strong>Check</strong> · One agreed command restores known stock, pricing and empty orders. Share sample success and failure results so A and C can work against mocks.</p></div></li>
+<li><span class="time">11:30</span><div><h3>Prove pricing and seller authority</h3><p>Implement owner-only draft, edit and confirm operations with actor, version, expiry and replay checks. For kerepek, seed RM15 retail, RM14 when bargaining for one, RM13 each for two and RM12 each for three or more. Select the best eligible tier once. Persist counter state and keep the floor and cutoff private.</p><p class="check"><strong>Check</strong> · Run service tests without AI. Three packs cost RM36. Changing to two costs RM26. A buyer cannot publish a draft or supply an order price.</p></div></li>
+<li><span class="time">13:00</span><div><h3>Make checkout one transaction</h3><p>Persist a cart per buyer. Prepare an immutable quote and invalidate it after cart edits. On authenticated confirmation, recheck ownership, expiry, versions, approval scope and stock. Insert the order and items, deduct stock, consume the quote and any exception, and clear purchased items in one transaction.</p><p class="check"><strong>Check</strong> · Integrate the listing-to-order path with A and C. Replay the same quote and race two buyers for the last unit. At most one order consumes that unit.</p></div></li>
+<li><span class="time">14:30</span><div><h3>Finish escalation and settlement</h3><p>Reject offers below the configured cutoff. For eligible below-tier offers, counter first. On insistence, create the request and reserve quota atomically. Enforce one pending request per buyer/product, cooldown and daily limit. Notify via A after commit. Bind seller decisions to the exact request, parties, price, quantity and expiry. Require buyer acceptance of a counter.</p><p class="check"><strong>Check</strong> · Using the spec’s example settings, RM1 yields no notification. An insistent RM30 offer for three packs creates one request. A repeat uses no additional quota.</p></div></li>
+<li><span class="time">By 14:30</span><div><h3>Verify the payment path with A</h3><p>Accept receipts only on an owned pending order. Rejection returns it to pending payment. Seller verification moves review to paid, then seller completion can close it. Unpaid expiry or cancellation restores stock in the same conditional transaction. Prepare a trusted mock event if the manual flow misses the checkpoint.</p><p class="check"><strong>Check</strong> · Uploading a receipt leaves payment unverified. Paying never deducts stock a second time. Cancelling twice restores stock once, and a paid order cannot expire.</p></div></li>
+<li><span class="time">15:30</span><div><h3>Freeze services and audit outcomes</h3><p>Run ownership, replay, stock, pricing and quota regressions. Record redacted allowed, blocked and error outcomes with reasons. Store notification delivery separately from request creation. Expose real order, block and quota counts to C.</p><p class="check"><strong>Check</strong> · Match one checkout, one blocked offer and one delivered escalation to the dashboard records.</p></div></li>
+<li><span class="time">16:00–17:00</span><div><h3>Support two clean demo runs</h3><p>Reset before each three-minute rehearsal. Check final stock, order state, logged decisions and quota after both runs. Give the reset command and verified seed values to the integration owner for the tagged submission.</p><p class="check"><strong>Check</strong> · Both runs produce the expected totals with no database repairs.</p></div></li></ol>
+</section>
+</main>
+<footer aria-label="Source sections"><strong>Specification</strong> <a href="WakilKu-Project-Specification.html#bargaining">Pricing and quota</a> <a href="WakilKu-Project-Specification.html#database">Proposed schema</a> <a href="WakilKu-Project-Specification.html#orders">Order lifecycle</a> <a href="WakilKu-Project-Specification.html#security">Service guardrails</a></footer>
+</body></html>
