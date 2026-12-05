@@ -1,0 +1,46 @@
+# WakilKu agent entry point
+
+Run `git status -sb`. Read [rules.md](rules.md) and consult [architecture.md](architecture.md) for ownership and dependencies. Select the matching [team skills](dev-skills/README.md) and read their SKILL.md files directly. Use Engineering Principles and Ponytail for code, Design Principles for UI, Humanizer for English copy and Chinese Humanizer for Chinese copy. Project decisions take precedence over examples from other repositories.
+
+Read the [central proposal](proposal/README.md), [protocols](proposal/PROTOCOLS.md), [integration runbook](proposal/INTEGRATION.md) and your assigned lane card. The [input screen](proposal/decisions/0002-input-screen.md) is implemented in isolation. Run `node --test packages/ai-core/server/decisions.test.mjs` for changes to it. The application remains planned. Planning requests do not authorise scaffolding or provider calls.
+
+- The current user instruction and recorded team decisions govern scope. The earlier HTML captures confirmed Telegram decisions. The [hybrid decision](proposal/decisions/0001-channels.md) governs channel scope and overrides conflicting imported exclusions. Use [hybrid acceptance](proposal/ACCEPTANCE.md). Resolve conflicts in a dated ADR under proposal/decisions before implementing them. Include decision, owners, affected interfaces and tests.
+- For shared platform work read the [imported instructions](agamennon-codex/AGENTS.md), [agreement](agamennon-codex/docs/04-common-agreement.md), [contract guide](agamennon-codex/contracts/README.md), [decisions](agamennon-codex/planning/decisions.md) and [acceptance tests](agamennon-codex/planning/acceptance.md). Use the reviewed contract SHA. Treat imported starter prompts as reference material.
+- Astra assigns a base, allowlist and tests. Luna works within that packet and returns evidence. Astra reviews the combined candidate. Shared changes go through the owning lane and affected reviewers. Never change another lane's files to make a test pass.
+- Preserve role isolation, human confirmation and truthful outcomes. Keep secrets and real customer data out of fixtures, prompts, audit logs and review evidence.
+- From the repository root run `python3 agamennon-codex/scripts/validate_contracts.py` with jsonschema and format checkers installed. This checks seed examples and references only. Report application and provider tests separately.
+
+## Preserved local safeguards
+
+The authority boundaries and starting contracts below remain applicable. The current user direction and hybrid channel decision govern scope; the earlier Track 01 plan remains demo background. See [the reconciliation decision](proposal/decisions/0003-link-import-destinations.md).
+
+## Authority boundaries
+
+- Calculate every price and total in application code from the confirmed price table. Store money as integer sen. The model can extract a buyer's offer as input and word a reply using the service's decision.
+- Source actor identity, role, and shop scope from authenticated application context. Restrict listing confirmation and escalation replies to the seller. Keep buyer carts, quotes, and orders scoped to their owners.
+- Require seller confirmation before publishing a listing. Bind an approved offer to its buyer, product, quantity, and amount. Code must enforce the floor even after approval. A buyer payment claim cannot change payment state.
+- Learn delivery rules through validated, structured seller replies. Keep delivery rules scoped to the shop and locality. An offer approval applies to its escalation only.
+- Record allow, block, escalate, and rule application outcomes in code. Keep private floor prices, secrets, and personal details out of the demo feed.
+
+## Shared contracts
+
+Use these as the starting contracts across workstreams. Agree schema changes before changing callers.
+
+| Record | Fields |
+| --- | --- |
+| Listing draft | ID, shop ID, name, photo reference, stock, price tiers in sen, status |
+| Quote | ID, buyer ID, listing ID, quantity, unit price in sen, total in sen, expiry |
+| Escalation | ID, shop ID, buyer ID, kind, scoped payload, status |
+| Delivery rule | ID, shop ID, locality, allowed weekdays, source escalation ID |
+| Decision | ID, timestamp, actor role, action, outcome, reason code, related record IDs |
+
+| Operation | Input and result |
+| --- | --- |
+| `draftListing(transcript, photoRef)` | Returns a draft for seller review |
+| `confirmListing(draftId)` | Publishes the reviewed draft |
+| `quote(listingId, quantity, offeredUnitSen?)` | Returns an authorized quote, counter, block, or escalation |
+| `checkDelivery(locality, weekday)` | Returns a policy decision or a deduplicated escalation |
+| `replyToEscalation(escalationId, transcript)` | Applies a validated delivery rule or records a scoped offer decision |
+| `confirmOrder(quoteId)` | Checks ownership, expiry and stock, then returns the order |
+
+Treat transcripts and buyer text as untrusted inputs. Deduplicate confirmation, escalation, and checkout retries. Test price and payment authority, actor and order scope, rule application, and replay behavior through normal entry points.

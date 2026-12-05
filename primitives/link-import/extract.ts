@@ -3,6 +3,7 @@ import { LosslessNumber, parse } from 'lossless-json'
 import {
   publicUrl,
   orderingUrl,
+  socialUrl,
   emptyDraft,
   collectGaps,
   linkOnly
@@ -188,9 +189,15 @@ export function extractDraft(html: string, sourceUrl: string): ImportResult {
   $('a[href]').each((_, element) => {
     const href = $(element).attr('href')?.trim()
     const target = href && publicUrl(href, base)
-    if (!target || !orderingUrl(target) || destinations.has(target.href)) return
+    if (!target || destinations.has(target.href)) return
+    const collection = orderingUrl(target)
+      ? draft.orderingDestinations
+      : socialUrl(target)
+        ? draft.socialDestinations
+        : undefined
+    if (!collection) return
     destinations.add(target.href)
-    draft.orderingDestinations.push(
+    collection.push(
       sourced(target.href, 'link', clean($(element).text()) || target.hostname)
     )
   })
@@ -198,7 +205,8 @@ export function extractDraft(html: string, sourceUrl: string): ImportResult {
   return draft.businessName ||
     draft.description ||
     draft.products.length ||
-    draft.orderingDestinations.length
+    draft.orderingDestinations.length ||
+    draft.socialDestinations.length
     ? { status: 'draft', draft }
     : { status: 'needs_input', reason: 'no_candidates', draft }
 }

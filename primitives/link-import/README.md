@@ -28,6 +28,10 @@ Every candidate carries a value, source URL, extraction method, and short eviden
 
 WhatsApp and Shopee URLs appear separately as possible ordering destinations. Linktree, WhatsApp, supported Shopee domains, Instagram, Facebook and TikTok sources go directly to manual input. All candidates and links require seller review. Seller identity and publication approval belong to the authenticated onboarding flow.
 
+`socialDestinations` retains Instagram, Facebook, and TikTok links from page anchors or a supplied social URL. These are navigation candidates, not ordering destinations or connected accounts. A social-only draft still asks for an ordering destination. The eventual Telegram experience shows verified social links only on an explicit buyer request, as defined by [C8](../../proposal/PROTOCOLS.md).
+
+This standalone result is not the frozen shared C7 schema. See the [integration decision](../../proposal/decisions/0003-link-import-destinations.md) for ownership and remaining application work.
+
 ## Fetch limits
 
 The adapter reads one UTF-8 HTML response with an eight-second network deadline, a 1 MiB body cap and at most three redirects. Each hop must use HTTP(S) without URL credentials. It accepts public IPv4 only. The socket lookup checks all IPv4 answers and returns a validated address directly to Node. Literal addresses are validated before requesting. Local names and special-use addresses are rejected. Network operators with internally routed public address space need their own egress controls.

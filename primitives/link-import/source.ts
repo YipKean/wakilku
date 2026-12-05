@@ -20,6 +20,7 @@ export type Draft = {
   description?: Sourced<string>
   products: ProductCandidate[]
   orderingDestinations: Sourced<string>[]
+  socialDestinations: Sourced<string>[]
   missingFields: string[]
   warnings: string[]
 }
@@ -76,11 +77,17 @@ export function orderingUrl(url: URL) {
   ].some((domain) => matches(url.hostname, domain))
 }
 
+export function socialUrl(url: URL) {
+  return ['instagram.com', 'facebook.com', 'fb.com', 'fb.me', 'tiktok.com']
+    .some((domain) => matches(url.hostname, domain))
+}
+
 export function emptyDraft(url: URL): Draft {
   return {
     sourceUrl: url.href,
     products: [],
     orderingDestinations: [],
+    socialDestinations: [],
     missingFields: [],
     warnings: []
   }
@@ -102,22 +109,19 @@ export function collectGaps(draft: Draft) {
 
 export function linkOnly(url: URL): ImportResult | undefined {
   const order = orderingUrl(url)
+  const social = socialUrl(url)
   if (
     !order &&
+    !social &&
     ![
       'linktr.ee',
-      'linktree.com',
-      'instagram.com',
-      'facebook.com',
-      'fb.com',
-      'fb.me',
-      'tiktok.com'
+      'linktree.com'
     ].some((domain) => matches(url.hostname, domain))
   )
     return
   const draft = emptyDraft(url)
-  if (order)
-    draft.orderingDestinations.push({
+  if (order || social)
+    (order ? draft.orderingDestinations : draft.socialDestinations).push({
       value: url.href,
       sourceUrl: url.href,
       method: 'supplied-url',

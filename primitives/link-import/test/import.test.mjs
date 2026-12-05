@@ -114,6 +114,7 @@ test('metadata and untrusted instructions cannot establish products or authority
       'businessName',
       'products',
       'orderingDestinations',
+      'socialDestinations',
       'missingFields',
       'warnings'
     ].sort()
@@ -140,7 +141,33 @@ test('hosted sources retain the link without fetching', async () => {
       result.draft.orderingDestinations.length,
       ['wa.me', 'shopee.com.my'].includes(host) ? 1 : 0
     )
+    assert.equal(
+      result.draft.socialDestinations.length,
+      ['www.instagram.com', 'm.facebook.com', 'www.tiktok.com'].includes(host) ? 1 : 0
+    )
   }
+})
+
+test('social destinations retain evidence without becoming ordering or authority', () => {
+  const { draft } = extractDraft(`
+    <a href="//instagram.com/example">Instagram</a>
+    <a href="https://instagram.com/example">Duplicate</a>
+    <a href="https://m.facebook.com/example">Facebook</a>
+    <a href="https://www.tiktok.com/@example">TikTok</a>
+    <a href="https://instagram.com.evil.example/profile">Lookalike</a>
+    <a href="https://user:secret@facebook.com/example">Credentials</a>
+    <a href="javascript:alert(1)">Unsafe</a>
+  `, source)
+  assert.deepEqual(draft.socialDestinations.map((x) => x.value), [
+    'https://instagram.com/example',
+    'https://m.facebook.com/example',
+    'https://www.tiktok.com/@example'
+  ])
+  assert.equal(draft.socialDestinations[0].sourceUrl, source)
+  assert.equal(draft.socialDestinations[0].evidence, 'Instagram')
+  assert.deepEqual(draft.orderingDestinations, [])
+  assert.ok(draft.missingFields.includes('orderingDestinations'))
+  assert.deepEqual(draft.products, [])
 })
 
 test('invalid targets and private DNS answers fail before connection', async (t) => {
