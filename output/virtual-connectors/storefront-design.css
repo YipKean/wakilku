@@ -1,0 +1,163 @@
+/* Seller workspace uses WakilKu paper and ink. Published resources use merchant colours. */
+body:is([data-stage="start"], [data-stage="review"]) {
+  --seller-ink: #153f39;
+  --seller-paper: #faf7ef;
+  --seller-surface: #fffdf8;
+  --seller-line: #c6d0c6;
+  background: var(--seller-paper);
+  color: var(--seller-ink);
+}
+
+body[data-stage="start"] main,
+body[data-stage="review"] main {
+  width: min(calc(100% - 36px), 52rem);
+}
+
+.seller-intro {
+  max-width: 42rem;
+  margin-block-end: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+.seller-intro h1 {
+  max-width: 20ch;
+  font: normal clamp(2.25rem, 5vw, 3.75rem)/1.06 Georgia, serif;
+  text-wrap: balance;
+}
+
+.seller-intro p { max-width: 56ch; }
+
+.entry-panel {
+  padding: clamp(1.1rem, 4vw, 2.5rem);
+  background: var(--seller-surface, #fffdf8);
+  border: 1px solid var(--seller-line, #c6d0c6);
+  border-block-start: 4px solid var(--seller-ink, #153f39);
+  border-radius: 4px 4px 12px 12px;
+}
+
+.source-field { min-width: 0; }
+.source-field:is(input, textarea), .source-field :is(input, textarea) {
+  min-height: 48px;
+  background: white;
+  border-color: #73877b;
+  color: #153f39;
+}
+
+.sample-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem 1.1rem;
+  margin-block: 1rem;
+}
+
+.sample-link, .entry-example {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.sample-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  color: #153f39;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+
+.entry-example {
+  margin-block: 1rem;
+  padding-inline-start: .9rem;
+  border-inline-start: 2px solid #c99554;
+}
+
+.review-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem);
+  border-block: 1px solid #c6d0c6;
+  background: #fffdf8;
+  color: #153f39;
+}
+
+.review-bar .actions { margin: 0; }
+body:is([data-stage="start"], [data-stage="review"]) .primary {
+  background: #153f39;
+  color: #fffdf8;
+  border-color: #153f39;
+}
+
+.shop-icon {
+  flex: none;
+  display: inline-block;
+  width: 1.35em;
+  height: 1.35em;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.shop-resources {
+  padding: clamp(1rem, 4%, 2.75rem);
+  border-block-start: 1px solid currentColor;
+  text-align: start;
+}
+
+.shop-resources :is(h2, h3) {
+  margin: 0 0 .8rem;
+  font: normal clamp(1.35rem, 3cqw, 1.85rem)/1.18 Georgia, serif;
+}
+
+.resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resource-link {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: .65rem;
+  min-height: 56px;
+  padding: .55rem .25rem;
+  border: 0;
+  border-block-start: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 36%, transparent);
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  text-decoration: none;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.resource-link > .shop-icon:first-child { grid-row: 1 / span 2; }
+.resource-kind, .resource-label { grid-column: 2; }
+.resource-label { font-weight: 650; line-height: 1.3; }
+.resource-kind { font-size: .875rem; line-height: 1.45; }
+.resource-link:is(:hover, :focus-visible) .resource-label {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+body[data-stage="ready"] .store .shelf { overflow-wrap: anywhere; }
+body[data-stage="ready"] .credit { line-height: 1.5; }
+
+:is(.entry-panel, .sample-rail, .review-bar, .shop-resources) :focus-visible,
+:is(.sample-link, .entry-example):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (max-width: 35rem) {
+  .review-bar { align-items: stretch; flex-direction: column; }
+  .review-bar .actions > button { flex: 1 1 9rem; }
+  .shop-resources { padding-inline: 1rem; }
+}
