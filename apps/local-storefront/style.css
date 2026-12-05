@@ -275,3 +275,11 @@ footer img { display: block; width: 5rem; height: auto; }
   .resource-grid:has(a + a) { display: grid; grid-template-columns: minmax(0, 1fr); }
   .resource-grid a:not(:only-child) { justify-content: flex-start; min-height: 52px; }
 }
+
+.profile-progress { display:grid; gap:.5rem; margin:.75rem 0 1.25rem; }
+.profile-progress progress { width:100%; height:.55rem; accent-color:var(--primary); }
+.section-options { display:grid; gap:.5rem; }
+.section-options button { display:flex; align-items:center; justify-content:space-between; gap:1rem; text-align:start; width:100%; min-height:48px; padding:.875rem; background:var(--card); color:inherit; border:1px solid var(--border); border-radius:.75rem; cursor:pointer; }
+.section-options button span { min-width:0; overflow-wrap:anywhere; }
+.section-options small { display:block; line-height:1.45; margin-top:.2rem; }
+.section-options b { flex:none; font-size:.85rem; }

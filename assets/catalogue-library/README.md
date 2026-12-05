@@ -31,3 +31,18 @@ Open Kertas Lorong’s profile to check the pickup-only case. Compare it with Li
 ## Validate
 
 Run `python3 assets/catalogue-library/validate.py` from the repository root in a Python environment with `jsonschema[format]` installed. It applies the repository schemas with format checks and checks publication, IDs, business references and integer sen.
+
+## Portable SQLite snapshot
+
+Open [wakilku.sqlite](wakilku.sqlite) offline. The `stores`, `store_products`, `product_variants` and `store_links` tables contain publicly observed merchant facts with their source URLs. Amounts are MYR sen. A null sale unit means the source did not specify it. Products priced by variant have their prices in `product_variants`.
+
+The separate `published_catalogue` and `published_links` views use the seller-confirmed Ah Bakes demo export. Anyone holding the file can inspect every table. This is a snapshot, so later edits and withdrawals require a fresh export and rebuild.
+
+From the repository root, with Node 24:
+
+```sh
+node assets/catalogue-library/build-sqlite.mjs
+sqlite3 -readonly assets/catalogue-library/wakilku.sqlite 'SELECT name, storefront_url FROM stores ORDER BY name;'
+WAKILKU_CATALOGUE_DB="$PWD/assets/catalogue-library/wakilku.sqlite" \
+WAKILKU_SHOP_ID=00000000-0000-4000-8000-000000000001 npm --prefix packages/buyer-agent start
+```

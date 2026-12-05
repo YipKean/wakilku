@@ -14,7 +14,7 @@ export function publicDestination(value) {
   );
 }
 
-export default function ProfileLinks({ locale, api, onDenied, refreshShop }) {
+export default function ProfileLinks({ locale, api, onDenied, refreshShop, requestedKind }) {
   const t = (key) => wording(locale, key);
   const [record, setRecord] = useState(null);
   const [links, setLinks] = useState([]);
@@ -27,11 +27,22 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop }) {
   const addFocus = useRef(false);
   const form = useRef(null);
 
+  const request = useRef(requestedKind);
+  const requestedFocus = useRef(null);
   function adopt(data) {
     setRecord(data);
-    setLinks(
-      data.draft.links.map((link) => ({ ...link, id: crypto.randomUUID() }))
-    );
+    const rows = data.draft.links.map(link => ({ ...link, id: crypto.randomUUID() }));
+    const kind = request.current;
+    if (kind) {
+      let row = rows.find(link => link.kind === kind);
+      if (!row && rows.length < 50) {
+        row = { id: crypto.randomUUID(), kind, label: t("section_" + kind), url: "" };
+        rows.push(row);
+      }
+      requestedFocus.current = row?.id;
+      request.current = null;
+    }
+    setLinks(rows);
     setVisibility(data.draft.location_visibility);
     setReview(null);
   }
@@ -67,6 +78,10 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop }) {
     heading.current?.focus();
   }, [review, Boolean(record)]);
   useEffect(() => {
+    if (requestedFocus.current) {
+      document.getElementById("url-" + requestedFocus.current)?.focus();
+      requestedFocus.current = null;
+    }
     if (addFocus.current) {
       form.current?.querySelector("fieldset:last-of-type select")?.focus();
       addFocus.current = false;
@@ -245,6 +260,7 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop }) {
                 {t("destination")}
                 <input
                   type="url"
+                  id={"url-" + link.id}
                   required
                   maxLength={2048}
                   value={link.url}

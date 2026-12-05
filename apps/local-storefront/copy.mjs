@@ -1,5 +1,14 @@
 const languages = ["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"];
 const copy = {
+  sectionHeading: "Bahagian yang boleh ditambah|Suggested sections|建议添加的栏目|சேர்க்கக்கூடிய பகுதிகள்",
+  profileProgress: "Asas kedai lengkap|Storefront essentials complete|已完成的店铺基本资料|பூர்த்தியான கடை விவரங்கள்",
+  section_contact: "Hubungi kedai|Contact the shop|联系店铺|கடையைத் தொடர்புகொள்ள",
+  reason_contact: "Beri pelanggan cara untuk bertanya sebelum membeli.|Give buyers a way to ask before they order.|方便买家在下单前咨询。|வாங்கும் முன் கேள்வி கேட்க உதவுங்கள்.",
+  section_marketplace: "Pesan dalam talian|Order online|在线下单|இணையத்தில் ஆர்டர்",
+  reason_marketplace: "Pautkan halaman pesanan anda.|Link directly to your ordering page.|链接到你的下单页面。|உங்கள் ஆர்டர் பக்கத்தை இணைக்கவும்.",
+  section_social: "Media sosial|Social profiles|社交账号|சமூக ஊடகங்கள்",
+  reason_social: "Kongsi akaun sosial rasmi kedai.|Help buyers find your shop’s official accounts.|方便买家找到店铺的官方账号。|உங்கள் கடையின் அதிகாரப்பூர்வ கணக்குகளை இணைக்கவும்.",
+  addSection: "Tambah|Add|添加|சேர்",
   observedLinks:
     "Pautan dari kedai ini|Links from this storefront|原店铺的链接|இந்தக் கடையின் இணைப்புகள்",
   clearSearch: "Kosongkan carian|Clear search|清除搜索|தேடலை அழி",

@@ -8,7 +8,7 @@ import shopArt from "./ah-bakes-art.jpg";
 import "../../output/virtual-connectors/shop-icons.js";
 import logo from "../../assets/brand/logo.svg";
 import ProfileLinks, { publicDestination } from "./ProfileLinks.jsx";
-import { storefrontSuggestions } from "./storefront-suggestions.mjs";
+import { storefrontSections, storefrontSuggestions } from "./storefront-suggestions.mjs";
 import "./style.css";
 
 const OwnerLogin = React.lazy(() => import("./OwnerLogin.jsx"));
@@ -254,6 +254,12 @@ const editable = [
 function Owner({ locale, catalogue, refreshShop }) {
   const t = (k) => wording(locale, k);
   const [section, setSection] = useState("shop");
+  const [requestedKind, setRequestedKind] = useState(null);
+  const sectionPlan = storefrontSections(catalogue?.businesses[0], catalogue?.products);
+  function openLinks(kind = null) {
+    setRequestedKind(kind);
+    setSection("links");
+  }
   const onDenied = React.useCallback(() => {
     setRecord(null);
     setLocked(true);
@@ -278,7 +284,7 @@ function Owner({ locale, catalogue, refreshShop }) {
     business: catalogue?.businesses[0],
     products: catalogue?.products,
   }).filter((key) =>
-    ["catalogue", "productDetails", "productUnits", "shopLinks"].includes(key)
+    ["catalogue", "productDetails", "productUnits"].includes(key)
   );
   useEffect(() => {
     if (editing && pendingFocus.current) {
@@ -413,6 +419,7 @@ function Owner({ locale, catalogue, refreshShop }) {
       )}
       {record && section === "links" && (
         <ProfileLinks
+          requestedKind={requestedKind}
           locale={locale}
           api={api}
           onDenied={onDenied}
@@ -436,9 +443,24 @@ function Owner({ locale, catalogue, refreshShop }) {
                   {t("existing")} <Icon name="edit" />
                 </Button>
               </Card>
-              {suggestions.length > 0 && (
+              {sectionPlan && (
                 <section className="store-improvements">
                   <h2>{t("improve")}</h2>
+                  <label className="profile-progress">
+                    <span>{sectionPlan.complete}/{sectionPlan.total} · {t("profileProgress")}</span>
+                    <progress value={sectionPlan.complete} max={sectionPlan.total} />
+                  </label>
+                  {sectionPlan.missing.length > 0 && <>
+                    <h3>{t("sectionHeading")}</h3>
+                    <div className="section-options">
+                      {sectionPlan.missing.map(kind => (
+                        <button type="button" key={kind} onClick={() => openLinks(kind)}>
+                          <span><strong>{t("section_" + kind)}</strong><small>{t("reason_" + kind)}</small></span>
+                          <b>{t("addSection")} +</b>
+                        </button>
+                      ))}
+                    </div>
+                  </>}
                   <ul>
                     {suggestions.map((key) => (
                       <li key={key}>
@@ -459,7 +481,7 @@ function Owner({ locale, catalogue, refreshShop }) {
                 <button
                   type="button"
                   className="secondary"
-                  onClick={() => setSection("links")}
+                  onClick={() => openLinks()}
                 >
                   {t("editLinks")}
                 </button>
