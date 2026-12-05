@@ -86,3 +86,18 @@ test("missing or failed order reads never become zero-order reports", async () =
     assert.doesNotMatch(calls[0].text, /private diagnostic|0 orders/);
   }
 });
+
+test("the local request report reads the seller list and counts only the requested day", async t => {
+  const folder = await mkdtemp(join(tmpdir(), "seller-requests-"));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const session = join(folder, "seller.curl");
+  await writeFile(session, 'header = "Authorization: Bearer ' + "b".repeat(64) + '"\n');
+  const row = { id: other, business_id: shop, status: "requested", created_at: range.from, total_minor: 5600, currency: "MYR" };
+  const read = sellerOrderReader({ WAKILKU_SELLER_SESSION_FILE: session, WAKILKU_SELLER_SHOP_ID: shop }, async url => {
+    assert.equal(url.pathname + url.search, "/v1/seller/order-requests");
+    return Response.json({ success: true, data: { order_requests: [row, { ...row, created_at: range.until }] } });
+  });
+  assert.match(await read(range), /Buyer order requests · 1[\s\S]*RM56\.00/);
+  row.business_id = other;
+  await assert.rejects(read(range), /invalid_order_summary/);
+});

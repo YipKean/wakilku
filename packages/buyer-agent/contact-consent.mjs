@@ -21,7 +21,7 @@ export function requestedAction(text) {
   return Object.keys(requests).find(action => requests[action].includes(request));
 }
 
-// Button IDs are returned only in widget-private result metadata. Each availability
+// Button IDs are returned only in widget-private result metadata. Each enquiry
 // button keeps one delivery ID even if the host retries its call.
 export function createContactConsent() {
   const buttons = new Map();
@@ -33,11 +33,15 @@ export function createContactConsent() {
     return id;
   }
   return {
+    enquiryButton: button,
     buttonsFor(selection) {
       const actions = { shop_links: button(selection.product, "shop_links") };
       if (selection.seller_bot.status === "available") {
-        actions.request_id = randomUUID();
-        actions.availability = button(selection.product, "availability", actions.request_id);
+        for (const topic of ["availability", "pickup", "pack_options"]) {
+          const requestId = randomUUID();
+          actions[topic === "availability" ? "request_id" : topic + "_request_id"] = requestId;
+          actions[topic] = button(selection.product, topic, requestId);
+        }
       }
       return actions;
     },

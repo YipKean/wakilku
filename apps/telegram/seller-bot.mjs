@@ -10,7 +10,7 @@ import { DemoError, sellerTurn } from "../../packages/seller-agent/turn.mjs";
 import { orderWindow, sellerOrderReader } from "./seller-orders.mjs";
 import { sellerPhotos } from "./seller-photos.mjs";
 import { createProvider } from "../../packages/seller-agent/openai.mjs";
-import { cataloguePage, sellerCommands, SELLER_MENU_KEYBOARD } from "./seller-menu.mjs";
+import { cataloguePage, enquiryPage, sellerCommands, SELLER_MENU_KEYBOARD } from "./seller-menu.mjs";
 
 const API_ORIGIN = "https://api.telegram.org";
 const FILE_LIMIT = 10 * 1024 * 1024;
@@ -57,6 +57,7 @@ export function createSellerBot({
   sellerId,
   catalogue = null,
   pickups = null,
+  readEnquiries = null,
   readCatalogue = null,
   readOrders = null,
   authorization,
@@ -195,13 +196,28 @@ export function createSellerBot({
       questionId: state.questionId, expiresAt: now() + REVIEW_TTL, messageId: null,
     };
     const pending = pendingReset;
-    const sent = await sendText(chatId, `Clear draft revision ${state.revision} and its pending review? Published listings will stay unchanged.`, {
+    const sent = await sendText(chatId, `Clear draft revision ${state.revision} and its pending review? Tap Clear draft or type /reset confirm. Published listings stay as they are.`, {
       inline_keyboard: [[
         { text: "Clear draft", callback_data: `reset:clear:${pending.nonce}` },
         { text: "Keep draft", callback_data: `reset:keep:${pending.nonce}` },
       ]],
     });
     if (Number.isSafeInteger(sent?.message_id)) pending.messageId = sent.message_id;
+  }
+
+  function resetIsCurrent(pending, state) {
+    return pending && pending.expiresAt > now() &&
+      state.revision === pending.revision && state.questionId === pending.questionId;
+  }
+
+  function clearDraft() {
+    chat.reset();
+    photos.reset();
+    lastDraftMessage = null;
+    pendingReset = null;
+    pendingReview = null;
+    catalogueMessage = null;
+    pendingSettings = null;
   }
 
   async function showCatalogue(chatId, page) {
@@ -334,7 +350,22 @@ export function createSellerBot({
       if (/^\/(?:start|menu)(?:@\w+)?(?:\s|$)/i.test(text)) return sendMenu(chatId);
       if (/^\/orders(?:@\w+)?$/i.test(text)) return sendOrderSummary();
       if (/^\/orders(?:@\w+)?\s/i.test(text)) return sendText(chatId, "Use /orders to see buyer orders placed in the past 24 hours.");
-      if (/^\/reset(?:@\w+)?$/i.test(text)) return requestReset(chatId);
+      if (/^\/(?:reset|clear)(?:@\w+)?(?:\s+session)?$|^clear session$/i.test(text)) return requestReset(chatId);
+      if (/^\/(?:reset|clear)(?:@\w+)?\s+confirm$/i.test(text)) {
+        const state = chat.view();
+        if (!resetIsCurrent(pendingReset, state)) return sendText(chatId, "Send /reset for a fresh confirmation.");
+        clearDraft();
+        return sendText(chatId, `Draft revision ${state.revision} cleared. ${EMPTY_DRAFT}`);
+      }
+      if (/^\/enquiries(?:@\w+)?(?:\s|$)/i.test(text)) {
+        if (!readEnquiries) return sendText(chatId, "This shop’s enquiry inbox is offline.");
+        const match = /^\/enquiries(?:@\w+)?(?:\s+([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}))?$/i.exec(text);
+        if (!match) return sendText(chatId, "Use /enquiries or copy the next-page command from the inbox.");
+        let reply;
+        try { reply = enquiryPage(readEnquiries(match[1])); }
+        catch { reply = "Could not read the enquiry inbox. Try /enquiries again."; }
+        return sendText(chatId, reply);
+      }
       if (/^\/catalogue(?:@\w+)?(?:\s|$)/i.test(text)) {
         const page = cataloguePage(text);
         if (page === null) return sendText(chatId, "Use /catalogue or /catalogue followed by a positive page number.");
@@ -481,19 +512,11 @@ export function createSellerBot({
     if (resetMatch) {
       const pending = pendingReset;
       const state = chat.view();
-      if (!pending || pending.expiresAt <= now() || pending.messageId !== message.message_id || pending.nonce !== resetMatch[2] ||
-          state.revision !== pending.revision || state.questionId !== pending.questionId)
+      if (!resetIsCurrent(pending, state) || pending.messageId !== message.message_id || pending.nonce !== resetMatch[2])
         return api("answerCallbackQuery", { callback_query_id: query.id, text: "Reset request expired. Use /reset again." });
       pendingReset = null;
       const clear = resetMatch[1] === "clear";
-      if (clear) {
-        chat.reset();
-        photos.reset();
-        lastDraftMessage = null;
-        pendingReview = null;
-        catalogueMessage = null;
-        pendingSettings = null;
-      }
+      if (clear) clearDraft();
       try { await api("answerCallbackQuery", { callback_query_id: query.id }); }
       catch { console.warn("Telegram did not acknowledge the reset button. Sending the result in chat."); }
       return sendText(message.chat.id, clear
@@ -578,10 +601,12 @@ export function createSellerBot({
   }
 
   async function start({ signal } = {}) {
-    const commands = [...sellerCommands(Boolean(catalogue))];
-    if (pickups) commands.push({ command: "pickups", description: "Show unanswered pickup questions" });
     await api("setMyCommands", {
-      commands,
+      commands: [
+        ...sellerCommands(Boolean(catalogue)),
+        ...(pickups ? [{ command: "pickups", description: "Show unanswered pickup questions" }] : []),
+        ...(readEnquiries ? [{ command: "enquiries", description: "Read buyer enquiries for this shop" }] : []),
+      ],
       scope: { type: "chat", chat_id: sellerId },
     });
     await api("setChatMenuButton", { chat_id: sellerId, menu_button: { type: "commands" } });
@@ -614,6 +639,7 @@ async function readBounded(response, maxBytes) {
 }
 
 export async function runSeller() {
+  let inbox, pickupDb;
   try {
     const sellerId = parseSellerId(process.env.TELEGRAM_SELLER_ID);
     const token = process.env.TELEGRAM_SELLER_BOT_TOKEN;
@@ -627,21 +653,31 @@ export async function runSeller() {
     const authorization = options.catalogue && /^header = "Authorization: (Bearer [a-f0-9]{64})"$/.exec(
       readFileSync(process.env.WAKILKU_SELLER_SESSION_FILE, "utf8").trim())?.[1];
     if (options.catalogue && !authorization) throw new Error("invalid_configuration");
+    const inboxPath = process.env.WAKILKU_ENQUIRY_DB || process.env.WAKILKU_PICKUP_INBOX;
+    const shopId = process.env.WAKILKU_ENQUIRY_SHOP_ID;
+    if (inboxPath) {
+      if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(shopId ?? "") ||
+          (process.env.WAKILKU_SELLER_SHOP_ID && shopId !== process.env.WAKILKU_SELLER_SHOP_ID)) throw new Error("invalid_configuration");
+      const { openSellerInbox } = await import("../../packages/seller-agent/enquiry-inbox.mjs");
+      inbox = openSellerInbox(inboxPath);
+    }
     let pickups;
     if (process.env.WAKILKU_PICKUP_INBOX) {
       const { DatabaseSync } = await import("node:sqlite");
       const { pickupInbox } = await import("../../packages/seller-agent/pickup-inbox.mjs");
-      const shopId = process.env.WAKILKU_ENQUIRY_SHOP_ID;
-      if (!shopId || (process.env.WAKILKU_SELLER_SHOP_ID && shopId !== process.env.WAKILKU_SELLER_SHOP_ID)) throw new Error("invalid_configuration");
-      const db = new DatabaseSync(process.env.WAKILKU_PICKUP_INBOX);
-      if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE name='pickup_questions' AND type='table'").get()) throw new Error("Start pickup receiver first");
-      db.exec("PRAGMA busy_timeout=3000");
-      pickups = pickupInbox(db, shopId);
+      pickupDb = new DatabaseSync(process.env.WAKILKU_PICKUP_INBOX);
+      if (!pickupDb.prepare("SELECT 1 FROM sqlite_schema WHERE name='pickup_questions' AND type='table'").get()) throw new Error("Start pickup receiver first");
+      pickupDb.exec("PRAGMA busy_timeout=3000");
+      pickups = pickupInbox(pickupDb, shopId);
     }
-    await createSellerBot({ token, sellerId, provider, pickups, readOrders: sellerOrderReader(process.env), catalogue: options.catalogue && catalogueReview(options.catalogue), authorization, readCatalogue: options.readCatalogue }).start();
+    const readEnquiries = inbox && (before => inbox.list({ businessId: shopId }, before));
+    await createSellerBot({ token, sellerId, provider, pickups, readEnquiries, readOrders: sellerOrderReader(process.env), catalogue: options.catalogue && catalogueReview(options.catalogue), authorization, readCatalogue: options.readCatalogue }).start();
   } catch {
     process.stderr.write("WakilKu seller bot stopped. Check configuration or Telegram availability.\n");
     process.exitCode = 1;
+  } finally {
+    inbox?.close();
+    pickupDb?.close();
   }
 }
 

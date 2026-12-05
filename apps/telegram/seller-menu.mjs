@@ -31,3 +31,15 @@ export function cataloguePage(text) {
   const page = Number(match[1]);
   return Number.isSafeInteger(page) && page > 0 ? page : null;
 }
+
+export function enquiryPage({ entries, next_before }) {
+  if (!entries.length) return "No buyer enquiries on this page.";
+  const topics = { availability: "Availability", pack_options: "Pack options", pickup: "Pickup" };
+  const page = entries.slice(0, 10);
+  const lines = page.map(row => [
+    `${topics[row.topic]} · ${row.handled_at ? "Handled" : "Open"} · ${row.created_at}`,
+    `Product ${row.product_id} · Receipt ${row.request_id}`,
+  ].join("\n"));
+  if (entries.length > page.length || next_before) lines.push("Next page · /enquiries " + page.at(-1).request_id);
+  return lines.join("\n\n");
+}

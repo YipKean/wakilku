@@ -48,7 +48,18 @@ Ask a shopping question in English or Malay, using the item, location and budget
 
 For a typed contact request, the host attaches `_meta["wakilku/buyer-turn"]` to the current `tools/call` with the buyer’s verbatim `text`, the selected `product_id` and its displayed `seen_terms_version`. Take these from the current conversation and the listing the buyer saw. Keep this metadata outside model-generated tool arguments and discard it after the turn. Supported requests include “Show shop links”, “Instagram kedai ni?” and “Ask the seller about pickup”. Other wording needs clarification.
 
-Hosts that cannot supply the current turn can use the embedded card. Its **Show shop links** and **Ask seller bot about availability** buttons use short-lived IDs from widget-private result metadata. The host must keep this metadata out of model context. Choosing a product alone shows its current terms.
+If the host supports MCP Apps and cannot supply the buyer's current turn, the enquiry tool shows the selected product, shop and topic with a **Send enquiry** button. Tapping it sends a short-lived, scoped ID from widget-private metadata. The host must keep that metadata out of model context. Telegram uses the same consent checks for its stock, pickup and pack-size buttons. Link requests in chat require the buyer-turn metadata. A buyer can also open the selected public product page to see the seller's published links.
+
+### One-computer submission
+
+The integrated stack serves the buyer tools at `http://127.0.0.1:18877/mcp`. Point the local MCP client at that endpoint for the submission. The standalone marketplace registration uses port 8787.
+
+After the seller publishes a demo item, run this from the repository root with its product UUID. The rehearsal searches, prices two whole packs, opens the listing and sends one fictional pickup enquiry to the configured local shop. A retry reuses the same request ID. The output includes the ID to look up in the seller inbox.
+
+```sh
+WAKILKU_DEMO_PRODUCT_ID=00000000-0000-4000-8000-000000000002 \
+node packages/buyer-agent/integration/submission-journey.mjs
+```
 
 ## Catalogue sources
 

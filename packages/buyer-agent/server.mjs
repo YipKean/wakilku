@@ -18,6 +18,8 @@ import { listingOrigin, serveListing } from "./listing-page.mjs";
 const icon = readFileSync(new URL("./assets/icon-128.png", import.meta.url)).toString("base64");
 const resultUri = "ui://wakilku/buyer-result-v7.html";
 const resultMime = "text/html;profile=mcp-app";
+const enquiryUri = "ui://wakilku/confirm-enquiry-v1.html";
+const enquiryHtml = readFileSync(new URL("./confirm-enquiry.html", import.meta.url), "utf8");
 // The same read-only photo surface also serves older registered template URIs.
 const resultHtml = readFileSync(new URL("./buyer-result.html", import.meta.url), "utf8");
 
@@ -38,6 +40,9 @@ function createPlugin(load, log, bot, origin, consent, readCover) {
   }
 
   registerCardResource(server, load, readCover);
+  server.registerResource("confirm-enquiry", enquiryUri, { mimeType: resultMime }, () => ({
+    contents: [{ uri: enquiryUri, mimeType: resultMime, text: enquiryHtml }],
+  }));
 
   function register(name, description, inputSchema, execute, metadata, hints = annotations) {
     server.registerTool(name, { description, inputSchema, annotations: hints, _meta: metadata }, async (args, extra) => {
@@ -66,6 +71,21 @@ function createPlugin(load, log, bot, origin, consent, readCover) {
         const reply = { content: [{ type: "text", text }], structuredContent: result };
         if (name === "select_product" && result.status === "selected") {
           reply._meta = { "wakilku/contact-buttons": consent.buttonsFor(result) };
+        }
+        // A generic MCP host may not attach verbatim buyer-turn metadata. Give its
+        // widget a private action for this exact enquiry. Rendering it sends nothing.
+        if (name === "contact_seller_bot" && result.status === "confirmation_required" &&
+            !args.widget_action_id && extra._meta?.["wakilku/buyer-turn"] === undefined) {
+          const selection = selectProduct(catalogue, args, bot);
+          if (selection.status === "selected" && selection.seller_bot.status === "available") {
+            const topic = args.topic ?? "availability";
+            reply._meta = { "wakilku/enquiry-confirmation": {
+              product: selection.product.name, shop: selection.seller.name,
+              arguments: { product_id: args.product_id, seen_terms_version: args.seen_terms_version,
+                request_id: args.request_id, confirmed: true, topic,
+                widget_action_id: consent.enquiryButton(selection.product, topic, args.request_id) },
+            } };
+          }
         }
         return reply;
       } catch {
@@ -119,7 +139,8 @@ function createPlugin(load, log, bot, origin, consent, readCover) {
   register("contact_seller_bot",
     "Ask the selected shop’s configured bot about availability, pack options or pickup after the buyer chooses to ask. Reuse request_id for retries. Report acknowledgement only when the recipient acknowledges it.",
     { ...choice, widget_action_id: z.uuid().optional(), request_id: z.uuid(), confirmed: z.boolean(), topic: z.enum(["availability", "pack_options", "pickup"]).optional() },
-    (catalogue, args, action) => contactSellerBot(catalogue, args, bot, action), { "openai/widgetAccessible": true },
+    (catalogue, args, action) => contactSellerBot(catalogue, args, bot, action),
+    { ui: { resourceUri: enquiryUri }, "openai/outputTemplate": enquiryUri, "openai/widgetAccessible": true },
     { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
 
   register("get_seller_contact",

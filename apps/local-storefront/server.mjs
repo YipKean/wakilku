@@ -47,6 +47,9 @@ const target = onboarding
 const { build, cookieName } = target;
 const port = Number(process.env.WAKILKU_STOREFRONT_PORT || target.port);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Invalid storefront port");
+const sellerApiPort = Number(process.env.WAKILKU_SELLER_API_PORT ?? 0);
+if (!Number.isInteger(sellerApiPort) || sellerApiPort < 0 || sellerApiPort > 65535)
+  throw Error("Invalid seller API port");
 const providerKey = await storefrontProviderKey();
 const deskProvider = providerKey ? createProvider(providerKey) : undefined;
 const artwork = privateArtwork(fileURLToPath(new URL("./.local/private-art/" + target.database + "/", import.meta.url)));
@@ -108,7 +111,10 @@ const upstream = createSellerServer({
   allowedOrigin: origin,
   firebaseSessions,
 });
-await new Promise((resolve) => upstream.listen(0, "127.0.0.1", resolve));
+await new Promise((resolve, reject) => {
+  upstream.once("error", reject);
+  upstream.listen(sellerApiPort, "127.0.0.1", resolve);
+});
 const product = "/v1/products/" + fixture.productId;
 const seller = "/v1/seller/products/" + fixture.productId;
 const routes = new Map([
@@ -117,6 +123,8 @@ const routes = new Map([
     "/v1/public/businesses/" + fixture.businessId + "/catalogue",
   ],
   ["GET /api/owner", seller],
+  ["GET /api/products", "/v1/seller/products"],
+  ["POST /api/products", "/v1/seller/products"],
   ["GET /api/setup/claim", "/v1/seller/onboarding/claim"],
   ["POST /api/setup/claim", "/v1/seller/onboarding/claim"],
   ["POST /api/setup/review", "/v1/seller/onboarding/review"],
@@ -435,7 +443,8 @@ await new Promise((resolve, reject) => {
 });
 if (rehearsal) {
   await mkdir(".local", { recursive: true, mode: 0o700 });
-  await writeFile(".local/owner-code", ownerCode + "\n", { mode: 0o600 });
-  await chmod(".local/owner-code", 0o600);
+  const codeFile = onboarding ? ".local/" + target.database + "-owner-code" : ".local/owner-code";
+  await writeFile(codeFile, ownerCode + "\n", { mode: 0o600 });
+  await chmod(codeFile, 0o600);
 }
 console.log(origin + "  Owner: /owner (Firebase Auth Emulator)");

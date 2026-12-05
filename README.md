@@ -1,16 +1,37 @@
 # WakilKu
 
-The local Decision API screens seller, buyer and imported text for prompt injection and commerce-policy bypasses. Start it and try a request with the [Decision API guide](packages/ai-core/server/DECISION-API.md).
+WakilKu lets a Malaysian seller review a listing before buyers see it. In the submission demo, Ah Bakes publishes Matcha Cookies at RM28 per box of ten. A shopper can compare whole-pack prices, ask the shop a pickup question, or submit an order request with a contact destination. The seller sees the enquiry and the order request in separate views.
 
-Run the [local seller demo](packages/seller-agent/README.md) with Node 24. Chat drafts stay in memory. The import and buyer walkthrough uses a fictional catalogue.
+## Start the submission
 
-The [ChatGPT dot buyer demo](packages/buyer-agent/README.md) runs locally as a read-only MCP plugin. It uses the fictional catalogue fixtures.
+Use Node.js 24.7 or later, npm, Bash and Docker Compose with Docker running. Run from the repository root. First startup installs locked dependencies and obtains the PostgreSQL 17 image.
 
-Start with the [central proposal](proposal/README.md) for the product decision, comparison and three lane briefs. Agents start at [AGENTS.md](AGENTS.md). Astra uses the [integration and final review runbook](proposal/INTEGRATION.md).
+```sh
+bash ops/submission/start.sh
+```
 
-The [5 December handoff](agamennon-codex/README.md) and [earlier Telegram specification](WakilKu-Project-Specification.html) are source material. The local seller demo uses the [input screen](proposal/decisions/0002-input-screen.md) for OpenAI-assisted turns. The integrated application remains planned.
+Use `bash ops/submission/start.sh background` to leave the demo running after closing the terminal. Open the [public shop](http://127.0.0.1:4317/) or the [seller workspace](http://127.0.0.1:4317/owner). For offline sign-in, use the private local rehearsal code in `apps/local-storefront/.local/owner-code`. The generated code is valid for one hour after startup. Restart the submission services to issue a fresh code.
 
-Teammates can use the [five project skills](dev-skills/README.md) directly from this checkout. See the [development rules](rules.md) and [architecture map](architecture.md).
-# Local verification runtimes
+On a fresh checkout, open a second terminal in the repo. The following command publishes the exact checked-in fictional fixture with its labelled demo illustration through the seller API. It leaves seller-edited listings for manual review. Subsequent runs recognize the published illustration.
 
-The isolated link-import primitive supports Node 20.18.1 or newer. The input-screen tests import `.mts` directly and need native TypeScript support. On a Node 20 checkout, run `npx --yes --package=node@22 node --test packages/ai-core/server/decisions.test.mjs`. See the [integration checks](proposal/decisions/0003-link-import-destinations.md).
+```sh
+node ops/submission/illustrated-fixture.mjs --publish-demo-illustration
+node ops/submission/rehearse.mjs
+```
+
+The rehearsal signs in through the local Auth Emulator, finds the listing over MCP, checks the RM56 subtotal, sends a fictional pickup enquiry, marks it handled and submits a separate guest order request. Each run creates one new enquiry and one new order request. To verify the last receipts after a restart, use `node ops/submission/rehearse.mjs --check-saved`. Use `bash ops/submission/start.sh stop` to stop the application processes.
+
+## Present and verify
+
+| Open | What to do |
+| --- | --- |
+| [Shop directory](http://127.0.0.1:4317/shops) | Choose a published shop and review its catalogue. |
+| [Seller assistant](http://127.0.0.1:4317/owner/assistant) | Check the private draft and confirm the exact revision before publishing or withdrawing. |
+| [Seller order requests](http://127.0.0.1:4317/owner/orders) | Open a request to see the submitted contact details and the terms the buyer reviewed. |
+| [Buyer MCP](http://127.0.0.1:18877/mcp) | Connect a local Streamable HTTP client and ask for matcha cookies in Puchong. The endpoint accepts MCP requests. |
+| [Seller chat and campaigns](http://127.0.0.1:18879/) | Load the connected listing, review its campaign and export approved text. |
+| [Presentation](pitch/presentation.html) · [speaker notes](pitch/deck-brief.md) · [submission answers](pitch/submission.md) | Open the pitch from a local checkout. The films and product captures are bundled. |
+
+The [submission runbook](ops/submission/README.md) covers ports, storage, optional Telegram workers and regression checks. The [architecture, user journey and data flow](docs/submission/diagrams.md) describe the running system. The [release evidence](docs/submission/verification.md) records the checks and outstanding work.
+
+The [product proposal](proposal/README.md) describes the wider plan. Agents start with [AGENTS.md](AGENTS.md).

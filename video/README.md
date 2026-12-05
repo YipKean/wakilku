@@ -4,7 +4,7 @@
 
 [Play the 30-second order demonstration](../pitch/media/wakilku-order-motion.mp4). This animated bakery short follows one request. The [presenter notes](../pitch/judging-flow.md) map its action to all six judging questions. The seller claims Ah Bakes and publishes through Telegram. A buyer requests one RM28 box through the storefront API. The seller's private `/orders` command returns the matching reference.
 
-[Composition](src/OrderDemo.tsx) · [English captions](../pitch/media/wakilku-order-demo.en.vtt) · [Recording and local runner](rehearsal/README.md). The illustrated counter, phone and receipt printer replay the recorded transaction. The Telegram dialogue comes from the actual bot handlers over simulated transport. A film-only adapter maps the real seller-authorized read to the bot's summary format. The receipt is a request. Payment was not verified.
+[Composition](src/OrderDemo.tsx) · [English captions](../pitch/media/wakilku-order-demo.en.vtt) · [Recording and local runner](rehearsal/README.md). The illustrated counter, phone and receipt printer replay the recorded transaction. The Telegram dialogue comes from the bot handlers over simulated transport. The recording used a film-only adapter to format the seller-authorized read. The current rehearsal uses the bot’s built-in order reader. The receipt shows a buyer request.
 
 Run `npm ci` and `npm run render:order` in this directory. The soundtrack is bundled. To regenerate it with local synthetic voices on macOS, run `python3 sound/make_order_demo.py` with FFmpeg installed, then `python3 sound/make_motion_mix.py` to add the packing, phone and printer sounds.
 
@@ -67,3 +67,27 @@ Motion graphics are the visual treatment: original SVG jars, kinetic headlines a
 ## Separate presentation
 
 See the [deck brief](../pitch/deck-brief.md) for the six-minute live presentation: problem → research → this video → actual local demo → value → Codex. Research figures and Codex evidence belong there, not in this fictional seller story. The film does not assert H01–H04 integration or live payment support.
+
+## Storefront onboarding in 15 seconds
+
+[Play the 16:9 clip](../pitch/media/storefront-onboarding-15s.mp4). A phone mockup frames captured WakilKu screens. It moves from the seller’s shop-link form to private review, confirmation, publication and the buyer’s shop. Confetti starts on the success screen. The film ends with a single tap on **Ask in ChatGPT** from the published shop. Cut straight to the separate dot recording at 00:15.
+
+The seller screens come from the local Ah Bakes onboarding rehearsal. The buyer screen was captured at 390 CSS pixels from the local storefront. Cursor, rainbow import skeleton, camera moves and confetti are editorial overlays. The button opens ChatGPT with a prompt containing the shop name and published offer details. The clip ends before that navigation. The soundtrack uses the pitch film’s existing instrumental score.
+
+From the video directory, run:
+
+```sh
+npx remotion render src/index.ts WakilKu-StorefrontImport ../pitch/media/storefront-onboarding-15s.mp4
+```
+
+## Telegram seller bot in 15 seconds
+
+[Play the seller bot journey](../pitch/media/telegram-seller-journey-15s.mp4). A buyer asks Ah Bakes about Sunday pickup for Matcha Cookies. The seller replies in Telegram and the answer returns to the buyer’s original chat. The messages follow the [local pickup round-trip test](../packages/buyer-agent/telegram/pickup.test.mjs). The Telegram interface is an animated mockup.
+
+The [editable Remotion composition](src/TelegramSeller.tsx) uses the same phone frame, hand cursor and instrumental score as the storefront film. Render it from the video directory:
+
+```sh
+npx remotion render src/index.ts WakilKu-TelegramSeller ../pitch/media/telegram-seller-journey-15s.mp4
+```
+
+The separate [15-second publication clip](../pitch/media/telegram-seller-15s.mp4) follows the seller’s private draft and explicit publication. Render it with `npx remotion render src/index.ts WakilKu-TelegramPublish ../pitch/media/telegram-seller-15s.mp4`.

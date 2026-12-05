@@ -15,6 +15,6 @@ Show one fictional baker, one buyer and one box of Matcha Cookies. The seller cl
 
 ## How to present the evidence
 
-The illustrated bakery, phone and receipt printer depict the recorded local transaction. The Telegram dialogue follows the bot transcript and the printed reference comes from the PostgreSQL-backed receipt. Use the six judging cues as presenter notes. The receipt in the film begins **78d04df7**. The rehearsal simulated Telegram transport and used a small demo adapter to translate the authenticated seller request list into the format expected by the bot. The buyer submission used the real storefront API. There is no checkout button in the current storefront UI.
+The illustrated bakery, phone and receipt printer depict the recorded local transaction. The Telegram dialogue follows the bot transcript and the printed reference comes from the PostgreSQL-backed receipt. Use the six judging cues as presenter notes. The receipt in the film begins **78d04df7**. The recording used simulated Telegram transport and a small demo adapter to format the authenticated seller request list. The buyer submission used the storefront API. The current rehearsal uses the bot’s built-in order reader.
 
 If asked to repeat the check, follow the [rehearsal instructions](../video/rehearsal/README.md). A new run produces a new receipt. Match the buyer and seller references from that run. The registered command is **/orders**. An order request does not establish seller acceptance, paid status or fulfilment. The demo measures no time savings or adoption.

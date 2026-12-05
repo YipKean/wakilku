@@ -773,3 +773,48 @@ test('frontend reads both seller revisions, saves privately, and public GET foll
     assert.deepEqual((await request(publicPath)).body.data,{businesses:[],products:[]})
   } finally {await close(server)}
 }))
+
+test('seller creates and lists private products with scoped idempotent retries',async()=>database(async pool=>{
+  await migrate(pool);await seed(pool)
+  const server=createSellerServer({pool}),base=await listen(server)
+  const seller=await provisionSession(pool,'seller'),buyer=await provisionSession(pool,'buyer'),other=await provisionSession(pool,'other-seller')
+  async function request(path,token,method='GET',body,key) {
+    const r=await fetch(base+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{}),...(key?{'Idempotency-Key':key}:{})},...(body?{body:JSON.stringify(body)}:{})})
+    return {status:r.status,body:await r.json()}
+  }
+  try {
+    const path='/v1/seller/products'
+    const original=(await request(path+'/'+fixture.productId,seller)).body.data.product
+    const {id,business_id,status,revision,created_at,updated_at,...fields}=original
+    fields.name='Additional fictional product'
+    assert.equal((await request(path,buyer)).status,403)
+    assert.equal((await request(path,buyer,'POST',fields,'buyer')).status,403)
+    assert.equal((await request(path,seller,'POST',fields)).status,400)
+    assert.equal((await request(path,seller,'POST',{...fields,id:randomUUID()},'bad')).status,400)
+    assert.equal((await request(path,seller,'POST',{...fields,price_minor:-1},'bad')).status,400)
+    await pool.query("CREATE FUNCTION reject_new_draft() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected rollback'; END $$")
+    await pool.query('CREATE TRIGGER reject_new_draft BEFORE INSERT ON product_drafts FOR EACH ROW EXECUTE FUNCTION reject_new_draft()')
+    assert.equal((await request(path,seller,'POST',fields,'rollback')).status,500)
+    assert.equal((await pool.query("SELECT count(*)::int n FROM products WHERE data->>'name'=$1",[fields.name])).rows[0].n,0)
+    await pool.query('DROP TRIGGER reject_new_draft ON product_drafts')
+    const [a,b]=await Promise.all([request(path,seller,'POST',fields,'create-once'),request(path,seller,'POST',fields,'create-once')])
+    assert.equal(a.status,200);assert.deepEqual(a.body.data,b.body.data)
+    const product=a.body.data.product
+    assert.equal(product.status,'draft');assert.equal(a.body.data.draft.revision,1)
+    assert.deepEqual((await request(path+'/'+product.id,seller)).body.data,a.body.data)
+    assert.equal((await request(path,seller,'POST',{...fields,name:'Changed'},'create-once')).status,409)
+    const list=(await request(path,seller)).body.data.products
+    assert.equal(list.filter(p=>p.id===product.id).length,1)
+    assert.equal((await request(path,other)).body.data.products.some(p=>p.id===product.id),false)
+    assert.equal((await request(path+'/'+product.id,other)).status,404)
+    const publicPath=`/v1/public/businesses/${fixture.businessId}/catalogue`
+    assert.equal((await request(publicPath,seller)).body.data.products.some(p=>p.id===product.id),false)
+    const review=(await request(`/v1/products/${product.id}/review`,seller,'POST',{action:'publish',expected_revision:1,draft_revision:1})).body.data
+    const published=await request(`/v1/products/${product.id}/publish`,seller,'POST',{approval_id:review.approval_id,expected_revision:1,draft_revision:1,confirmed:true},'publish-new')
+    assert.equal(published.status,200)
+    assert.equal((await request(publicPath,seller)).body.data.products.some(p=>p.id===product.id),true)
+    const withdrawal=(await request(`/v1/products/${product.id}/review`,seller,'POST',{action:'withdraw',expected_revision:2,draft_revision:1})).body.data
+    assert.equal((await request(`/v1/products/${product.id}/unpublish`,seller,'POST',{approval_id:withdrawal.approval_id,expected_revision:2,draft_revision:1,confirmed:true},'withdraw-new')).status,200)
+    assert.equal((await request(publicPath,seller)).body.data.products.some(p=>p.id===product.id),false)
+  } finally {await close(server)}
+}))

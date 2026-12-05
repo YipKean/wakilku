@@ -19,8 +19,7 @@ import { sellerOrderReader } from '../../apps/telegram/seller-orders.mjs';
 const pool=localPool();
 const scratch=await mkdtemp(join(tmpdir(),'ah-bakes-order-film-'));
 const { businessId, productId }=fixture;
-const requests='/v1/seller/order-requests';
-const capture={ fixture:'Ah Bakes', transport:'Telegram Bot API simulated locally; real messages and buttons from the application. The film-only read adapter maps seller-authorized order requests to the bot summary format.', telegram:[] };
+const capture={ fixture:'Ah Bakes', transport:'Telegram Bot API simulated locally. The seller bot reads the order requests from the authenticated shop service.', telegram:[] };
 let web, service;
 const listen=async server=>{server.listen(0,'127.0.0.1');await once(server,'listening');return 'http://127.0.0.1:'+server.address().port};
 const close=async server=>{if(server?.listening){server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}};
@@ -52,16 +51,8 @@ try {
   const sessionFile=join(scratch,'bot.curl');
   await writeFile(sessionFile,'header = "Authorization: '+authorization+'"\n',{mode:0o600});
 
-  // Only the film uses this adapter. Main does not natively expose the bot's window/count shape.
-  const readOrders=sellerOrderReader({WAKILKU_SELLER_SESSION_FILE:sessionFile,WAKILKU_SELLER_ORIGIN:api,WAKILKU_SELLER_SHOP_ID:businessId,WAKILKU_SELLER_ORDERS_PATH:requests}, async(url,options)=>{
-    assert.equal(url.origin,api);assert.equal(url.pathname,requests);
-    const response=await fetch(api+requests,options);if(!response.ok)return response;
-    const {data}=await response.json();
-    const from=url.searchParams.get('from'),until=url.searchParams.get('until');
-    const rows=data.order_requests.filter(row=>row.business_id===businessId && row.created_at>=from && row.created_at<until)
-      .sort((a,b)=>b.created_at.localeCompare(a.created_at));
-    const orders=rows.slice(0,10).map(row=>({order_id:row.id,business_id:row.business_id,total_sen:row.total_minor,currency:row.currency,placed_at:row.created_at}));
-    return Response.json({success:true,data:{business_id:businessId,from,until,count:rows.length,orders}});
+  const readOrders=sellerOrderReader({
+    WAKILKU_SELLER_SESSION_FILE:sessionFile,WAKILKU_SELLER_ORIGIN:api,WAKILKU_SELLER_SHOP_ID:businessId,
   });
   let last,sequence=0;
   const chat={id:4321,type:'private'},from={id:chat.id,is_bot:false};
@@ -88,14 +79,17 @@ try {
   capture.published={name:product.name,price_sen:product.price_minor,pack:product.quantity_per_unit,unit:product.unit,revision:product.revision,shop:catalogue.businesses[0].name};
   const {cookie:guest}=await request(webOrigin,shop+'/buyer-session',{body:{}});
   const headers={cookie:guest,'idempotency-key':randomUUID()};
-  const body={product_id:product.id,expected_revision:product.revision,quantity:1,confirmed:true};
+  const body={product_id:product.id,expected_revision:product.revision,quantity:1,confirmed:true,
+    contact:{name:'Demo Buyer',destination:'buyer@example.test'}};
   const {data:order}=await request(webOrigin,shop+'/orders',{body,headers});
   const {data:repeat}=await request(webOrigin,shop+'/orders',{body,headers});
   assert.deepEqual(repeat,order);assert.equal(order.status,'requested');assert.equal(order.total_minor,2800);
   assert.deepEqual((await request(webOrigin,shop+'/orders/'+order.id,{headers:{cookie:guest}})).data,order);
-  assert.deepEqual((await request(webOrigin,'/api/orders',{headers:{cookie:owner}})).data.order_requests,[order]);
-  await say('/orders');assert.ok(last.text.includes(order.id),last.text);assert.match(last.text,/Buyer orders placed · 1/);assert.match(last.text,/RM28.00/);
-  capture.buyer=order;capture.seller_report=last.text;capture.replay={submissions:2,matching_receipts:repeat.id===order.id,stored_requests:1,after_replay_id:repeat.id};
+  const {contact,...receipt}=order;
+  assert.deepEqual(contact,body.contact);
+  assert.deepEqual((await request(webOrigin,'/api/orders',{headers:{cookie:owner}})).data.order_requests,[receipt]);
+  await say('/orders');assert.ok(last.text.includes(order.id),last.text);assert.match(last.text,/Buyer order requests · 1/);assert.match(last.text,/RM28.00/);
+  capture.buyer=receipt;capture.seller_report=last.text;capture.replay={submissions:2,matching_receipts:repeat.id===order.id,stored_requests:1,after_replay_id:repeat.id};
   const output=process.env.WAKILKU_ORDER_DEMO_OUTPUT || join(tmpdir(),'wakilku-order-rehearsal-'+order.id+'.json');
   await writeFile(output,JSON.stringify(capture,null,2)+'\n',{flag:'wx'});
   console.log('Saved rehearsal transcript to '+output);
