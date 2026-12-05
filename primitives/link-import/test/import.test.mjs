@@ -47,10 +47,10 @@ test('offline CLI emits the sourced review draft', () => {
   assert.equal(products[0].image.value, source + 'photos/seed.jpg')
   assert.deepEqual(missingFields, [
     'products[0].unit',
-    'products[0].stock',
+    'products[0].availability',
     'products[1].priceSen',
     'products[1].unit',
-    'products[1].stock'
+    'products[1].availability'
   ])
   assert.ok(warnings.includes('Multiple or unsupported offers require review'))
   assert.deepEqual(
@@ -97,7 +97,7 @@ test('explicit price basis and availability survive as evidence', () => {
   )
   const product = result.draft.products[0]
   assert.equal(product.unit.value, 'box')
-  assert.equal(product.stock.value, 'https://schema.org/InStock')
+  assert.equal(product.availability.value, 'https://schema.org/InStock')
 })
 
 test('metadata and untrusted instructions cannot establish products or authority', () => {

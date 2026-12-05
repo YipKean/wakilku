@@ -12,7 +12,7 @@ export type ProductCandidate = {
   priceSen?: Sourced<number>
   unit?: Sourced<string>
   image?: Sourced<string>
-  stock?: Sourced<string>
+  availability?: Sourced<string>
 }
 export type Draft = {
   sourceUrl: string
@@ -93,7 +93,7 @@ export function collectGaps(draft: Draft) {
     draft.missingFields.push('orderingDestinations')
   if (!draft.products.length) draft.missingFields.push('products')
   draft.products.forEach((product, index) => {
-    for (const field of ['priceSen', 'unit', 'stock'] as const) {
+    for (const field of ['priceSen', 'unit', 'availability'] as const) {
       if (!product[field])
         draft.missingFields.push(`products[${index}].${field}`)
     }

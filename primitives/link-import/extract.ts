@@ -124,7 +124,7 @@ export function extractDraft(html: string, sourceUrl: string): ImportResult {
           availability
         )
       )
-        item.stock = sourced(
+        item.availability = sourced(
           availability,
           'json-ld',
           'Offer.availability: ' + availability
