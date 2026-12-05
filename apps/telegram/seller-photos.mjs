@@ -37,8 +37,9 @@ export function sellerPhotos({ chat, botId, catalogue, authorization, api, sendT
       if (!cover || cover.removed) continue;
       const file = files.get(cover.assetId ?? cover.localKey);
       if (!file) throw new Error("preview_unavailable");
+      const scope = cover.local ? "Private chat draft only. This photo hasn’t been saved to the catalogue.\n" : "";
       const sent = await api("sendPhoto", { chat_id: chatId, photo: file,
-        caption: `Proposed cover · ${i + 1}. ${option.name}\nSend another photo to replace it or /removephoto to remove it.` });
+        caption: `Proposed cover · ${i + 1}. ${option.name}\n${scope}Send another photo to replace it or /removephoto to remove it.` });
       if (!Number.isSafeInteger(sent?.message_id) || sent.message_id <= 0) throw new Error("preview_unavailable");
     }
   }
@@ -51,8 +52,10 @@ export function sellerPhotos({ chat, botId, catalogue, authorization, api, sendT
     if (request.photo) {
       let cover;
       try {
-        if (catalogue) {
-          const target = await catalogue.photoTarget(authorization, name);
+        const item = state.options[index];
+        const canStage = catalogue && state.options.length === 1 && !item.weightGrams && !item.approximate;
+        const target = canStage && await catalogue.photoTarget(authorization, name);
+        if (target) {
           const photo = request.photo;
           const file = await api("getFile", { file_id: photo.file_id });
           if (file?.file_id !== photo.file_id || !/^photos\/[\w-]+\.jpe?g$/i.test(file?.file_path ?? "") ||

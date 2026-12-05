@@ -37,12 +37,13 @@ export WAKILKU_SELLER_BOT_URL=http://127.0.0.1:8788/enquiries
 npm start --prefix packages/buyer-agent
 ```
 
-Choose Matcha Cookies and explicitly confirm an availability enquiry. The operator can inspect the local inbox with this read.
+Choose Matcha Cookies and explicitly confirm an availability enquiry. To read it, start the owner workspace in another terminal from the repository root using the receiver’s inbox file.
 
 ```sh
-sqlite3 -readonly "$HOME/.wakilku/ah-bakes-inbox.sqlite" \
-  "SELECT created_at, request_id, product_id, topic FROM product_enquiries WHERE business_id='00000000-0000-4000-8000-000000000001' ORDER BY created_at DESC;"
+WAKILKU_ENQUIRY_DB="$HOME/.wakilku/ah-bakes-inbox.sqlite" apps/local-storefront/start.sh
 ```
+
+Sign in at `http://127.0.0.1:4317/owner` and open **Buyer enquiries**. Each entry shows the product, topic, arrival time and receipt reference. **Mark handled** saves the time against the signed-in seller’s shop. **Refresh** loads recent enquiries. The workspace defaults to `apps/local-storefront/.local/enquiries.sqlite` when the variable is unset. Use the same absolute path for the receiver and workspace.
 
 An acknowledgement means the inbox saved the enquiry. No Telegram notification, seller reply, order or lead is created. An identical retry returns the saved identifiers even if the first acknowledgement was lost or the catalogue is offline. The [restart test](../buyer-agent/seller-enquiry-restart.test.mjs) kills the receiver process and reopens the same inbox before retrying. New requests recheck the listing and displayed terms. The local service trusts its caller. Keep it on loopback. T1 and T3 still need to verify the shop and agree how to authenticate calls before connecting separate machines.
 

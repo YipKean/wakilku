@@ -2,7 +2,7 @@
 
 | Status | Workstream | Owner | Next action or outcome |
 | --- | --- | --- | --- |
-| In progress | Telegram seller listing photos | Kean (T2), Yi Hong (T1), zhi Heng (T3) | Kean approved the demo bot restart. The bot connected to Telegram with the photo build. The configured seller can now send a fictional photo to complete the live rehearsal. The [automated seller-to-buyer check](telegram-seller-photos.md) passed. |
+| In progress | Telegram seller listing photos | Kean (T2), Yi Hong (T1), zhi Heng (T3) | The live two-item draft exposed a catalogue mismatch. Kean approved the restart after tests. The bot reconnected with [private previews for both 500 g bags](../apps/telegram/seller-photos.test.mjs). The [seller-to-buyer rehearsal](telegram-seller-photos.md) passed. A live retry remains open. |
 | In progress | Mobile seller onboarding | Yi Hong (T1) and Kean (T2) | Seller engineering to demonstrate a supported link → private preview → explicit publication on mobile. [Flow](storefront-bots.md) |
 | In progress | Shop in ChatGPT | zhi Heng (T3) with storefront engineering | Validate first-time setup and returning buyer launch against the correct shop. [Flow](storefront-bots.md) |
 | Done | Published catalogue handoff | T1 → buyer engineering | Buyer engineering loaded the [portable snapshot](../output/buyer-handoff/ah-bakes-published.json) through MCP. [Cross-machine handoff](https://github.com/YipKean/wakilku/issues/1) |

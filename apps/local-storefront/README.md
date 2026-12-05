@@ -10,6 +10,8 @@ For side-by-side review with the normal app and its emulator already running, us
 
 Open http://127.0.0.1:4317/owner and choose **Sign in with Google**. Select **Ah Bakes Seller** on the Firebase Auth Emulator screen. The seeded account uses a fictional email address and requires no password. **View public shop** opens the buyer view. **Sign out** revokes the seller session. The owner session lasts up to one hour.
 
+Open **Buyer enquiries** to read a receipt and mark it handled. To connect an existing receiver, set `WAKILKU_ENQUIRY_DB` to its absolute SQLite path before starting the storefront. See the [receiver setup](../../packages/marketing/HANDOFF.md#ah-bakes-on-one-machine).
+
 The startup command launches the Google provider emulator at 127.0.0.1:9099 for project `demo-wakilku`. Its account chooser uses the Google iframe client script. Authentication runs locally. Lavaa observation reads also require an active mapped seller session. The browser holds a separate HttpOnly cookie. Firebase and dataset bearer credentials are not stored in browser storage.
 
 For the alternate operator-code rehearsal, start with `WAKILKU_OPERATOR_REHEARSAL=yes bash apps/local-storefront/start.sh`, open **Local rehearsal code**, and use the generated `apps/local-storefront/.local/owner-code`.

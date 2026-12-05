@@ -1,5 +1,17 @@
 const languages = ["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"];
 const copy = {
+  enquiries: "Pertanyaan pembeli|Buyer enquiries|买家咨询|வாங்குபவர்களின் கேள்விகள்",
+  emptyInbox: "Belum ada pertanyaan pembeli.|No buyer enquiries yet.|暂时没有买家咨询。|வாங்குபவர்களிடமிருந்து இன்னும் கேள்விகள் வரவில்லை.",
+  refreshInbox: "Muat semula|Refresh|刷新|புதுப்பி",
+  olderEnquiries: "Lihat pertanyaan terdahulu|Show older enquiries|查看更早的咨询|முந்தைய கேள்விகளைக் காட்டு",
+  enquiry_availability: "Ketersediaan produk|Product availability|商品有货吗？|பொருள் கிடைக்குமா?",
+  enquiry_pack_options: "Pilihan pek|Pack options|有哪些包装规格？|என்ன பொட்டல அளவுகள் உள்ளன?",
+  enquiry_pickup: "Pengambilan sendiri|Pickup|可以自取吗？|நேரில் பெற முடியுமா?",
+  receivedAt: "Diterima|Received|收到时间|பெறப்பட்ட நேரம்",
+  productReference: "Rujukan produk|Product reference|商品编号|பொருள் எண்",
+  enquiryReference: "Rujukan|Reference|咨询编号|குறிப்பு எண்",
+  markHandled: "Tandakan selesai|Mark handled|标为已处理|கையாண்டதாகக் குறி",
+  handled: "Selesai|Handled|已处理|கையாளப்பட்டது",
   sectionHeading: "Bahagian yang boleh ditambah|Suggested sections|建议添加的栏目|சேர்க்கக்கூடிய பகுதிகள்",
   profileProgress: "Asas kedai lengkap|Storefront essentials complete|已完成的店铺基本资料|பூர்த்தியான கடை விவரங்கள்",
   section_contact: "Hubungi kedai|Contact the shop|联系店铺|கடையைத் தொடர்புகொள்ள",

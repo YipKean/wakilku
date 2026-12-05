@@ -102,7 +102,12 @@ footer img { display: block; width: 5rem; height: auto; }
 .workspace-tabs { display: flex; flex-wrap: wrap; gap: .5rem; border-bottom: 1px solid var(--border); padding-block: 1rem; }
 .workspace-tabs button { border-radius: 2rem; background: transparent; color: var(--foreground); border-color: transparent; }
 .workspace-tabs button[aria-current="page"] { background: var(--primary); color: var(--primary-foreground); }
-.owner-tasks, .source-directory { margin-block: 1.5rem; }
+.seller-inbox header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.seller-inbox ul { list-style: none; padding: 0; }
+.seller-inbox li { border-top: 1px solid var(--border); padding-block: 1rem; }
+.seller-inbox li p, .seller-inbox li button, .seller-inbox li span { margin-top: .45rem; }
+.seller-inbox li span { display: inline-block; font-weight: 650; }
+.owner-tasks, .seller-inbox, .source-directory { margin-block: 1.5rem; }
 .entry-panel, .owner-tasks [data-slot="card"], .source-detail { padding: clamp(1.15rem, 4vw, 2.75rem); border-radius: .9rem; border: 1px solid var(--border); background: var(--card); }
 .entry-panel > p, .owner-tasks [data-slot="card"] > p { max-width: 60ch; color: var(--muted-foreground); margin-block: .8rem; }
 .entry-panel button.secondary { padding-inline: 0; }
@@ -166,7 +171,7 @@ footer img { display: block; width: 5rem; height: auto; }
   .owner-workspace > :is(.merchant-head, .owner-links, footer, [role="status"], [role="alert"]) { grid-column: 1 / -1; }
   .workspace-tabs { align-self: start; display: grid; border-bottom: 0; padding-block: 0; gap: .25rem; margin-top: 1rem; }
   .workspace-tabs button { justify-content: start; text-align: start; border-radius: .55rem; }
-  .owner-tasks, .source-directory, .source-detail { margin-block: 1rem 0; min-width: 0; }
+  .owner-tasks, .seller-inbox, .source-directory, .source-detail { margin-block: 1rem 0; min-width: 0; }
   .login-panel { max-width: 38rem; }
 }
 

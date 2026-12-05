@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { readCatalogue, productDetails } from "../buyer-agent/catalogue.mjs";
+import { openEnquiryDatabase } from "./enquiry-inbox.mjs";
 
 const uuid = value => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 const topics = ["availability", "pack_options", "pickup"];
@@ -39,17 +40,7 @@ export function createEnquiryReceiver({ shopId, dbPath, catalogue, cataloguePath
     catalogue = () => readCatalogue({ WAKILKU_CATALOGUE_DB: cataloguePath, WAKILKU_SHOP_ID: shopId });
   }
   if (typeof catalogue !== "function") throw new TypeError("A public catalogue reader is required");
-  const db = new DatabaseSync(resolve(dbPath));
-  // Allow a short concurrent writer to finish and commit the inbox entry to disk before acknowledging.
-  db.exec("PRAGMA busy_timeout = 2500; PRAGMA synchronous = FULL");
-  if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name NOT IN ('product_enquiries','enquiry_notifications','pickup_questions','pickup_prompts') LIMIT 1").get()) {
-    db.close();
-    throw new Error("Use a separate inbox file");
-  }
-  db.exec(`CREATE TABLE IF NOT EXISTS product_enquiries (
-    request_id TEXT PRIMARY KEY COLLATE NOCASE, business_id TEXT NOT NULL, product_id TEXT NOT NULL,
-    terms_version TEXT NOT NULL, topic TEXT NOT NULL, created_at TEXT NOT NULL
-  )`);
+  const db = openEnquiryDatabase(dbPath);
   const find = db.prepare("SELECT request_id, business_id, product_id, terms_version, topic FROM product_enquiries WHERE request_id = ?");
   const insert = db.prepare("INSERT INTO product_enquiries VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(request_id) DO NOTHING");
   const pickups = pickupSecret === undefined ? null : pickupInbox(db, shopId, pickupSecret);

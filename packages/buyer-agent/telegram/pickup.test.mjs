@@ -5,6 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { ahBakesConfig } from "../../../apps/telegram/ah-bakes-local.mjs";
+import { openSellerInbox } from "../../seller-agent/enquiry-inbox.mjs";
 import { createEnquiryReceiver } from "../../seller-agent/enquiries.mjs";
 import { createSellerBot } from "../../../apps/telegram/seller-bot.mjs";
 import { createBuyer } from "./buyer.mjs";
@@ -67,6 +68,17 @@ test("two Ah Bakes buyers receive only their own pickup answer across restarts a
   }
   const sunday = await ask(2001, "Can I collect on Sunday?");
   const friday = await ask(2002, "Is Friday evening available?");
+  const storefront = openSellerInbox(cfg.inbox);
+  try {
+    const owner = { businessId: cfg.shop, actorId: "fixture-owner" };
+    const { entries } = storefront.list(owner);
+    assert.equal(entries.length, 2);
+    assert.ok(entries.every(row => row.product_id === cfg.item.product_id && row.topic === "pickup"));
+    assert.equal(storefront.list({ businessId: randomUUID() }).entries.length, 0);
+    assert.ok(storefront.markHandled(owner, entries[0].request_id).handled_at);
+  } finally {
+    storefront.close();
+  }
   await say(2003, "/pickups");
   assert.match(last(2003).text, /no saved pickup/);
 

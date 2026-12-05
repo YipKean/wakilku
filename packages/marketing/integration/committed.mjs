@@ -8,6 +8,7 @@ import test from "node:test";
 import { Catalogue } from "../../business/dist/catalogue.js";
 import { Pool, localPool, migrate } from "../../business/dist/database.js";
 import { fixture, seed } from "../../business/dist/seed.js";
+import { requestedAction } from "../../buyer-agent/contact-consent.mjs";
 import { productDetails } from "../../buyer-agent/catalogue.mjs";
 import { contactSellerBot, createSellerBot } from "../../buyer-agent/selection.mjs";
 import { discoveryEventHandler } from "../../discovery/catalogue-events.mjs";
@@ -74,12 +75,14 @@ test("committed publication and withdrawal reach campaigns, discovery and the en
   });
   const snapshot = await read();
   const [product] = productDetails(snapshot, { product_ids: [productId] });
-  const enquire = () => contactSellerBot(snapshot, {
+  const enquire = text => contactSellerBot(snapshot, {
     product_id: productId, seen_terms_version: product.terms_version, request_id: randomUUID(), confirmed: true,
-  }, bot);
-  assert.equal((await enquire()).status, "acknowledged");
+  }, bot, requestedAction(text));
+  const request = "Ask the seller about availability";
+  assert.equal((await enquire("Is it in stock?")).status, "confirmation_required");
+  assert.equal((await enquire(request)).status, "acknowledged");
   const withdrawn = await commit("withdraw", 2);
-  assert.equal((await enquire()).status, "conflict");
+  assert.equal((await enquire(request)).status, "conflict");
   for (const hint of [published, withdrawn, published]) {
     assert.equal((await discover(hint)).action, "remove");
     assert.equal((await promote(hint)).action, "remove");

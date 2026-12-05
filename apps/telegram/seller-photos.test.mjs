@@ -207,3 +207,26 @@ test("catalogue photo survives a fresh chat and a failed multipart preview canno
   assert.equal((await d.tap(current)).text, "Published");
   assert.equal(confirms, 1);
 });
+test("connected two-cookie draft previews either 500 g bag without a catalogue lookup", async () => {
+  let calls = 0;
+  const d = demo({ catalogue: { async photoTarget() { calls++; throw new Error("unexpected lookup"); } } });
+  await d.send({ text: "Choco cookie RM10 per bag 500g and matcha cookie RM20 per bag 500g" });
+  for (const i of [0, 1]) {
+    const review = await d.tap(await d.send(image("cover" + i)), i);
+    assert.match(review.text, /Choco cookie — RM10\.00 · per bag · 500 g/);
+    assert.match(review.text, /matcha cookie — RM20\.00 · per bag · 500 g/);
+    assert.ok(review.reply_markup);
+    assert.equal(d.sent.at(-2).photo, "cover" + i);
+    assert.match(d.sent.at(-2).caption, /Private chat draft only/);
+  }
+  assert.equal(calls, 0);
+  assert.ok(!d.sent.some(s => s.method === "getFile"));
+});
+
+test("a single item without a catalogue match can still preview a private cover", async () => {
+  const d = demo({ catalogue: { async photoTarget() { return null; } } });
+  await d.send({ text: "Choco cookie RM10 per bag of 5" });
+  await d.send(image());
+  assert.match(d.sent.at(-2).caption, /Private chat draft only/);
+  assert.ok(!d.sent.some(s => s.method === "getFile"));
+});
