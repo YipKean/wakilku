@@ -46,7 +46,7 @@ test("contact requires a matching request and configured demo destination", () =
 test("MCP client discovers the tools, sees withdrawal on the next call and receives safe errors", async t => {
   const snapshot = structuredClone(data);
   let unavailable = false;
-  const server = createBuyerServer({ load: async () => {
+  const server = createBuyerServer({ publicDemoUrl: "https://wakilku.example/demo", load: async () => {
     if (unavailable) throw new Error("private error detail");
     return snapshot;
   }, log() {} });
@@ -58,18 +58,18 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   await client.connect(new StreamableHTTPClientTransport(endpoint));
   t.after(() => client.close());
   const tools = (await client.listTools()).tools;
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ["check_product_budget", "get_product_details", "get_seller_contact", "get_seller_profile", "search_products"]);
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["check_product_budget", "get_product_details", "get_seller_contact", "get_seller_profile", "recalculate_product_budget", "search_products"]);
   assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
-  const uri = "ui://wakilku/product-cards-v2.html";
+  const uri = "ui://wakilku/product-cards-v3.html";
   for (const tool of tools) {
-    if (["search_products", "get_product_details"].includes(tool.name)) {
+    if (["search_products", "get_product_details", "check_product_budget"].includes(tool.name)) {
       assert.equal(tool._meta.ui.resourceUri, uri);
       assert.equal(tool._meta["openai/outputTemplate"], uri);
     } else {
       assert.equal(tool._meta?.ui?.resourceUri, undefined);
     }
   }
-  assert.deepEqual(tools.find(tool => tool.name === "check_product_budget")._meta.ui.visibility, ["app", "model"]);
+  assert.deepEqual(tools.find(tool => tool.name === "recalculate_product_budget")._meta.ui.visibility, ["app"]);
   const { resources } = await client.listResources();
   assert.ok(resources.some(r => r.uri === uri && r.mimeType === "text/html;profile=mcp-app"));
   const [widget] = (await client.readResource({ uri })).contents;
@@ -91,7 +91,17 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   assert.deepEqual(details.map(p => p.name), browse.slice(0, 2).map(p => p.name));
   const budget = await call("check_product_budget", { product_id, quantity: 12, quantity_unit: "pieces", budget_sen: 5000 });
   assert.equal(budget.structuredContent.subtotal_sen, 5600);
-  assert.equal(budget.content[0].text, "2 packs (20 pieces) cost RM56 before delivery. That’s RM6 over budget.");
+  const fallback = new URL(budget.structuredContent.card_url);
+  assert.equal(fallback.origin + fallback.pathname, "https://wakilku.example/demo");
+  const args = JSON.parse(new URLSearchParams(fallback.hash.slice(1)).get("calculation"));
+  assert.deepEqual(args, { product_id, quantity: 12, quantity_unit: "pieces", budget_sen: 5000 });
+  assert.deepEqual(budget.structuredContent.budget_request, args);
+  assert.equal(budget.structuredContent.products[0].product_id, product_id);
+  assert.equal(budget.content[0].text, "2 packs (20 pieces) cost RM56 before delivery. That’s RM6 over budget. [Open your budget card](" + fallback.href + ")");
+  const update = await call("recalculate_product_budget", { ...args, quantity: 1 });
+  assert.equal(update.structuredContent.subtotal_sen, 2800);
+  assert.equal(update.structuredContent.card_url, undefined);
+  assert.equal(update.structuredContent.budget_request, undefined);
   const profile = (await call("get_seller_profile", { business_id: browse[0].business_id })).structuredContent;
   assert.equal(profile.delivery_terms, null);
   assert.equal(profile.service_area, "Puchong, Selangor");

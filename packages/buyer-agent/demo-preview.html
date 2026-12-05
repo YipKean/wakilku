@@ -35,7 +35,9 @@
           hostInfo: { name: "WakilKu preview", version: "1" }, hostCapabilities: { serverTools: {} } } });
       } else if (message.method === "ui/notifications/initialized") {
         try {
-          send({ method: "ui/notifications/tool-result", params: await read("/demo/products") });
+          const calculation = new URLSearchParams(location.hash.slice(1)).get("calculation");
+          const path = calculation === null ? "/demo/products" : "/demo/budget?" + new URLSearchParams({ args: calculation });
+          send({ method: "ui/notifications/tool-result", params: await read(path) });
           status.textContent = "";
         } catch {
           status.textContent = "The catalogue could not be loaded. Refresh to try again.";
@@ -44,10 +46,10 @@
       } else if (message.method === "ui/notifications/size-changed") {
         const height = message.params?.height;
         if (Number.isFinite(height)) frame.style.height = Math.max(100, Math.min(10000, height + 5)) + "px";
-      } else if (message.method === "tools/call" && message.params?.name === "check_product_budget") {
+      } else if (message.method === "tools/call" && message.params?.name === "recalculate_product_budget") {
         try {
           const query = new URLSearchParams({ args: JSON.stringify(message.params.arguments) });
-          send({ id: message.id, result: await read("/demo/budget?" + query) });
+          send({ id: message.id, result: await read("/demo/recalculate?" + query) });
         } catch {
           send({ id: message.id, error: { code: -32603, message: "Budget check unavailable" } });
         }
