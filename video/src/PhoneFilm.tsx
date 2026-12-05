@@ -26,6 +26,31 @@ function CirclePrint({t,color}:{t:number;color:string}){
     {Array.from({length:23},(_,i)=><ellipse key={i} rx={602-i*16} ry={530-i*14} transform={`rotate(${i*3})`} fill="none" stroke={color} strokeWidth={i%4===0?3:1}/>)}
   </svg>;
 }
+function WakilKuTransition({t}:{t:number}) {
+  const start = 4.07, end = 5.92;
+  if (t < start || t >= end) return null;
+  const reveal = mix(t, [start, start + .25], [0, 100]);
+  const exit = mix(t, [end - .27, end], [0, 100]);
+  return <AbsoluteFill style={{background:ink, color:milk, overflow:'hidden',
+    clipPath:`inset(0 ${100 - reveal}% 0 ${exit}%)`}}>
+    <div style={{position:'absolute',left:146,top:294,
+      transform:`translateX(${mix(t,[start,start+.35],[75,0])}px)`}}>
+      <div style={{fontFamily:'Condensed',fontSize:83,color:lime,margin:'0 0 12px 8px'}}>Now with</div>
+      <Type style={{fontSize:221}}>WakilKu<span style={{color:red}}>.</span></Type>
+    </div>
+    <div style={{position:'absolute',right:138,top:350,width:298,height:298,color:lime,
+      transform:`rotate(${mix(t,[start,start+.43],[-17,0])}deg)`}}><Chili/></div>
+  </AbsoluteFill>;
+}
+const speechWindows = [[0.45, 4.99], [5.2, 9.51], [10.15, 12.57], [13.45, 18.36], [18.55, 21.14]];
+function scoreVolume(frame: number) {
+  const seconds = frame / 30;
+  return Math.min(1, ...speechWindows.map(([start, end]) =>
+    interpolate(seconds, [start - 0.12, start, end, end + 0.22], [1, 0.3, 0.3, 1], {
+      extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+    })
+  ));
+}
 export function PhoneFilm(){
   const t=useCurrentFrame()/useVideoConfig().fps;
   const listening=t>=4.3&&t<9.16, saved=t>=9.16&&t<12.85, next=t>=12.85&&t<17.45, end=t>=19.66;
@@ -37,7 +62,8 @@ export function PhoneFilm(){
   const bg=end?ink:next?ink:saved?'#edc9a3':listening?lime:t>=17.45?red:red;
   return <AbsoluteFill style={{background:bg,color:ink,overflow:'hidden',fontFamily:'Arial,sans-serif',perspective:2000}}>
     <style>{`@font-face{font-family:Poster;src:url('${staticFile('type/ArchivoBlack.ttf')}')} @font-face{font-family:Condensed;src:url('${staticFile('type/BarlowCondensed.ttf')}')}`}</style>
-    <Audio src={staticFile('phone-score.wav')}/>
+    <Audio src={staticFile('phone-score.wav')} volume={scoreVolume}/>
+    <Audio src={staticFile('phone-voice.wav')}/>
     <CirclePrint t={t} color={next||end?lime:ink}/>
     {!next&&!listening&&!saved&&!end && <div style={{position:'absolute',left:t<4.3?-250:-100,top:t<4.3?706:710,width:810,height:530,transform:`rotate(${t<4.3?-14:-7}deg) translateY(${mix(t,t<4.3?[0,1.3]:[17.45,18.6], [55,0])}px)`}}><Parcel/></div>}
     <div style={{position:'absolute',left:x-189+shake,top:y-387,transform:`rotateZ(${spin}deg) rotateY(${Math.sin(t*.7)*8}deg) scale(${scale})`}}><Phone t={t}/></div>
@@ -54,7 +80,8 @@ export function PhoneFilm(){
     {next && t>=15.37 && <Pop t={t} at={15.37} x={110} y={280} angle={-3}><div style={{color:lime,fontFamily:'Condensed',fontSize:34,letterSpacing:2,marginBottom:22}}>WAKILKU → MEI</div><Type style={{fontSize:156,color:milk}}>Saturdays<br/><span style={{color:lime}}>only.</span></Type></Pop>}
     {t>=17.45&&!end && <Pop t={t} at={17.45} x={105} y={215} angle={-3}><Type style={{fontSize:158,color:milk}}>Okay, sambung<br/>packing.</Type></Pop>}
     {end && <Pop t={t} at={19.66} x={95} y={345}><div style={{width:97,height:97,color:lime,marginBottom:12}}><Chili/></div><Type style={{fontSize:216,color:milk}}>WakilKu<span style={{color:red}}>.</span></Type></Pop>}
+    <WakilKuTransition t={t}/>
     <div style={{position:'absolute',inset:0,pointerEvents:'none',backgroundImage:`url("${staticFile('paper-noise.png')}")`,opacity:.075,mixBlendMode:'multiply'}}/>
-    <div style={{position:'absolute',bottom:40,right:65,color:next||end?milk:ink,fontSize:21,letterSpacing:.7}}>Concept film</div>
+    <div style={{position:'absolute',bottom:40,right:65,color:next||end||(t>=4.22&&t<5.75)?milk:ink,fontSize:21,letterSpacing:.7}}>Concept film · AI-generated voices</div>
   </AbsoluteFill>;
 }
