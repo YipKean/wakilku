@@ -15,6 +15,14 @@ All H tests are planned. Use fictional tenants, isolated reset and mock destinat
 | H07 | T1/T2/T3 | Claim payment, submit synthetic receipt, replay seller verification, cancel/expire unpaid orders twice. | Claim cannot mark paid. Receipt enters review. Only authorised verification or labelled trusted mock marks paid. Restore eligible stock once. Never expire a paid order. |
 | H08 | All | Reset and repeat the three-minute Telegram demo twice. Separately replay publication and fail one consumer. | Redacted evidence matches committed decisions and acknowledged sends. One campaign draft and current index entry after recovery. No secrets, private floors or receipt images in public views. |
 
+## Seller confirmation
+
+T1 and T2 must run this check for seller text and voice under A03/A05. It remains planned.
+
+1. Enter “ayam potong empat RM10, satu ekor RM28”. Show both options in a private draft, priced at 1,000 and 2,800 sen respectively. Ask what the RM10 portion includes if the selling unit is unclear. Never assume “suku ekor” or divide the price by four.
+2. Even with a clear transcript and both screening scores at zero, show each option, selling unit and price. Ask the seller to confirm the exact revision. Silence, a spoken “yes” or a model tool call leaves the public catalogue unchanged.
+3. Edit a price or unit. Reject confirmation of the old revision and show the revised listing for fresh confirmation. Only the authenticated seller’s confirmation of the current revision can publish or update the listing. An identical retry applies the change once.
+
 ## Screening coverage
 
 Run [G0–G4](decisions/0002-input-screen.md) with the H tests. Verify both early interception and forced classifier misses. An intercepted prompt does not demonstrate a backend denial.

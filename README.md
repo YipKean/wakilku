@@ -1,10 +1,12 @@
 # WakilKu
 
+Run the [local seller demo](packages/seller-agent/README.md) with Node 24. Chat drafts stay in memory. The import and buyer walkthrough uses a fictional catalogue.
+
 The [ChatGPT dot buyer demo](packages/buyer-agent/README.md) runs locally as a read-only MCP plugin. It uses the fictional catalogue fixtures.
 
 Start with the [central proposal](proposal/README.md) for the product decision, comparison and three lane briefs. Agents start at [AGENTS.md](AGENTS.md). Astra uses the [integration and final review runbook](proposal/INTEGRATION.md).
 
-The [5 December handoff](agamennon-codex/README.md) and [earlier Telegram specification](WakilKu-Project-Specification.html) are source material. The [OpenAI input screen](proposal/decisions/0002-input-screen.md) is an isolated, mock-tested server module. The application remains planned.
+The [5 December handoff](agamennon-codex/README.md) and [earlier Telegram specification](WakilKu-Project-Specification.html) are source material. The local seller demo uses the [input screen](proposal/decisions/0002-input-screen.md) for OpenAI-assisted turns. The integrated application remains planned.
 
 Teammates can use the [five project skills](dev-skills/README.md) directly from this checkout. See the [development rules](rules.md) and [architecture map](architecture.md).
 # Local verification runtimes

@@ -12,7 +12,10 @@ The [buyer plugin](packages/buyer-agent/README.md) serves search and simulated c
 | [agamennon-codex](agamennon-codex/README.md) | Imported handoff, initial machine-readable contracts, fictional fixtures and Python validator. |
 | [Earlier specification](WakilKu-Project-Specification.html) and [demo plan](WakilKu-Demo-Plan.html) | Telegram design and demo history. The current channel decision resolves conflicting scope. |
 | [archive/lanes](archive/lanes/) | Historical A/B/C rehearsal and payment notes. Use the [T1–T3 briefs](proposal/README.md#dedicated-lanes) for current assignments. |
-| [packages/ai-core/server](packages/ai-core/server/) | Isolated TypeScript input screen, offline tests and opt-in provider evaluation. |
+| [Seller demo](packages/seller-agent/README.md) | Loopback web UI, draft conversation, opt-in OpenAI chat and transcription. A separate in-memory T1 fixture feeds T3 search and the [campaign editor](packages/marketing/campaign.mjs). |
+| [Telegram](apps/telegram/) | Opt-in private seller bot and separate offline commerce transport tests. |
+| [packages/ai-core/server](packages/ai-core/server/) | Input screen, scoped mock tool runner and simulated transactional approval. |
+| [Live text mock](packages/ai-core/live/README.md) | Browser-safe client and [in-process gateway](apps/live-gateway/mock.mts) for T1 onboarding, T2 seller and T3 buyer. No tools, media or network access. |
 | [primitives/link-import](primitives/link-import/README.md) | Isolated URL-to-review-draft experiment with sourced fields, ordering and social links, bounded fetching, and offline tests. Not yet wired into C7 or the application. |
 
 ## Planned application boundaries
@@ -21,6 +24,6 @@ The [buyer plugin](packages/buyer-agent/README.md) serves search and simulated c
 - **T2 · Kean** owns seller setup, Telegram transport, input screening, the shared tool runner, approval service, Live and marketing.
 - **T3 · zhi Heng** owns buyer interactions, discovery, explicit contact intent, referrals and leads.
 
-The [channel decision](proposal/decisions/0001-channels.md) places seller setup in the PWA and buyer conversations in Telegram. Both use the same catalogue. The [input screen](proposal/decisions/0002-input-screen.md) can stop a turn before agent processing. Domain services independently enforce permissions and confirmation. No channel, database or payment service is wired to the prototype.
+The [channel decision](proposal/decisions/0001-channels.md) places seller setup in the PWA and buyer conversations in Telegram. T3 presents discovery in [dot](proposal/decisions/0003-dot-demo.md). Production identity, catalogue writes and payment services remain open. Local draft confirmation has no authority to publish.
 
 Follow the [protocols](proposal/PROTOCOLS.md) for interfaces and the [integration runbook](proposal/INTEGRATION.md) for ownership, merge order and review. Update this map when a boundary or implementation status changes.
