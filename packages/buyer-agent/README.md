@@ -1,6 +1,6 @@
 # WakilKu buyer plugin
 
-Ask WakilKu what a local seller has, how much you need to buy and whether it fits your budget. Searches, comparisons and budget checks appear in the conversation. MCP Apps hosts can display a read-only result card. Text-only clients receive the answer in the tool’s text response.
+Ask WakilKu what a local seller has and whether it fits your budget. The presentation dot attaches the product picture alongside its answer. In hosts that support MCP Apps, buyers can change the quantity and budget on the card. Text-only clients receive the price and pack size in the conversation.
 
 ## Run locally
 
@@ -89,10 +89,19 @@ Every tool call fetches the configured address and validates the returned shop a
 
 If Yi Hong supplies a file, set `WAKILKU_CATALOGUE_MODE=export`, `WAKILKU_CATALOGUE_FILE` and the same `WAKILKU_BUSINESS_ID`. The server reopens and validates the file against the same published DTO on every request. Replace the file atomically when the seller sends a new snapshot. A snapshot reflects its export time.
 
+The presentation dot uses [Yi Hong’s published Ah Bakes snapshot](../../output/buyer-handoff/ah-bakes-published.json). After building the business package above, run this from the repository root to serve the same shop:
+
+```sh
+WAKILKU_CATALOGUE_MODE=export \
+WAKILKU_CATALOGUE_FILE="$PWD/output/buyer-handoff/ah-bakes-published.json" \
+WAKILKU_BUSINESS_ID=00000000-0000-4000-8000-000000000001 \
+node packages/buyer-agent/server.mjs
+```
+
 To repeat the integration proof, point `DATABASE_URL` at a dedicated local PostgreSQL administrator connection to a `wakilku_` database and run `node --test packages/buyer-agent/integration/public-http.mjs`. It starts the real seller HTTP service and buyer MCP server on ephemeral loopback ports.
 
 ## Seller-approved photos
 
 The public v1 catalogue identifies each image by asset UUID. To show seller photos, set `WAKILKU_PUBLIC_ASSETS_DIR` on the buyer server to a directory of approved files. Name each file with the lowercase published asset UUID followed by `.jpg`, `.jpeg`, `.png` or `.webp`. The buyer checks media in catalogue order and displays the first available photo for each published listing. Keep this directory separate from private draft uploads.
 
-The inline card and its JPEG preview use the same resized photo. A missing or unreadable file shows WakilKu branding. The reader accepts regular files up to 8 MiB and 25 megapixels, skips symbolic links and drops image metadata. The JPEG preview follows the order of the search results. When the directory is unset, the bundled fictional Matcha Cookies demo uses its labelled illustration.
+The inline card and its JPEG preview use the same resized photo. A missing or unreadable file shows WakilKu branding. The reader accepts regular files up to 8 MiB and 25 megapixels, skips symbolic links and drops image metadata. The JPEG preview follows the order of the search results. Without an asset directory, Ah Bakes’ reviewed matcha listing uses its labelled demo illustration. Other listings use the WakilKu logo.

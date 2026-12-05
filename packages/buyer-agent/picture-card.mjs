@@ -19,7 +19,9 @@ function artwork(product, source) {
     const match = localArtwork.get(media?.asset_id);
     if (match && media.type === "image" && match.business === product.business_id && match.product === product.product_id && match.name === product.name) return match.artwork;
   }
-  return product.name === "Matcha Cookies" && product.product_id === "22222222-2222-4222-8222-222222222222" &&
+  const bundled = (process.env.WAKILKU_CATALOGUE_MODE ?? "demo") === "demo" &&
+    !process.env.WAKILKU_CATALOGUE_FILE && !process.env.WAKILKU_CATALOGUE_DB;
+  return bundled && product.name === "Matcha Cookies" && product.product_id === "22222222-2222-4222-8222-222222222222" &&
     product.business_id === "11111111-1111-4111-8111-111111111111" ? "matcha" : "brand";
 }
 
@@ -55,11 +57,7 @@ async function approvedPhoto(directory, assetId) {
 
 async function productArtwork(product, source, directory) {
   if (!source || source.business_id !== product.business_id) return { artwork: "brand" };
-  if (!directory) {
-    const bundled = (process.env.WAKILKU_CATALOGUE_MODE ?? "demo") === "demo" &&
-      !process.env.WAKILKU_CATALOGUE_FILE && !process.env.WAKILKU_CATALOGUE_DB;
-    return { artwork: bundled ? artwork(product, source) : "brand" };
-  }
+  if (!directory) return { artwork: artwork(product, source) };
   for (const media of source.media ?? []) {
     if (media?.type !== "image" || typeof media.asset_id !== "string" || !uuidPattern.test(media.asset_id)) continue;
     const photo = await approvedPhoto(directory, media.asset_id);

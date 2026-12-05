@@ -20,10 +20,11 @@ const resultMeta = { ui: { resourceUri: resultUri }, "openai/outputTemplate": re
 
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const term = z.string().trim().min(1).max(120);
+const pictureDelivery = "Include the returned product-card image in the first buyer reply. In dot, attach the original JPEG directly to the conversation with the answer.";
 
 function createPlugin(load, log) {
   const server = new McpServer({ name: "wakilku", title: "WakilKu", description: "Find local products and check how many packs fit your budget.", version: "0.2.0", icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }] }, {
-    instructions: "Help shoppers choose from published listings. Reply in the buyer’s language. Lead with the answer and one reason it fits. Answer in the conversation. Include the price, pack size or budget outcome even in text-only chat. Use IDs internally unless asked. Use check_product_budget for quantity totals and price requests. Only quote current listed prices. No tool can approve a discount.",
+    instructions: "Help shoppers choose from published listings. Reply in the buyer’s language. " + pictureDelivery + " For quantity or price questions, use check_product_budget and attach its final card once. Include the price, pack size or budget outcome in a short sentence. Use IDs internally unless asked. Only quote current listed prices. No tool can approve a discount.",
   });
   server.registerResource("buyer-result", resultUri, { mimeType: resultMime }, () => ({
     contents: [{ uri: resultUri, mimeType: resultMime, text: resultHtml }],
@@ -46,12 +47,12 @@ function createPlugin(load, log) {
   }
 
   register("search_products",
-    "Find published products by keyword, area, availability or budget. Prices are per pack in sen (RM1 = 100 sen). Use offset + 20 for the next full page.",
+    "Find published products by keyword, area, availability or budget. Prices are per pack in sen (RM1 = 100 sen). Use offset + 20 for the next full page. " + pictureDelivery,
     { query: term.optional(), business_id: z.uuid().optional(), availability: z.enum(["in_stock","out_of_stock","made_to_order","unknown"]).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(), area: term.optional(), max_price_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional() },
     (catalogue, args) => ({ products: search(catalogue, args) }), resultMeta);
 
   register("get_product_details",
-    "Check up to five products from search. Use current prices and pack sizes to compare value.",
+    "Check up to five products from search. Use current prices and pack sizes to compare value. " + pictureDelivery,
     { product_ids: z.array(z.uuid()).min(1).max(5) },
     (catalogue, args) => ({ products: productDetails(catalogue, args) }), resultMeta);
 
@@ -62,7 +63,7 @@ function createPlugin(load, log) {
     strict_budget: z.boolean().optional(),
   };
   register("check_product_budget",
-    "Check whole packs and the subtotal before delivery. Use strict_budget for a price below a limit. Answer with the pack count, subtotal and budget outcome in chat.",
+    "Check whole packs and the subtotal before delivery. Use strict_budget for a price below a limit. " + pictureDelivery,
     budgetSchema, (catalogue, args) => {
       const result = checkProductBudget(catalogue, args);
       if (result.status === "published") {
