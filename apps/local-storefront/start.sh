@@ -38,8 +38,7 @@ compose=(docker compose -p "$project" -f compose.yaml)
 endpoint=$("${compose[@]}" port storefront-db 5432)
 export DATABASE_URL="postgres://postgres@${endpoint}/${WAKILKU_STOREFRONT_DB}"
 export FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
-if [[ "$output" != dist ]]; then
-  curl --fail --silent --output /dev/null "http://$FIREBASE_AUTH_EMULATOR_HOST/"
+if curl --fail --silent --max-time 2 --output /dev/null "http://$FIREBASE_AUTH_EMULATOR_HOST/"; then
   exec node server.mjs
 fi
 exec node_modules/.bin/firebase emulators:exec --only auth --project demo-wakilku --import emulator "node server.mjs"
