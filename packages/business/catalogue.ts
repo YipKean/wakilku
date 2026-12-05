@@ -57,6 +57,8 @@ async function reviewed(tx: pg.PoolClient, context: Context, id: string, action:
   if (action === 'withdraw' && current.status !== 'published') throw new DomainError('not_published')
   const fields: Product = action === 'publish' ? draft.data : current
   if (action === 'publish') {
+    const shop = await tx.query('SELECT 1 FROM published_businesses WHERE id=$1', [context.businessId])
+    if (!shop.rowCount) throw new DomainError('first_shop_release_required')
     await checkPhotos(tx, id, context.businessId, fields.media, draftRevision)
     for (const media of fields.media) {
       const owned = await tx.query('SELECT id FROM owned_assets WHERE id=$1 AND business_id=$2 FOR SHARE', [media.asset_id, context.businessId])

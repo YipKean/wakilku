@@ -248,7 +248,7 @@ const editable = [
   "tags",
   "availability",
 ];
-function Owner({ locale, catalogue, refreshShop, setOwnerShop }) {
+function Owner({ locale, catalogue, refreshShop, ownerShop, setOwnerShop }) {
   const t = (k) => wording(locale, k);
   const selectedId = new URLSearchParams(location.hash.slice(1)).get("product");
   const itemPath = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(selectedId ?? "")
@@ -594,7 +594,11 @@ function Owner({ locale, catalogue, refreshShop, setOwnerShop }) {
                 >
                   {t("save")}
                 </Button>
-                <Button
+                {!published && ownerShop?.status !== "published" ? (
+                  <Button disabled={busy || dirty} onClick={() => location.assign("/owner/setup" + (itemPath ? "#product=" + selectedId : ""))}>
+                    {t("reviewStore")}
+                  </Button>
+                ) : <Button
                   aria-label={t(published ? "reviewWithdraw" : "reviewPublish")}
                   disabled={busy || dirty}
                   onClick={() =>
@@ -612,7 +616,7 @@ function Owner({ locale, catalogue, refreshShop, setOwnerShop }) {
                 >
                   <Icon name="review" />{" "}
                   {t(published ? "reviewWithdraw" : "reviewPublish")}
-                </Button>
+                </Button>}
               </div>
               <button
                 className="secondary"
@@ -763,6 +767,7 @@ function App() {
             locale={locale}
             catalogue={catalogue}
             refreshShop={refreshShop}
+            ownerShop={ownerShop}
             setOwnerShop={setOwnerShop}
           />
         </>

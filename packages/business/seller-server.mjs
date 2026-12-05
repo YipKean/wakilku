@@ -42,7 +42,7 @@ function status(error) {
     if(error.message==='jpeg_required') return 415
     if(error.message==='photo_too_large') return 413
     if(error.message==='photo_unavailable') return 409
-    if(['revision_conflict','idempotency_conflict','invalid_or_expired_approval','withdraw_before_publish','not_published','onboarding_not_claimed','onboarding_already_released','onboarding_import_required','onboarding_unreviewed_publication'].includes(error.message)) return 409
+    if(['revision_conflict','idempotency_conflict','invalid_or_expired_approval','withdraw_before_publish','not_published','first_shop_release_required','onboarding_not_claimed','onboarding_already_released','onboarding_import_required','onboarding_unreviewed_publication'].includes(error.message)) return 409
     return 400
   }
   return 500

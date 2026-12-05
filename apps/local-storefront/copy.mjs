@@ -247,6 +247,7 @@ const copy = {
     "Kedai tidak tersedia.|Shop unavailable.|店铺暂不可用。|கடை கிடைக்கவில்லை.",
 };
 export function wording(locale, key) {
+  if (key === "first_shop_release_required") key = "desk_first_release";
   return (copy[key] ?? copy.failure).split("|")[languages.indexOf(locale)];
 }
 export function pack(locale, p) {
