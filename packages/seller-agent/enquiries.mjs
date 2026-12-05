@@ -1,3 +1,4 @@
+import { pickupInbox } from "./pickup-inbox.mjs";
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 import { createServer } from "node:http";
@@ -26,7 +27,7 @@ async function readBody(req) {
   catch { return null; }
 }
 
-export function createEnquiryReceiver({ shopId, dbPath, catalogue, cataloguePath }) {
+export function createEnquiryReceiver({ shopId, dbPath, catalogue, cataloguePath, pickupSecret }) {
   if (!uuid(shopId) || typeof dbPath !== "string" || !dbPath || dbPath === ":memory:" ||
       (cataloguePath && dbPath === cataloguePath)) {
     throw new TypeError("A configured shop ID and persistent database path are required");
@@ -41,7 +42,7 @@ export function createEnquiryReceiver({ shopId, dbPath, catalogue, cataloguePath
   const db = new DatabaseSync(resolve(dbPath));
   // Allow a short concurrent writer to finish and commit the inbox entry to disk before acknowledging.
   db.exec("PRAGMA busy_timeout = 2500; PRAGMA synchronous = FULL");
-  if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name NOT IN ('product_enquiries','enquiry_notifications') LIMIT 1").get()) {
+  if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name NOT IN ('product_enquiries','enquiry_notifications','pickup_questions','pickup_prompts') LIMIT 1").get()) {
     db.close();
     throw new Error("Use a separate inbox file");
   }
@@ -51,8 +52,11 @@ export function createEnquiryReceiver({ shopId, dbPath, catalogue, cataloguePath
   )`);
   const find = db.prepare("SELECT request_id, business_id, product_id, terms_version, topic FROM product_enquiries WHERE request_id = ?");
   const insert = db.prepare("INSERT INTO product_enquiries VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(request_id) DO NOTHING");
+  const pickups = pickupSecret === undefined ? null : pickupInbox(db, shopId, pickupSecret);
   const server = createServer(async (req, res) => {
-    if (req.method !== "POST" || req.url !== "/enquiries") return sendJson(res, 404, { status: "not_found" });
+    const health = req.url === "/telegram/pickup/health";
+    const pickup = (req.url === "/telegram/pickup" || health) && pickups;
+    if (req.method !== "POST" || (!pickup && req.url !== "/enquiries")) return sendJson(res, 404, { status: "not_found" });
     try {
       const host = req.headers.host;
       const { origin } = req.headers;
@@ -60,14 +64,18 @@ export function createEnquiryReceiver({ shopId, dbPath, catalogue, cataloguePath
           (origin && origin !== `http://${host}`) || !/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] ?? "")) {
         return sendJson(res, 403, { status: "forbidden" });
       }
+      if (pickup && !pickups.authorized(req.headers.authorization)) return sendJson(res, 401, { status: "unauthorized" });
       const input = await readBody(req);
+      if (pickup && health) return sendJson(res, 200, { status: "ready", business_id: shopId });
       const keys = ["type", "request_id", "business_id", "product_id", "terms_version", "topic"];
+      if (pickup) keys.push("question");
       if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).length !== keys.length ||
           Object.keys(input).some(key => !keys.includes(key)) || input.type !== "product_enquiry" ||
           !uuid(input.request_id) || req.headers["idempotency-key"] !== input.request_id ||
           input.business_id !== shopId || !uuid(input.product_id) ||
           typeof input.terms_version !== "string" || !/^[a-f0-9]{64}$/.test(input.terms_version) ||
-          !topics.includes(input.topic)) return sendJson(res, 400, { status: "invalid" });
+          !topics.includes(input.topic) || (pickup && (input.topic !== "pickup" || typeof input.question !== "string" ||
+            !input.question.trim() || input.question.length > 500))) return sendJson(res, 400, { status: "invalid" });
 
       let stored = find.get(input.request_id);
       if (!stored) {
@@ -75,20 +83,35 @@ export function createEnquiryReceiver({ shopId, dbPath, catalogue, cataloguePath
         if (product.status !== "published" || product.business_id !== shopId || product.terms_version !== input.terms_version) {
           return sendJson(res, 409, { status: "unavailable" });
         }
-        insert.run(input.request_id, shopId, input.product_id, input.terms_version, input.topic, new Date().toISOString());
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          const created = insert.run(input.request_id, shopId, input.product_id, input.terms_version, input.topic, new Date().toISOString());
+          if (pickup && created.changes) pickups.add(input.request_id, product.name, input.question);
+          db.exec("COMMIT");
+        } catch (error) {
+          db.exec("ROLLBACK");
+          throw error;
+        }
         stored = find.get(input.request_id);
       }
       if (stored.business_id !== shopId || stored.product_id !== input.product_id ||
           stored.terms_version !== input.terms_version || stored.topic !== input.topic) {
         return sendJson(res, 409, { status: "conflict" });
       }
-      return sendJson(res, 200, { status: "accepted", request_id: stored.request_id, business_id: stored.business_id, product_id: stored.product_id });
+      const receipt = { status: "accepted", request_id: stored.request_id, business_id: stored.business_id, product_id: stored.product_id };
+      if (pickup) {
+        const thread = pickups.find(stored.request_id);
+        if (!thread || thread.question !== input.question) return sendJson(res, 409, { status: "conflict" });
+        receipt.answer = thread.answer;
+      }
+      return sendJson(res, 200, receipt);
     } catch (error) {
       if (error?.status === 413) return sendJson(res, 413, { status: "too_large" });
       return sendJson(res, 503, { status: "unavailable" });
     }
   });
   return {
+    pickups,
     listen(port = 0) {
       return new Promise((resolve, reject) => {
         server.once("error", reject);
@@ -124,8 +147,10 @@ export function createEnquiryNotificationStore({ shopId, dbPath }) {
     claimed_at TEXT NOT NULL,
     sent_at TEXT
   )`);
+  const hasPickups = db.prepare("SELECT 1 FROM sqlite_schema WHERE name='pickup_questions' AND type='table'").get();
+  const excludePickups = hasPickups ? "AND request_id NOT IN (SELECT request_id FROM pickup_questions)" : "";
   const list = db.prepare(`SELECT request_id FROM product_enquiries
-    WHERE business_id = ? AND request_id NOT IN (SELECT request_id FROM enquiry_notifications) ORDER BY created_at, request_id`);
+    WHERE business_id = ? ${excludePickups} AND request_id NOT IN (SELECT request_id FROM enquiry_notifications) ORDER BY created_at, request_id`);
   const claim = db.prepare(`INSERT INTO enquiry_notifications (request_id, business_id, status, claimed_at)
     SELECT request_id, business_id, 'claimed', ? FROM product_enquiries
     WHERE business_id = ? AND request_id = ? ON CONFLICT(request_id) DO NOTHING RETURNING request_id`);

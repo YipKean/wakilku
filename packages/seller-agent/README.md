@@ -66,6 +66,8 @@ The file handoff test also exercises T3's `WAKILKU_CATALOGUE_FILE` reader with a
 
 ## Private Telegram seller bot
 
+For Ah Bakes pickup questions, use the [local Telegram pickup setup](../../apps/telegram/PICKUP.md). A reply to the question in the private seller chat returns to the originating buyer chat.
+
 The web server never starts the bot. Use a dedicated demo bot from [BotFather](https://t.me/BotFather). Add `TELEGRAM_SELLER_BOT_TOKEN` and `TELEGRAM_SELLER_ID` to the ignored root `.env`. The seller ID is your personal numeric Telegram user ID. Do not use a username, bot ID or group ID.
 
 Start it separately when ready.
