@@ -146,12 +146,17 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
       const current = dto.sellerProductResponse(await call(ownerPath, authorization), productId, shopId);
       let draft = current.draft;
       if (action === "publish") {
+        if (state.options.length !== 1)
+          throw new DemoError(409, "Publication needs one product in the chat draft.");
+        const [item] = state.options;
+        if (!state.reviewed || !state.ready)
+          throw new DemoError(409, "Review the complete chat draft and confirm it before publishing.");
+        if (item.weightGrams || item.approximate || !item.quantity)
+          throw new DemoError(409, "This catalogue supports an exact piece count per selling unit. It cannot publish a weight or estimated count yet.");
+        if (item.name.trim().toLowerCase() !== draft.data.name.trim().toLowerCase())
+          throw new DemoError(409, `Your draft is “${item.name}”. This bot publishes the existing “${draft.data.name}” listing. If that is the listing you want to update, send “Rename to ${draft.data.name}”, then confirm the revised draft. A separate product needs its own catalogue record.`);
         if (current.product.status === "published")
           throw new DemoError(409, "Review and confirm withdrawal before replacing a published listing.");
-        const [item] = state.options;
-        if (!state.reviewed || !state.ready || state.options.length !== 1 || item.weightGrams || item.approximate ||
-            !item.quantity || item.name.trim().toLowerCase() !== draft.data.name.trim().toLowerCase())
-          throw new DemoError(409, "Confirm one draft with the configured product name and an exact selling unit and count. Weighted or estimated quantities need a richer catalogue record.");
         const fields = { ...editable(draft.data), price_minor: item.priceSen, unit: item.unit, quantity_per_unit: item.quantity };
         const cover = item.coverPhoto;
         if (cover?.local) throw new DemoError(409, "This photo is only in your private chat draft. Send it again for the connected product before publishing.");

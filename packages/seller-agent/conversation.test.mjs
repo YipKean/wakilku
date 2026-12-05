@@ -321,3 +321,17 @@ test("a larger container count or a different question doesn't turn into one tin
     assert.deepEqual(chat.turn(reply).options, weighted.options);
   assert.equal(chat.turn("one pack").options[0].quantity, null);
 });
+
+test("explicit rename changes a single chat draft, keeps its terms and requires fresh review", () => {
+  const chat = createConversation();
+  chat.turn("Matcha RM10 per box of 5");
+  chat.review(chat.view().revision);
+  const terms = chat.view().options[0];
+  const renamed = chat.turn("Rename to Matcha Cookies");
+  assert.deepEqual(renamed.options, [{ ...terms, name: "Matcha Cookies" }]);
+  assert.equal(renamed.reviewed, false);
+  assert.equal(renamed.ready, true);
+  chat.turn("Add Oreo cookie");
+  const multiple = chat.view();
+  assert.deepEqual(chat.turn("Rename to Cocoa").options, multiple.options);
+});
