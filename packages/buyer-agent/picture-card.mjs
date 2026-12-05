@@ -29,6 +29,19 @@ const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const photoFormats = new Set(["jpeg", "png", "webp"]);
 const maxPhotoBytes = 8 * 1024 * 1024;
 
+async function thumbnail(input, jpegOnly = false) {
+  if (input.length < 12) return;
+  const jpeg = input.readUInt16BE(0) === 0xffd8;
+  const png = input.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  const webp = input.toString("ascii", 0, 4) === "RIFF" && input.toString("ascii", 8, 12) === "WEBP";
+  if (jpegOnly ? !jpeg : !jpeg && !png && !webp) return;
+  const image = sharp(input, { limitInputPixels: 25_000_000 });
+  if (!photoFormats.has((await image.metadata()).format)) return;
+  const thumbnail = await image.autoOrient().resize(480, 340, { fit: "inside", withoutEnlargement: true })
+    .flatten({ background: "#fffdf7" }).jpeg({ quality: 72 }).toBuffer();
+  return "data:image/jpeg;base64," + thumbnail.toString("base64");
+}
+
 async function approvedPhoto(directory, assetId) {
   for (const ext of ["jpg", "jpeg", "png", "webp"]) {
     let file;
@@ -38,15 +51,8 @@ async function approvedPhoto(directory, assetId) {
       const stat = await file.stat();
       if (!stat.isFile() || stat.size < 12 || stat.size > maxPhotoBytes) continue;
       const input = await file.readFile();
-      const jpeg = input.readUInt16BE(0) === 0xffd8;
-      const png = input.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-      const webp = input.toString("ascii", 0, 4) === "RIFF" && input.toString("ascii", 8, 12) === "WEBP";
-      if (!jpeg && !png && !webp) continue;
-      const image = sharp(input, { limitInputPixels: 25_000_000 });
-      if (!photoFormats.has((await image.metadata()).format)) continue;
-      const thumbnail = await image.autoOrient().resize(480, 340, { fit: "inside", withoutEnlargement: true })
-        .flatten({ background: "#fffdf7" }).jpeg({ quality: 72 }).toBuffer();
-      return "data:image/jpeg;base64," + thumbnail.toString("base64");
+      const photo = await thumbnail(input);
+      if (photo) return photo;
     } catch {
       // Files are optional and may be removed or replaced between catalogue reads.
     } finally {
@@ -55,8 +61,20 @@ async function approvedPhoto(directory, assetId) {
   }
 }
 
-async function productArtwork(product, source, directory) {
+async function productArtwork(product, source, directory, readCover) {
   if (!source || source.business_id !== product.business_id) return { artwork: "brand" };
+  if (readCover) {
+    const cover = source.media?.find(media => media.type === "image");
+    if (!cover) return { artwork: "brand" };
+    try {
+      const photo = await thumbnail(await readCover(source.business_id, source.id, cover.asset_id), true);
+      if (photo) return { artwork: "photo", photo };
+    } catch {
+      // A cover may have been replaced or withdrawn since the catalogue read.
+    }
+    console.warn("WakilKu could not load the published product photo. Showing the brand tile.");
+    return { artwork: "brand" };
+  }
   if (!directory) return { artwork: artwork(product, source) };
   for (const media of source.media ?? []) {
     if (media?.type !== "image" || typeof media.asset_id !== "string" || !uuidPattern.test(media.asset_id)) continue;
@@ -153,7 +171,7 @@ async function renderPicture(item, product, result) {
   return sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toBuffer();
 }
 
-export async function pictureResult(result, args, text, catalogue) {
+export async function pictureResult(result, args, text, catalogue, readCover) {
   const shops = new Set(catalogue.businesses.filter(shop => shop.status === "published").map(shop => shop.id));
   const publicRecords = new Map(catalogue.products.filter(p => p.status === "published" && shops.has(p.business_id)).map(p => [p.id, p]));
   const products = [];
@@ -166,7 +184,7 @@ export async function pictureResult(result, args, text, catalogue) {
   for (const [index, line] of inlineListings({ ...result, products }).entries()) {
     const product = products[index];
     if (!product) continue;
-    const media = await productArtwork(product, publicRecords.get(product.product_id), process.env.WAKILKU_PUBLIC_ASSETS_DIR);
+    const media = await productArtwork(product, publicRecords.get(product.product_id), process.env.WAKILKU_PUBLIC_ASSETS_DIR, readCover);
     const item = { ...line, product_id: product.product_id, ...media };
     if (result.subtotal_sen !== undefined) {
       item.seller = [product.seller, product.service_area].filter(Boolean).join(" · ");

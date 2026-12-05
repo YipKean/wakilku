@@ -1,4 +1,5 @@
-import { candidates, conflictingReference, isQuestion, nameKey, sen, uncertain } from "./references.mjs";
+import { candidates, conflictingReference, isQuestion, nameKey, uncertain } from "./references.mjs";
+import { readPrices, mentionsMoney, hasBundlePrice, isOtherPrice, samePriceBasis, setsSellingPrice } from "./money.mjs";
 import { isConfirmation, isHelp } from "./conversation.mjs";
 
 export class DemoError extends Error {
@@ -30,28 +31,12 @@ function usableQuestion(value, previous) {
   );
 }
 
-const english = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
-const malay = "kosong satu dua tiga empat lima enam tujuh lapan sembilan sepuluh sebelas".split(" ");
-
-function priceValues(text) {
-  const values = [];
-  for (const match of text.toLowerCase().matchAll(/\brm\s*(\d+(?:\.\d{1,2})?)(?![\d.,]\d|\d)|\b(\d+(?:\.\d{1,2})?|[a-z]+(?: belas)?)\s+ringgit\b/g)) {
-    const value = match[1] ?? match[2];
-    const words = value.split(" ");
-    const n = Math.max(english.indexOf(words[0]), malay.indexOf(words[0]));
-    const prefix = text.slice(0, match.index);
-    if (/[-+−\d.,]\s*$|\b(?:hundred|thousand|puluh|ratus|ribu|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\s+$/i.test(prefix) ||
-        /\bsen\b/i.test(text)) return [NaN];
-    values.push(/^\d/.test(value) ? sen(value) : n > 0 ? (n + (words[1] ? 10 : 0)) * 100 : NaN);
-  }
-  return values;
-}
-
-function supportsChanges(text, fields) {
-  const prices = priceValues(text);
-  if (fields.priceSen != null && (prices.length !== 1 || prices[0] !== fields.priceSen ||
-      /harga sama|same price|价格不变/i.test(text))) return false;
-  if (fields.priceSen == null && prices.length) return false;
+function supportsChanges(text, fields, item) {
+  const prices = readPrices(text);
+  const basis = item.unit ? item : { unit: fields.unit, weightGrams: fields.weightGrams };
+  if (fields.priceSen != null && (prices.length !== 1 || prices[0].sen !== fields.priceSen ||
+      hasBundlePrice(text) || isOtherPrice(text) || !samePriceBasis(text, basis) || /harga sama|same price|价格不变|價格不變/i.test(text))) return false;
+  if (fields.priceSen == null && mentionsMoney(text)) return false;
   if (fields.name && !text.toLowerCase().includes(fields.name.toLowerCase())) return false;
   if (fields.unit === "portion" ? !/by weight|ikut berat|按重量|per \d+\s*g/i.test(text) :
       fields.unit && !mentions(text, fields.unit)) return false;
@@ -72,7 +57,7 @@ function mentions(text, phrase) {
 function validTarget({ reference, target, evidence }, context) {
   if (!Number.isInteger(target) || !context.options[target] || conflictingReference(evidence, context, target)) return false;
   if (reference === null) {
-    if (target !== context.activeIndex || !/^(?:(?:it|this|that|make that|make this|per|in|about|around|one|satu|dalam|lebih kurang)\b|rm\s*\d|\d|一|每)/i.test(evidence))
+    if (target !== context.activeIndex || (!(context.pendingEdit && context.pendingField === "priceSen") && !/^(?:(?:it|this|that|make that|make this|per|in|about|around|one|satu|dalam|lebih kurang)\b|rm\s*\d|\d|一|每)/i.test(evidence)))
       return false;
   } else {
     if (typeof reference !== "string" || !reference.trim() || !mentions(evidence, reference)) return false;
@@ -82,6 +67,34 @@ function validTarget({ reference, target, evidence }, context) {
   return !context.options.some(({ name }, i) => i !== target &&
     (mentions(evidence, name) || (nameKey(name).split(" ")[0] !== nameKey(context.options[target].name).split(" ")[0] &&
       mentions(evidence, nameKey(name).split(" ")[0]))));
+}
+
+// Add suggestions have no per-option evidence. Bind each price to the named item's clause.
+function supportsAddedPrices(text, added) {
+  const prices = readPrices(text);
+  if (hasBundlePrice(text) || (prices.length && isOtherPrice(text)) || prices.length !== added.filter(option => option.priceSen != null).length) return false;
+  if (!prices.length) return !mentionsMoney(text);
+  const message = text.toLowerCase();
+  let offset = 0;
+  const positions = [];
+  for (const option of added) {
+    const name = option.name?.toLowerCase();
+    if (!name) return false;
+    const start = message.indexOf(name, offset);
+    if (start < 0) return false;
+    offset = start + name.length;
+    positions.push({ start, end: offset });
+  }
+  return added.every(({ priceSen }, i) => {
+    const end = positions[i + 1]?.start ?? text.length;
+    const clause = prices.filter(p => p.start >= positions[i].end && p.end <= end);
+    if (priceSen == null) return !clause.length;
+    if (clause.length !== 1 || clause[0].sen !== priceSen || !samePriceBasis(text.slice(positions[i].end, end), added[i])) return false;
+    const start = i === 0 ? 0 : positions[i].start;
+    const statement = text.slice(start, end).replace(/[\s,;，、]*(?:(?:and|dan|和)\s*)?$/iu, "");
+    const amount = { start: clause[0].start - start, end: clause[0].end - start };
+    return setsSellingPrice(statement, amount, added[i].name);
+  });
 }
 
 function applySuggestion(chat, current, text, suggestion, helpOnly) {
@@ -97,12 +110,24 @@ function applySuggestion(chat, current, text, suggestion, helpOnly) {
     return chat.clarify(text, canAsk ? followUp : undefined);
   }
   if (intent === "summary") return chat.local("summary");
-  if (intent !== "priceQuestion" && (isQuestion(text) || uncertain(text))) return chat.clarify(text);
+  if (current.pendingEdit && current.pendingField === "priceSen") {
+    const answer = edits[0];
+    if (intent !== "update" || options.length || edits.length !== 1 || answer?.target !== current.activeIndex ||
+        answer.changes?.priceSen == null || Object.entries(answer.changes).some(([k, v]) => k !== "priceSen" && v != null))
+      return chat.clarify(text);
+  }
+  if (intent !== "priceQuestion" && (isQuestion(text) || uncertain(text))) {
+    const [proposal] = edits;
+    if (!current.pendingEdit && isQuestion(text) && edits.length === 1 && proposal?.evidence === text && validTarget(proposal, current))
+      return chat.priceQuestion(proposal.target, null);
+    return chat.clarify(text);
+  }
   if (intent === "add" && !edits.length && options.length) {
     if (current.options.length && !/\b(?:add|new|another|tambah|baru)\b|新增|加一/iu.test(text) &&
         current.options.some(({ name }) => mentions(text, nameKey(name).split(" ")[0])))
       return chat.clarify(text);
     const added = options.map((fields) => mergeOption(null, fields));
+    if (!supportsAddedPrices(text, added)) return chat.clarify(text);
     return chat.replace([...current.options, ...added], text, current.options.length);
   }
   const inquiry = intent === "priceQuestion";
@@ -115,7 +140,13 @@ function applySuggestion(chat, current, text, suggestion, helpOnly) {
   for (const edit of edits) {
     const { target, evidence, changes } = edit;
     if (!evidence?.trim() || !remainder.startsWith(evidence) || seen.has(target) ||
-        !validTarget(edit, current) || !supportsChanges(evidence, changes)) return chat.clarify(text);
+        !validTarget(edit, current)) return chat.clarify(text);
+    const changingPrice = !inquiry && changes.priceSen != null;
+    const singleTarget = edits.length === 1 && evidence.trim() === text.trim() && !current.pendingEdit;
+    if (!supportsChanges(evidence, changes, next[target]) ||
+        (changingPrice && !setsSellingPrice(evidence, readPrices(evidence)[0], edit.reference,
+          target === current.activeIndex && current.pendingField === "priceSen")))
+      return changingPrice && singleTarget ? chat.askAmount(target) : chat.clarify(text);
     remainder = remainder.slice(evidence.length).trim();
     if (seen.size + 1 < edits.length) {
       const separator = remainder.match(/^(?:[,;，、]\s*(?:(?:and|dan)\s+)?|(?:and|dan)\s+|和)/i);
@@ -146,6 +177,11 @@ export async function sellerTurn(chat, provider, { text, online, revision, quest
     !current.pendingEdit && !current.reviewed && current.reply.endsWith(current.question);
   if (!online) return confirm ? chat.review(revision) : chat.turn(text);
   if (!provider) throw new DemoError(503, "OpenAI is unavailable. Switch to offline examples.");
+  const assertCurrent = () => {
+    const latest = chat.view();
+    if (latest.revision !== current.revision || latest.questionId !== current.questionId)
+      throw new DemoError(409, "Draft or question changed. Try again.");
+  };
   const context = chat.context();
   const helpOnly = isHelp(text.trim());
   const input = JSON.stringify({ message: text, ...context, helpOnly });
@@ -160,7 +196,7 @@ export async function sellerTurn(chat, provider, { text, online, revision, quest
     );
   }
   signal?.throwIfAborted();
-  if (chat.view().revision !== current.revision || chat.view().questionId !== current.questionId) throw new DemoError(409, "Draft changed. Try again.");
+  assertCurrent();
   if (confirm) return chat.review(revision);
   const local = helpOnly && !current.ready && !current.pendingEdit ? null : chat.local(text, true);
   if (local) return local;
@@ -169,10 +205,11 @@ export async function sellerTurn(chat, provider, { text, online, revision, quest
     result = await provider.extract(input);
   } catch {
     signal?.throwIfAborted();
+    assertCurrent();
     if (helpOnly) return chat.clarify(text);
     throw new DemoError(502, "OpenAI could not read this turn. Your draft is unchanged. Please try again.");
   }
   signal?.throwIfAborted();
-  if (chat.view().revision !== current.revision) throw new DemoError(409, "Draft changed. Try again.");
+  assertCurrent();
   return applySuggestion(chat, { ...current, ...context }, text, result, helpOnly);
 }

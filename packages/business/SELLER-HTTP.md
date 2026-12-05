@@ -158,3 +158,22 @@ For the [Matcha Cookies fixture](../../agamennon-codex/contracts/fixtures/produc
 ### Planned commerce
 
 Buyer offers, price tiers, stock counts, quotes, carts, orders, payments and delivery rules have no tables or DTOs in this catalogue implementation. The made_to_order availability value describes the listing. It makes no delivery commitment.
+
+## Telegram listing photos
+
+Migration 009 adds private image storage. A seller with an existing product stages one JPEG with `POST /v1/seller/products/{product_id}/photos`. Send the file bytes as `image/jpeg`, a seller bearer session, the current `X-Draft-Revision` and a UUID `Idempotency-Key`. The ordinary success envelope returns `data.asset_id` and `data.draft_revision`. Staging leaves the draft and live listing unchanged.
+
+Keep the original key and revision when retrying the same upload. A different product, file or revision under the same key returns 409. An expired upload needs a new key and a fresh review. The server accepts up to 8 MiB and 25 megapixels, corrects orientation, strips metadata, and stores a JPEG up to 2560 pixels on its longest side. An unattached file expires after 24 hours. The server clears expired bytes on startup and hourly. Replay records retain the key and digest.
+
+Include the returned UUID as the cover image in the usual draft save. The first attachment belongs to its shop, product and source draft revision. A previously attached photo may be restored on the same product within retention. Preserve other media entries and all unrelated fields. The existing review and publish operations remain responsible for buyer visibility.
+
+To preview the current private draft photo after restarting the bot, use the seller session with `GET /v1/seller/products/{product_id}/photos/{asset_id}`. The server returns the exact JPEG in that product's draft, or 204 for a legacy owned image reference with no uploaded bytes. An unattached upload or a photo missing from the current draft returns 404.
+
+For a product image listed in the public catalogue, a buyer can read the JPEG without a token. Substitute the catalogue host and the three published UUIDs in this example.
+
+```sh
+curl --fail --output cover.jpg \
+  "$CATALOGUE_ORIGIN/v1/public/businesses/$SHOP_ID/products/$PRODUCT_ID/photos/$ASSET_ID"
+```
+
+The route checks current shop and product publication and exact media membership on every read. It sends `Cache-Control: no-store`. A private upload, withdrawn product, hidden shop, or legacy UUID without stored bytes returns 404. The demo seller server binds to loopback. A teammate on another machine needs a reachable public read proxy for these GET routes. Keep the seller bearer and private write routes on the seller side.

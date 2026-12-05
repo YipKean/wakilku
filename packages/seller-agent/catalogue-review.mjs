@@ -4,6 +4,13 @@ import { DemoError } from "./turn.mjs";
 
 const editable = ({ name, description, category, price_minor, currency, unit, quantity_per_unit, media, tags, availability }) =>
   ({ name, description, category, price_minor, currency, unit, quantity_per_unit, media, tags, availability });
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const stalePhoto = () => new DemoError(409, "The catalogue draft changed. Send the photo again and review the latest listing.");
+
+function withCover(media, assetId) {
+  const firstImage = media.findIndex(item => item.type === "image");
+  return [{ type: "image", asset_id: assetId }, ...media.filter((item, i) => i !== firstImage && item.asset_id !== assetId)];
+}
 
 function sessionKey(authorization) {
   if (!/^Bearer [a-f0-9]{64}$/.test(authorization)) throw new DemoError(401, "Enter a valid T1 seller session token.");
@@ -37,16 +44,18 @@ function describe(card) {
 
 // One private instance per browser session or mapped Telegram seller.
 export function catalogueReview({ origin, productId, shopId, storagePath }) {
-  let pending, campaigns;
+  let pending, campaigns, proposal, lastPhotoSave;
   const ownerPath = "/v1/seller/products/" + productId;
   const commandPath = "/v1/products/" + productId;
-  async function call(path, authorization, method = "GET", body, key) {
+  async function call(path, authorization, method = "GET", body, key, uploadRevision) {
     let response, data;
     try {
       response = await fetch(origin + path, {
         method, redirect: "error", signal: AbortSignal.timeout(5000),
-        headers: { authorization, "content-type": "application/json", ...(key && { "idempotency-key": key }) },
-        body: JSON.stringify(body),
+        headers: { authorization, ...(uploadRevision
+          ? { "content-type": "image/jpeg", "x-draft-revision": String(uploadRevision) }
+          : { "content-type": "application/json" }), ...(key && { "idempotency-key": key }) },
+        body: uploadRevision ? body : JSON.stringify(body),
       });
       data = await response.json();
     } catch {
@@ -57,8 +66,53 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
     return data.data;
   }
 
+  async function readCover(media, authorization) {
+    const image = media.find(item => item.type === "image");
+    if (!image) return;
+    try {
+      const response = await fetch(origin + ownerPath + "/photos/" + image.asset_id, {
+        headers: { authorization, accept: "image/jpeg" }, redirect: "error", signal: AbortSignal.timeout(5000),
+      });
+      if (response.status === 204) return; // Legacy catalogue media have a reference only.
+      if (!response.ok || response.headers.get("content-type") !== "image/jpeg") throw new Error();
+      const parts = [];
+      let size = 0;
+      for await (const part of response.body) {
+        size += part.length;
+        if (size > 8 * 1024 * 1024) throw new Error();
+        parts.push(part);
+      }
+      const bytes = Buffer.concat(parts);
+      if (bytes.length < 4 || bytes.readUInt16BE(0) !== 0xffd8) throw new Error();
+      return bytes;
+    } catch {
+      throw new DemoError(409, "Could not preview the reviewed cover. Send /publish to review again.");
+    }
+  }
+
   return {
     close() { campaigns?.close(); },
+    async photoTarget(authorization, name) {
+      const actor = sessionKey(authorization);
+      const dto = await import("../business/dist/dto.js");
+      const { draft } = dto.sellerProductResponse(await call(ownerPath, authorization), productId, shopId);
+      if (name.trim().toLowerCase() !== draft.data.name.trim().toLowerCase())
+        throw new DemoError(409, "Choose the configured catalogue product to upload its photo.");
+      const ownSave = lastPhotoSave?.actor === actor && lastPhotoSave.revision === draft.revision &&
+        isDeepStrictEqual(lastPhotoSave.fields, editable(draft.data));
+      return { productId, draftRevision: draft.revision, baseMedia: ownSave ? lastPhotoSave.baseMedia : draft.data.media, actor };
+    },
+    async stagePhoto(authorization, target, bytes, key) {
+      const actor = sessionKey(authorization);
+      if (target.productId !== productId || target.actor !== actor || !uuid.test(key) ||
+          !Number.isSafeInteger(target.draftRevision) || target.draftRevision < 1)
+        throw stalePhoto();
+      const data = await call(ownerPath + "/photos", authorization, "POST", bytes, key, target.draftRevision);
+      if (!uuid.test(data?.asset_id) || data.draft_revision !== target.draftRevision) throw stalePhoto();
+      const cover = { productId, draftRevision: target.draftRevision, assetId: data.asset_id };
+      proposal = { ...cover, actor, baseMedia: target.baseMedia };
+      return cover;
+    },
     async campaign(input, authorization) {
       sessionKey(authorization);
       const dto = await import("../business/dist/dto.js");
@@ -79,7 +133,7 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
       if (action === "exportCampaign") result.export = manager.export(revision);
       return result;
     },
-    async prepare(state, action, authorization) {
+    async prepare(state, action, authorization, { previewCover = false } = {}) {
       pending = null;
       const actor = sessionKey(authorization);
       if (!["publish", "withdraw"].includes(action) || state.pendingEdit)
@@ -95,7 +149,21 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
             !item.quantity || item.name.trim().toLowerCase() !== draft.data.name.trim().toLowerCase())
           throw new DemoError(409, "Confirm one draft with the configured product name and an exact selling unit and count. Weighted or estimated quantities need a richer catalogue record.");
         const fields = { ...editable(draft.data), price_minor: item.priceSen, unit: item.unit, quantity_per_unit: item.quantity };
+        const cover = item.coverPhoto;
+        const ownSave = lastPhotoSave?.actor === actor && lastPhotoSave.revision === draft.revision &&
+          isDeepStrictEqual(lastPhotoSave.fields, editable(draft.data));
+        if (cover) {
+          if (proposal?.actor !== actor || cover.productId !== productId || proposal.assetId !== cover.assetId ||
+              cover.draftRevision !== proposal.draftRevision || (draft.revision !== cover.draftRevision && !ownSave))
+            throw stalePhoto();
+          fields.media = cover.removed ? proposal.baseMedia : withCover(proposal.baseMedia, cover.assetId);
+        } else if (ownSave) {
+          // The seller cleared their chat draft after preparing a private catalogue change.
+          fields.media = lastPhotoSave.baseMedia;
+        }
         if (!isDeepStrictEqual(fields, editable(draft.data))) {
+          if (cover || ownSave) lastPhotoSave = { actor, revision: draft.revision + 1, fields,
+            baseMedia: cover ? proposal.baseMedia : lastPhotoSave.baseMedia };
           draft = dto.draftResponse(await call(ownerPath + "/draft", authorization, "PUT",
             { draft_revision: draft.revision, fields }), productId, shopId);
           if (!isDeepStrictEqual(fields, editable(draft.data))) throw new Error("Draft mismatch");
@@ -108,8 +176,9 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
           card.draft_revision !== revisions.draft_revision || !isDeepStrictEqual(fields, editable(card.fields)))
         throw new Error("Review mismatch");
       const key = randomUUID();
+      const coverJpeg = previewCover && action === "publish" ? await readCover(card.fields.media, authorization) : undefined;
       pending = { key, actor, card, revisions, revision: state.revision };
-      return { key, action, text: describe(card), revision: state.revision };
+      return { key, action, text: describe(card), revision: state.revision, ...(coverJpeg && { coverJpeg }) };
     },
     async confirm(state, key, authorization) {
       const review = pending;
@@ -123,6 +192,7 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
         authorization, "POST", { ...review.revisions, approval_id, confirmed: true }, key), productId, shopId, action);
       if (result.revision !== review.revisions.expected_revision + 1 ||
           !isDeepStrictEqual(editable(result), editable(review.card.fields))) throw new Error("Confirmation mismatch");
+      if (action === "publish") lastPhotoSave = undefined;
       return { text: `Catalogue recorded ${result.status} · ${result.name} · revision ${result.revision}.` };
     },
   };

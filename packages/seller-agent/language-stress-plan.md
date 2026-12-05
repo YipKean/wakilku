@@ -36,6 +36,8 @@ Start each independent case with Matcha cookie at RM10 per box of 10 and Oreo co
 
 ## Local findings on 5 December
 
+These findings are the baseline from before the implementation.
+
 | Priority | What happened | First change to verify |
 | --- | --- | --- |
 | 1 | The app accepted a scripted suggestion to replace RM15 per box with RM20 per box when the seller said RM20 **for two boxes**. This changed a private draft. | Run S11 first. Reject a suggestion when the amount applies to a different selling unit or bundle size. |
@@ -44,3 +46,26 @@ Start each independent case with Matcha cookie at RM10 per box of 10 and Oreo co
 | 4 | The Malay recap still described the pack as “per box of 8”. The request “请用中文总结” got a generic edit prompt. | Test both intent recognition and the wording of the item line in a requested recap. |
 
 The existing last-edited-item and ambiguous-name cases passed, as did the weight-only edit. The private Telegram adapter applied “Ya” to the price question once and rejected the expired review button. The edited draft still needed a separate confirmation. These checks used local fixtures and simulated providers. Live speech accuracy and seller judgments about wording remain unmeasured.
+
+## After implementation
+
+The original matrix went from 14/26 to 26/26. The separate Telegram test rejected a replayed “Ya” and an expired review button. Across the four extra offline variants there were no wrong edits, missed edits or unnecessary questions. Three direct price changes took one seller turn each. The bundle prompted one clarification and left the draft unchanged. In the recovery case, the bot needed one price reply, even with a recap between the question and answer. These counts describe the fixtures only.
+
+Run `node packages/seller-agent/check-language-stress.mjs` for the original 26 checks and `node packages/seller-agent/check-language-variants.mjs` for four additional fictional utterances. Both commands exit unsuccessfully when an expectation fails. The second command prints the language, route, outcome, number of seller turns and actual reply. Run the private Telegram replay test separately.
+
+The approved live text check on 5 December sent six requests for five messages. Four messages passed the live input screen and resolved locally. The fifth also used the live extractor. All five produced the expected private draft in one turn. The extractor handled “Untuk Kopi, harga yang saya nak sekarang tiga puluh satu ringgit dua puluh sen.” and changed only Kopi to RM31.20 per box. Repeating that fifth case after the final price checks passed again and brought the total to eight requests. Nothing was sent to Telegram or published. No voice samples were used.
+
+| Language and input | Expected and observed on the live path |
+| --- | --- |
+| Malay · spoken ringgit and sen | Kopi changed from RM12 to RM31.20. |
+| Chinese · “Kopi 改成二十三令吉” | Only Kopi changed to RM23. |
+| Mixed · “Please tukar Kopi to twenty-five ringgit” | Only Kopi changed to RM25. |
+| English · “Kopi RM36 for three boxes” | The single-box price stayed RM12. The reply asked about a separate bundle. |
+
+The final regression run passed all 113 seller, Telegram and input-screen tests. Independent review also reran 30 cases covering price scope, question binding, declines and replay. The seed contract validator passed separately.
+
+### Speaker review
+
+Kean chose “Nak tukar harga Oreo jadi berapa?” for the missing-price question. The bot now uses this wording with the full product name. This feedback covers one prompt. Other replies and speech recognition still need seller feedback.
+
+Ask a Malaysian seller to try three private drafts with fictional items: change one price in their own words, ask about a hypothetical price, then describe a two-box offer. Record the intended change, what the draft actually showed, any unnecessary question and how many replies it took to recover. Ask “What would you say instead?” for any awkward reply. Transcribe or send audio only with the speaker’s consent. These results must be reported separately from the scripted and live text checks.

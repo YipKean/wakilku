@@ -230,9 +230,11 @@ test("the seller's two-cookie conversation retains focus and estimates after eve
 
 test("a model update is scoped to one item and cannot erase prior details by omission", async (t) => {
   let suggestion;
+  let extractions = 0;
   const { state, act } = await demo(t, {
     async check() {},
     async extract() {
+      extractions++;
       return suggestion;
     },
   });
@@ -256,11 +258,14 @@ test("a model update is scoped to one item and cannot erase prior details by omi
   await say("Make this one twelve ringgit.");
   assert.equal(chat.revision, before.revision);
   assert.match(chat.reply, /Which item/);
-  Object.assign(suggestion.edits[0], { target: 1, reference: "macha cookie", evidence: "Make macha cookie twelve ringgit." });
-  await say("Make macha cookie twelve ringgit.");
+  const namedEdit = "The selling price I want for macha cookie is twelve ringgit.";
+  const callsBeforeNamedEdit = extractions;
+  Object.assign(suggestion.edits[0], { target: 1, reference: "macha cookie", evidence: namedEdit });
+  await say(namedEdit);
+  assert.equal(extractions, callsBeforeNamedEdit + 1);
   assert.equal(chat.revision, before.revision);
   suggestion.edits[0].target = 0;
-  await say("Make macha cookie twelve ringgit.");
+  await say(namedEdit);
   assert.deepEqual(chat.options, [{ ...before.options[0], priceSen: 1200 }, before.options[1]]);
   assert.equal(chat.activeIndex, 0);
   assert.equal(chat.reviewed, false);

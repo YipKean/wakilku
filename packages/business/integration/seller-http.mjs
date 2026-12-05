@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { once } from 'node:events'
 import test from 'node:test'
+import sharp from 'sharp'
 import { Pool,localPool,migrate } from '../dist/database.js'
 import { seed,fixture } from '../dist/seed.js'
 import { Catalogue } from '../dist/catalogue.js'
@@ -89,6 +90,117 @@ test('seller profile links require scoped exact review and commit with audit/out
     await pool.query("UPDATE businesses SET data=jsonb_set(data,'{links}',$2::jsonb) WHERE id=$1",[fixture.businessId,JSON.stringify(grandfathered)])
     assert.deepEqual((await request(path)).body.data.business.links,grandfathered)
   } finally {await close(server)}
+}))
+
+test('seller photo staging survives restart and only the published product serves the reviewed bytes', async () => database(async pool => {
+  await migrate(pool,8); await seed(pool); await migrate(pool)
+  const id=fixture.productId, shop=fixture.businessId, otherId=randomUUID(), otherShopId=randomUUID()
+  const seller=await provisionSession(pool,'seller'), buyer=await provisionSession(pool,'buyer'), other=await provisionSession(pool,'other-seller')
+  const current=(await pool.query('SELECT data FROM products WHERE id=$1',[id])).rows[0].data
+  for(const [productId,businessId] of [[otherId,shop],[otherShopId,fixture.otherBusinessId]]) {
+    const copy={...current,id:productId,business_id:businessId,media:[]}
+    await pool.query('INSERT INTO products VALUES($1,$2,$3)',[productId,businessId,copy])
+    await pool.query('INSERT INTO product_drafts VALUES($1,1,$2)',[productId,copy])
+  }
+  let server=createSellerServer({pool}), base=await listen(server)
+  const keys=['name','description','category','price_minor','currency','unit','quantity_per_unit','media','tags','availability']
+  const fields=Object.fromEntries(keys.map(k=>[k,current[k]]))
+  const image=sharp({create:{width:24,height:12,channels:3,background:'red'}})
+  const bytes=await image.clone().withMetadata({orientation:6}).jpeg().toBuffer()
+  const blue=await sharp({create:{width:24,height:12,channels:3,background:'blue'}}).jpeg().toBuffer()
+  const key=randomUUID()
+  const stage=(over={})=>{
+    const {product=id,revision=1,token=seller,data=bytes,uploadKey=key,type='image/jpeg'}=over
+    return fetch(base+`/v1/seller/products/${product}/photos`,{method:'POST',headers:{
+      ...(token?{authorization:'Bearer '+token}:{}),'content-type':type,'idempotency-key':uploadKey,'x-draft-revision':String(revision)},body:data})
+  }
+  const preview=(asset,product=id,token=seller)=>fetch(base+`/v1/seller/products/${product}/photos/${asset}`,{
+    headers:token?{authorization:'Bearer '+token}:{}})
+  const photo=(asset,product=id,business=shop)=>fetch(base+`/v1/public/businesses/${business}/products/${product}/photos/${asset}`)
+  async function json(path,method,body,token=seller,key) {
+    const r=await fetch(base+path,{method,headers:{authorization:'Bearer '+token,'content-type':'application/json',...(key?{'idempotency-key':key}:{})},body:JSON.stringify(body)})
+    return {status:r.status,...await r.json()}
+  }
+  const save=(revision,asset,product=id,token=seller,type='image')=>json('/v1/seller/products/'+product+'/draft','PUT',
+    {draft_revision:revision,fields:{...fields,media:[{asset_id:asset,type},...fields.media]}},token)
+  async function confirm(action,expected_revision,draft_revision) {
+    const path='/v1/products/'+id+'/',revs={expected_revision,draft_revision}
+    const card=await json(path+'review','POST',{action,...revs})
+    assert.equal(card.status,200,JSON.stringify(card))
+    const applied=await json(path+(action==='withdraw'?'unpublish':'publish'),'POST',{...revs,approval_id:card.data.approval_id,confirmed:true},seller,randomUUID())
+    assert.equal(applied.status,200,JSON.stringify(applied))
+  }
+  try {
+    for (const [token,status] of [[null,401],[buyer,403],[other,404]]) assert.equal((await stage({token})).status,status)
+    for (const [options,status] of [[{type:'text/plain'},415],[{uploadKey:'invalid'},400],[{data:Buffer.from('invalid')},400],
+      [{data:await image.clone().png().toBuffer()},400],[{data:Buffer.alloc(8*1024*1024+1)},413],[{revision:2},409]])
+      assert.equal((await stage(options)).status,status)
+    const [first,retry]=await Promise.all([stage(),stage()])
+    assert.equal(first.status,200); assert.equal(retry.status,200)
+    const staged=(await first.json()).data
+    assert.equal(staged.draft_revision,1)
+    assert.deepEqual((await retry.json()).data,staged)
+    assert.equal((await stage({data:blue})).status,409)
+    assert.equal((await stage({product:otherId})).status,409)
+    const asset=staged.asset_id
+    assert.equal((await photo(asset)).status,404)
+    const legacy=fields.media.find(item=>item.type==='image').asset_id
+    const legacyPreview=await preview(legacy)
+    assert.equal(legacyPreview.status,204);assert.equal(legacyPreview.headers.get('cache-control'),'no-store')
+    assert.equal((await preview(legacy,otherId)).status,404)
+    assert.equal((await preview(asset)).status,404)
+    assert.equal((await save(1,asset,otherId)).status,409)
+    assert.equal((await save(1,asset,otherShopId,other)).status,409)
+    assert.equal((await save(1,asset,id,seller,'video')).status,409)
+    const expired=(await (await stage({uploadKey:randomUUID()})).json()).data.asset_id
+    await pool.query("UPDATE product_photos SET expires_at=clock_timestamp()-interval '1 second' WHERE asset_id=$1",[expired])
+    assert.equal((await save(1,expired)).status,409)
+    const stale=(await (await stage({uploadKey:randomUUID()})).json()).data.asset_id
+    const saved=await save(1,asset)
+    assert.equal(saved.status,200);assert.equal(saved.data.revision,2)
+    assert.deepEqual(saved.data.data.media,[{asset_id:asset,type:'image'},...fields.media])
+    assert.equal((await save(2,stale)).status,409)
+    await close(server);server=createSellerServer({pool});base=await listen(server)
+    for(const [token,status] of [[buyer,403],[other,404],[null,401]]) assert.equal((await preview(asset,id,token)).status,status)
+    assert.equal((await preview(asset,otherId)).status,404)
+    assert.equal((await preview(randomUUID())).status,404)
+    const privatePreview=await preview(asset)
+    assert.equal(privatePreview.status,200);assert.equal(privatePreview.headers.get('cache-control'),'no-store')
+    assert.equal(privatePreview.headers.get('content-type'),'image/jpeg')
+    const previewBytes=Buffer.from(await privatePreview.arrayBuffer())
+    assert.deepEqual((await (await stage()).json()).data,staged)
+    assert.equal((await pool.query('SELECT jpeg IS NULL AS pruned FROM product_photos WHERE asset_id=$1',[expired])).rows[0].pruned,true)
+    assert.equal((await photo(asset)).status,404)
+    await confirm('publish',1,2)
+    const visible=await photo(asset)
+    assert.equal(visible.status,200)
+    assert.equal(visible.headers.get('content-type'),'image/jpeg')
+    assert.equal(visible.headers.get('cache-control'),'no-store')
+    const publicBytes=Buffer.from(await visible.arrayBuffer())
+    assert.deepEqual(publicBytes,previewBytes)
+    const metadata=await sharp(publicBytes).metadata()
+    assert.deepEqual([metadata.width,metadata.height],[12,24])
+    assert.equal(metadata.exif,undefined)
+    assert.equal((await photo(asset,otherId)).status,404)
+    assert.equal((await photo(asset,id,fixture.otherBusinessId)).status,404)
+    const next=(await (await stage({revision:2,data:blue,uploadKey:randomUUID()})).json()).data.asset_id
+    assert.equal((await save(2,next)).status,200)
+    assert.equal((await preview(asset)).status,404)
+    assert.equal((await preview(next)).status,200)
+    assert.equal((await photo(next)).status,404)
+    assert.equal((await photo(asset)).status,200)
+    await confirm('withdraw',2,3)
+    assert.equal((await photo(asset)).status,404)
+    assert.ok((await pool.query('SELECT expires_at FROM product_photos WHERE asset_id=$1',[asset])).rows[0].expires_at)
+    // Revert a proposed replacement to the previously approved cover, then reselect the replacement.
+    assert.equal((await save(3,asset)).status,200)
+    assert.equal((await save(4,next)).status,200)
+    await confirm('publish',3,5)
+    assert.equal((await photo(next)).status,200)
+    assert.equal((await photo(asset)).status,404)
+    await pool.query("UPDATE businesses SET data=jsonb_set(data,'{status}','\"unpublished\"') WHERE id=$1",[shop])
+    assert.equal((await photo(next)).status,404)
+  } finally { await close(server) }
 }))
 
 test('private directory grants bound list and detail; batch retries and invalid sources fail safely',async()=>database(async pool=>{
@@ -300,7 +412,7 @@ test('allocated SQL matches T2; clean and 001 upgrade preserve records and migra
   for(const upgrade of [false,true]) await database(async pool=>{
     if(upgrade) {await migrate(pool,1);await seed(pool)}
     await migrate(pool);await seed(pool);await migrate(pool)
-    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4,5,6,7,8])
+    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4,5,6,7,8,9])
     assert.equal((await pool.query('SELECT data FROM products WHERE id=$1',[fixture.productId])).rows[0].data.price_minor,2800)
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM catalogue_approvals')).rows[0].n,0)
     await pool.query("UPDATE catalogue_migrations SET checksum='altered' WHERE version=2")

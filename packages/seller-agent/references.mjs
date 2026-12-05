@@ -26,7 +26,7 @@ export function conflictingReference(text, context, target) {
 }
 
 export const isQuestion = (text) =>
-  /[?？]|^\s*(?:is|are|can|could|does|do|was|were)\b|\bke[.!。！]*\s*$|\b(?:berapa|adakah|betul ke|what|which|how much|is it|would|should|maybe|if|kalau|mungkin)\b|(?:吗|嗎|多少钱|多少錢|如果)/iu.test(text);
+  /[?？]|^\s*(?:is|are|can|could|does|do|was|were)\b|(?:\b(?:ke|kan|right)|对吧|對吧)[.!。！]*\s*$|\b(?:berapa|adakah|betul ke|what|which|how much|is it|would|should|maybe|if|whether|kalau|mungkin)\b|(?:吗|嗎|多少|[几幾][块塊元盒个個]|如果)/iu.test(text);
 
 export const uncertain = (text) =>
   /\b(?:not|no|never|bukan|jangan|tak|tidak|cancel|or|atau|instead of)\b|n['’]t\b|不|别|別|或者/iu.test(text);

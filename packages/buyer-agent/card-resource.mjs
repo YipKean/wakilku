@@ -45,7 +45,7 @@ export function addCardFile(reply, args) {
   return reply;
 }
 
-export function registerCardResource(server, load) {
+export function registerCardResource(server, load, readCover) {
   const template = new ResourceTemplate(base + "{key}/" + filename, { list: undefined });
   server.registerResource("product-card-jpeg", template, { mimeType: "image/jpeg" }, async (uri, { key }) => {
     // The opaque reference carries public render inputs. Read through the same
@@ -64,7 +64,7 @@ export function registerCardResource(server, load) {
           p.status !== "published" || p.terms_version !== displayed[i].terms_version)) throw missing();
       const args = { product_id: reference.product_id, ...reference.budget };
       const result = reference.budget ? { ...checkProductBudget(catalogue, args), products } : { products };
-      const card = await pictureResult(result, args, "", catalogue);
+      const card = await pictureResult(result, args, "", catalogue, readCover);
       const image = card.content.find(block => block.type === "image");
       if (!image || digest(Buffer.from(image.data, "base64")) !== reference.jpeg_sha256) throw missing();
       return { contents: [{ uri: uri.href, mimeType: "image/jpeg", blob: image.data }] };

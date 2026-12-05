@@ -167,9 +167,11 @@ test("online requires explicit opt-in and offline returns to local-only processi
   let extracts = 0;
   const provider = {
     async check() {},
-    async extract() {
+    async extract(input) {
       extracts++;
-      return { intent: "update", target: 0, options: [{ priceSen: 1800 }], followUp: null };
+      return { intent: "update", options: [], followUp: null, edits: [{
+        target: 0, reference: null, evidence: JSON.parse(input).message, changes: { priceSen: 1800 },
+      }] };
     },
   };
   const bot = createSellerBot({ token, sellerId, fetchImpl: api.fetchImpl, provider });
@@ -384,7 +386,8 @@ test("startup skips backlog with offsets and never deletes the webhook", async (
     const path = new URL(url).pathname.split("/").at(-1);
     const body = JSON.parse(init.body);
     calls.push({ path, body });
-    if (calls.length === 1) return ok([{ update_id: 20, message: privateMessage(1, "/start") }]);
+    if (path !== "getUpdates") return ok(true);
+    if (body.timeout === 0) return ok([{ update_id: 20, message: privateMessage(1, "/start") }]);
     controller.abort();
     return ok([]);
   };
@@ -393,8 +396,9 @@ test("startup skips backlog with offsets and never deletes the webhook", async (
     calls.some((call) => call.path === "deleteWebhook"),
     false,
   );
-  assert.equal(calls[1].body.offset, 21);
-  assert.equal(calls[1].body.timeout, 30);
+  const polls = calls.filter(call => call.path === "getUpdates");
+  assert.equal(polls[1].body.offset, 21);
+  assert.equal(polls[1].body.timeout, 30);
 });
 
 test("an ambiguous send is not retried and never exposes token, URL or raw provider error", async () => {
@@ -525,9 +529,9 @@ test("online seller gets a screened follow-up even before the first product", as
       calls.push(["extract", message]);
       if (message === "Butter") {
         assert.equal(question, followUp);
-        return { intent: "add", target: null, options: [{ name: "Butter cookies" }], followUp: null };
+        return { intent: "add", edits: [], options: [{ name: "Butter cookies" }], followUp: null };
       }
-      return { intent: "clarify", target: null, options: [], followUp };
+      return { intent: "clarify", edits: [], options: [], followUp };
     },
   };
   const bot = createSellerBot({ token, sellerId, fetchImpl: api.fetchImpl, provider });

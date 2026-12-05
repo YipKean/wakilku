@@ -10,6 +10,8 @@ Open [the local seller desk](http://127.0.0.1:4312). Use fictional data. The ser
 
 ## Try the conversation
 
+Try **Oreo jadi dua puluh ringgit lima puluh sen** on a draft that already has Oreo. It sets the price to RM20.50. **Oreo tukar harga** asks for the new price and keeps Oreo selected through a recap. **Oreo RM20 untuk dua kotak** leaves the single-box price alone. The [language checks and results](language-stress-plan.md) cover Malay, English, Chinese and mixed replies.
+
 Send **Matcha cookie, oreo cookie, banana cake** followed by **RM10, RM15, RM20** in the displayed order. You can also price one item at a time. When asked about Oreo, **RM15, and RM20 for banana cake** sets both prices together. Once all the portions are clear, check the full list and type **Yes** or use **Confirm exact listing**. Edits require a fresh review.
 
 1. Choose **Add chicken prices** and send it. The RM10 portion should be unresolved. The whole chicken costs RM28.
@@ -75,6 +77,8 @@ node --env-file=.env apps/telegram/seller-bot.mjs --start
 Only the configured seller’s private chat is accepted. Startup skips queued updates. Send `/start` after launching the process. Use a dedicated bot without a webhook or another poller. Stop it with Ctrl-C.
 
 - Offline, try `Butter cookies`, then `RM28`, then `box of 10`. Tap **Confirm draft (local)** or use Telegram’s **Reply** on the latest complete draft and send **Yes**. A standalone **Yes** brings back the draft. Both review options expire after five minutes. Use `/draft` to get a fresh copy.
+- To add a cover, send one image as a **photo** in that private chat. Choose the item if the draft lists several. Send price or description changes as separate text. A second photo replaces the proposal and `/removephoto` discards it. Albums, documents and forwarded photos cannot attach a cover. Photos work with AI off.
+- In standalone mode the preview and review last only for this bot session. In [connected mode](../marketing/HANDOFF.md#connect-seller-chat-to-t1), use the configured catalogue product, confirm the local draft, then send `/publish`. The bot shows the saved cover and listing terms before offering **Publish this listing**. A published listing requires a separately confirmed withdrawal before replacement. Buyers can see the uploaded photo only after publication.
 - `/online` enables paid OpenAI processing for seller messages, drafts and voice notes. Send a short Ogg voice note, check the transcript, then resend the intended text yourself. `/offline` disables OpenAI use.
 - `/menu` or `/start` opens **View draft**, **View catalogue**, **Start fresh** and **AI settings**. Telegram’s command list is registered for the configured seller’s private chat. Opening the menu keeps the current item and question.
 - `/catalogue` reads the shop’s public listings. Prices, units and quantities come from the published catalogue. Use `/catalogue 2` for the next page. An empty shop and an unavailable connection have different messages.

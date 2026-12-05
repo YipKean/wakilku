@@ -10,6 +10,7 @@ import { parseReviewRequest, parseConfirmationRequest, parseDraftSaveRequest, re
 import { resolveSession, SessionError } from './local-session.mjs'
 import { importSample } from './snapshot-import.mjs'
 import { readSourceObservation, readSourceDirectory } from './source-observations.mjs'
+import { readPhoto } from './product-photo.mjs'
 import {businessProfile} from './business-profile.mjs'
 
 class RequestError extends Error {
@@ -32,6 +33,9 @@ function status(error) {
     if(['forbidden','import_blocked'].includes(error.message)) return 403
     if(error.message==='import_held') return 422
     if(error.message==='not_found') return 404
+    if(error.message==='jpeg_required') return 415
+    if(error.message==='photo_too_large') return 413
+    if(error.message==='photo_unavailable') return 409
     if(['revision_conflict','idempotency_conflict','invalid_or_expired_approval','withdraw_before_publish','not_published'].includes(error.message)) return 409
     return 400
   }
@@ -40,8 +44,12 @@ function status(error) {
 export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',firebaseSessions}) {
   const catalogue = new Catalogue(pool, catalogueApprovals)
   const profile=businessProfile(pool)
-  return createServer(async(req,res)=>{
+  const server = createServer(async(req,res)=>{
     const requestId=randomUUID()
+    const photoResponse=bytes=>{
+      res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':bytes.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Request-ID':requestId})
+      return res.end(bytes)
+    }
     const respond=(code,data)=>{
       res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Request-ID':requestId})
       res.end(JSON.stringify(code<400?{success:true,data,meta:{request_id:requestId}}:{success:false,error:{code:data},meta:{request_id:requestId}}))
@@ -73,6 +81,34 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',f
         if(req.method!=='GET') return respond(405,'method_not_allowed')
         uuid(publicRoute[1])
         return respond(200,await catalogue.readPublished(publicRoute[1]))
+      }
+      const draftPhoto=/^\/v1\/seller\/products\/([a-f0-9-]+)\/photos\/([a-f0-9-]+)$/.exec(req.url??'')
+      if(draftPhoto) {
+        if(req.method!=='GET') return respond(405,'method_not_allowed')
+        const ctx=await resolveSession(pool,req.headers.authorization,firebaseSessions)
+        const bytes=await catalogue.draftPhoto(ctx,draftPhoto[1],draftPhoto[2])
+        if(bytes===null) {
+          res.writeHead(204,{'Cache-Control':'no-store','X-Request-ID':requestId})
+          return res.end()
+        }
+        return photoResponse(bytes)
+      }
+      const photoRoute=/^\/v1\/seller\/products\/([a-f0-9-]+)\/photos$/.exec(req.url??'')
+      if(photoRoute) {
+        if(req.method!=='POST') return respond(405,'method_not_allowed')
+        const id=photoRoute[1],key=req.headers['idempotency-key'],revision=req.headers['x-draft-revision']
+        uuid(id);uuid(key)
+        if(!/^[1-9]\d{0,9}$/.test(revision??'')) throw new RequestError('invalid_revision')
+        const ctx=await resolveSession(pool,req.headers.authorization,firebaseSessions)
+        await catalogue.getDraft(ctx,id)
+        const {jpeg,sourceHash}=await readPhoto(req)
+        return respond(200,await catalogue.stagePhoto(ctx,id,Number(revision),key,sourceHash,jpeg))
+      }
+      const publishedPhoto=/^\/v1\/public\/businesses\/([a-f0-9-]+)\/products\/([a-f0-9-]+)\/photos\/([a-f0-9-]+)$/.exec(req.url??'')
+      if(publishedPhoto) {
+        if(req.method!=='GET') return respond(405,'method_not_allowed')
+        const bytes=await catalogue.publishedPhoto(...publishedPhoto.slice(1))
+        return photoResponse(bytes)
       }
       const importRoute=/^\/v1\/seller\/products\/([a-f0-9-]+)\/import$/.exec(req.url??'')
       if(importRoute) {
@@ -114,6 +150,13 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',f
       respond(code,code===500?'service_unavailable':error.message)
     }
   })
+  // Expired private uploads become unusable immediately. Keep only their replay keys after cleanup.
+  const prune = () => pool.query('UPDATE product_photos SET jpeg=NULL WHERE jpeg IS NOT NULL AND expires_at <= clock_timestamp()')
+    .catch(() => console.error('Expired catalogue photo cleanup failed'))
+  let timer
+  server.once('listening', () => { void prune(); timer = setInterval(prune, 60 * 60_000); timer.unref() })
+  server.once('close', () => clearInterval(timer))
+  return server
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const pool=localPool()

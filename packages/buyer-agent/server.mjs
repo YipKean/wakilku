@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
-import { publicCatalogueReader, publishedFileReader } from "./public-http.mjs";
+import { publicCatalogueReader, publicCoverReader, publishedFileReader } from "./public-http.mjs";
 import { buyerReply } from "./replies.mjs";
 import { illustrationDataUri, pictureResult } from "./picture-card.mjs";
 import { checkProductBudget } from "./budget.mjs";
@@ -40,7 +40,7 @@ function browseNextAction(items, products) {
   return { type: "single_select", prompt: single ? "What would you like to do?" : "Which product would you like?", choices };
 }
 
-function createPlugin(load, log, bot, consent) {
+function createPlugin(load, log, bot, consent, readCover) {
   const server = new McpServer({ name: "wakilku", title: "WakilKu", description: "Find local products and check how many packs fit your budget.", version: "0.3.0", icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }] }, {
     instructions: "Show up to three current published options in the buyer’s language. For one match, say so. Number multiple choices and give a concrete difference such as pack size or availability. " + pictureDelivery + " " + browseChoices + " For budget questions, check whole packs. If an old product ID is unavailable, search again before answering. When the buyer picks an option, call select_product with the ID and terms_version from the shown row. Show shop links only when requested. Only contact a configured seller bot for a buyer-directed enquiry about the chosen product. Keep IDs internal. Only quote listed prices.",
   });
@@ -48,7 +48,7 @@ function createPlugin(load, log, bot, consent) {
     contents: [{ uri: resultUri, mimeType: resultMime, text: resultHtml }],
   }));
 
-  registerCardResource(server, load);
+  registerCardResource(server, load, readCover);
 
   function register(name, description, inputSchema, execute, metadata, hints = annotations) {
     server.registerTool(name, { description, inputSchema, annotations: hints, _meta: metadata }, async (args, extra) => {
@@ -63,7 +63,7 @@ function createPlugin(load, log, bot, consent) {
         log(name);
         const text = buyerReply(result);
         if (metadata === resultMeta) {
-          const card = await pictureResult(result, args, text, catalogue);
+          const card = await pictureResult(result, args, text, catalogue, readCover);
           const items = card._meta["wakilku/display"].items;
           if (name === "search_products" && items.length) {
             card.structuredContent.next_action = browseNextAction(items, result.products);
@@ -136,16 +136,22 @@ function createPlugin(load, log, bot, consent) {
 }
 
 export function createBuyerServer({ load, log = console.info, allowedOrigin, bot = createSellerBot() } = {}) {
-  let postgres;
+  let postgres, readCover;
   if (!load) {
     const mode = process.env.WAKILKU_CATALOGUE_MODE ?? "demo";
     if (mode === "demo") load = readCatalogue;
-    else if (mode === "http") load = publicCatalogueReader(process.env.WAKILKU_CATALOGUE_URL, process.env.WAKILKU_BUSINESS_ID);
+    else if (mode === "http") {
+      load = publicCatalogueReader(process.env.WAKILKU_CATALOGUE_URL, process.env.WAKILKU_BUSINESS_ID);
+      readCover = publicCoverReader(process.env.WAKILKU_CATALOGUE_URL, process.env.WAKILKU_BUSINESS_ID);
+    }
     else if (mode === "export") load = publishedFileReader(process.env.WAKILKU_CATALOGUE_FILE, process.env.WAKILKU_BUSINESS_ID);
     else if (mode === "postgres") {
       const businessId = process.env.WAKILKU_BUSINESS_ID;
       if (!z.uuid().safeParse(businessId).success || process.env.WAKILKU_CATALOGUE_FILE) {
         throw new Error("PostgreSQL mode requires WAKILKU_BUSINESS_ID and no catalogue file.");
+      }
+      if (process.env.WAKILKU_PUBLIC_PHOTO_ORIGIN) {
+        readCover = publicCoverReader(process.env.WAKILKU_PUBLIC_PHOTO_ORIGIN, businessId);
       }
       load = async () => {
         const { postgresReader } = await import("./postgres.mjs");
@@ -159,7 +165,7 @@ export function createBuyerServer({ load, log = console.info, allowedOrigin, bot
     if (req.url !== "/mcp") return res.writeHead(404).end();
     if (req.headers.origin && req.headers.origin !== allowedOrigin) return res.writeHead(403).end();
     if (req.method !== "POST") return res.writeHead(405, { Allow: "POST" }).end();
-    const server = createPlugin(load, log, bot, consent);
+    const server = createPlugin(load, log, bot, consent, readCover);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.once("close", () => { void server.close(); });
     try {

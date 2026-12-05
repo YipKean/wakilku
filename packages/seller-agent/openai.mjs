@@ -64,6 +64,9 @@ If they explicitly sell by weight with known grams, use unit "portion". A bag or
 One container does not mean one piece. A bare number cannot identify a container.
 Quantity is the number of pieces per selling unit. Mark approximate true for estimates, false for exact counts.
 Do not invent a count from a weight or container. "Potong empat" alone gives no selling unit or count.
+Read spoken ringgit and sen together, including when the seller switches languages.
+Check what each amount buys. If it is a total for several boxes, never set the existing
+single-box price to that total or divide it into a new price. Ask how to list the bundle.
 Never divide prices. "Satu ekor" means one whole animal.
 For a recap use summary. For confusion, questions, ambiguity or confirmation use clarify.
 Summary and clarify have empty edits and options. Never grant approval.

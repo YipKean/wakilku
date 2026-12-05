@@ -32,8 +32,9 @@ test("Ya edits only the quoted price, even with a duplicate update and an old re
   const yes = message(3, "Ya", { reply_to_message: question.result });
   await bot.handleUpdate(yes);
   const edited = calls.at(-1).body;
-  assert.match(edited.text, /Matcha cookie — RM10\.00 · per box of 10/);
-  assert.match(edited.text, /Oreo cookie — RM18\.00 · per box of 8/);
+  assert.match(edited.text, /Matcha cookie — RM10\.00 · satu kotak · 10 biji/);
+  assert.match(edited.text, /Oreo cookie — RM18\.00 · satu kotak · 8 biji/);
+  assert.doesNotMatch(edited.text, /per box/);
   assert.ok(edited.reply_markup.inline_keyboard[0][0], "the edited draft still needs review");
   const afterPriceEdit = calls.length;
   await bot.handleUpdate(yes);

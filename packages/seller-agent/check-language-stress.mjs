@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { createConversation } from "./conversation.mjs";
 import { sellerTurn } from "./turn.mjs";
 
@@ -46,12 +46,10 @@ async function priceForm(text, amount, providerMode) {
   const before = chat.view();
   const callsBefore = extractorCalls;
   const state = providerMode
-    ? await online(chat, text, suggestion(text, 1, amount, text.includes("Oreo") ? "Oreo" : "Oreo"))
+    ? await online(chat, text, suggestion(text, 1, amount))
     : chat.turn(text);
-  const unchanged = state.options[0].name === baseOptions[0].name &&
-    state.options[0].unit === baseOptions[0].unit && state.options[0].quantity === baseOptions[0].quantity &&
-    state.options[1].name === baseOptions[1].name && state.options[1].unit === baseOptions[1].unit &&
-    state.options[1].quantity === baseOptions[1].quantity;
+  const unchanged = isDeepStrictEqual(state.options, [baseOptions[0], { ...baseOptions[1], priceSen: amount }]) &&
+    state.revision === before.revision + 1 && !state.reviewed;
   return { chat, before, state, unchanged, didExtract: extractorCalls > callsBefore };
 }
 
@@ -94,9 +92,10 @@ async function main() {
     const recap = chat.turn("ringkasan");
     const answered = chat.turn("RM22");
     check("S4", "offline/local", "ask only Oreo price; recap preserves question; answer updates Oreo only", answered,
-      s => /Oreo/i.test(question) && /Oreo/i.test(recap.question) && s.options[1]?.priceSen === 2200 &&
-        s.options[0]?.priceSen === 1000 && s.options[1]?.quantity === 8 && s.options[1]?.unit === "box" &&
-        s.revision === start.revision + 1, "Oreo tukar harga → ringkasan → RM22");
+      s => asked.pendingEdit && asked.questionId === recap.questionId &&
+        question === "Nak tukar harga Oreo cookie jadi berapa?" && recap.question === question &&
+        isDeepStrictEqual(s.options, [baseOptions[0], { ...baseOptions[1], priceSen: 2200 }]) &&
+        !s.pendingEdit && !s.reviewed && s.revision === start.revision + 1, "Oreo tukar harga → ringkasan → RM22");
   }
 
   for (const sequence of [["Matcha RM12", "Oreo RM18"], ["Oreo RM18", "Matcha RM12"]]) {
@@ -149,9 +148,10 @@ async function main() {
       s => s.revision === before.revision && JSON.stringify(s.options) === JSON.stringify(before.options) && !s.reviewed && extractorCalls === callsBefore + 1, text);
     const wrongItemText = "Oreo is RM20 please";
     const wrongItemChat = makeChat(); const wrongItemBefore = wrongItemChat.view();
+    const beforeWrongItem = extractorCalls;
     const wrongItem = await online(wrongItemChat, wrongItemText, suggestion(wrongItemText, 0, 2000, "Matcha"));
     check("S9", "online/scripted wrong product", "reject wrong product; preserve all fields and revision", wrongItem,
-      s => s.revision === wrongItemBefore.revision && JSON.stringify(s.options) === JSON.stringify(wrongItemBefore.options) && !s.reviewed, wrongItemText);
+      s => s.revision === wrongItemBefore.revision && isDeepStrictEqual(s.options, wrongItemBefore.options) && !s.reviewed && extractorCalls === beforeWrongItem + 1, wrongItemText);
   }
 
   {
@@ -168,6 +168,7 @@ async function main() {
   }
   const failed = results.filter(item => !item.ok).length;
   console.log(`SUMMARY ${results.length - failed}/${results.length} diagnostic assertions passed; scripted outputs are synthetic, not model evidence.`);
+  if (failed) process.exitCode = 1;
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

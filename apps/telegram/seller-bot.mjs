@@ -7,6 +7,7 @@ import {
   isConfirmation,
 } from "../../packages/seller-agent/conversation.mjs";
 import { DemoError, sellerTurn } from "../../packages/seller-agent/turn.mjs";
+import { sellerPhotos } from "./seller-photos.mjs";
 import { createProvider } from "../../packages/seller-agent/openai.mjs";
 import { cataloguePage, SELLER_COMMANDS, SELLER_MENU_KEYBOARD } from "./seller-menu.mjs";
 
@@ -14,7 +15,12 @@ const API_ORIGIN = "https://api.telegram.org";
 const FILE_LIMIT = 10 * 1024 * 1024;
 const REVIEW_TTL = 5 * 60 * 1000;
 const EXPIRED_REVIEW = "Review expired. Send /draft for a fresh review.";
-const METHODS = new Set(["getUpdates", "sendMessage", "answerCallbackQuery", "getFile", "setMyCommands", "setChatMenuButton"]);
+const draftLabels = {
+  en: ["Draft revision", "Current item", "Confirm draft (local)"],
+  ms: ["Draf versi", "Produk semasa", "Sahkan draf (setempat)"],
+  zh: ["草稿版本", "当前商品", "确认草稿（本地）"],
+};
+const METHODS = new Set(["getUpdates", "sendMessage", "sendPhoto", "answerCallbackQuery", "getFile", "setMyCommands", "setChatMenuButton"]);
 const indirectMessageKeys = [
   "forward_origin",
   "forward_from",
@@ -78,6 +84,17 @@ export function createSellerBot({
   let pendingSettings = null;
   let offset;
   let highestUpdateId = -1;
+  const photos = sellerPhotos({ chat, botId, catalogue, authorization, api, sendText, sendDraft, now,
+    nonce: () => bytes(18).toString("base64url"),
+    clearReviews() { pendingReview = null; catalogueMessage = null; },
+    async download(path, limit) {
+      const response = await fetchImpl(`${API_ORIGIN}/file/bot${token}/${path}`, {
+        method: "GET", redirect: "error", signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) throw new Error("telegram_unavailable");
+      return readBounded(response, limit);
+    },
+  });
 
   async function api(method, payload = {}) {
     if (!METHODS.has(method)) throw new Error("telegram_unavailable");
@@ -85,8 +102,8 @@ export function createSellerBot({
       const response = await fetchImpl(`${API_ORIGIN}/bot${token}/${method}`, {
         method: "POST",
         redirect: "error",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        headers: payload instanceof FormData ? undefined : { "Content-Type": "application/json" },
+        body: payload instanceof FormData ? payload : JSON.stringify(payload),
         signal: AbortSignal.timeout(35_000),
       });
       if (!response.ok) throw new Error();
@@ -147,13 +164,23 @@ export function createSellerBot({
     return api("sendMessage", payload);
   }
 
+  async function sendCatalogueCover(chatId, jpeg) {
+    if (!Buffer.isBuffer(jpeg) || !jpeg.length || jpeg.length > 8 * 1024 * 1024) throw new Error("invalid_cover");
+    const form = new FormData();
+    form.set("chat_id", String(chatId));
+    form.set("caption", "Catalogue cover for the listing below");
+    form.set("photo", new Blob([jpeg], { type: "image/jpeg" }), "cover.jpg");
+    const sent = await api("sendPhoto", form);
+    if (!Number.isSafeInteger(sent?.message_id) || sent.message_id <= 0) throw new Error("preview_unavailable");
+  }
+
   async function sendMenu(chatId) {
     pendingMenu = { nonce: bytes(18).toString("base64url"), expiresAt: now() + REVIEW_TTL, messageId: null };
     const pending = pendingMenu;
     const keyboard = structuredClone(SELLER_MENU_KEYBOARD);
     for (const row of keyboard.inline_keyboard) for (const button of row)
       button.callback_data += `:${pending.nonce}`;
-    const sent = await sendText(chatId, `Seller menu · ${session.online ? "online" : "offline"}\nChoose an action.`, keyboard);
+    const sent = await sendText(chatId, `Seller menu · ${session.online ? "online" : "offline"}\nSend a product name to start a draft. You can attach one cover photo per item.`, keyboard);
     if (Number.isSafeInteger(sent?.message_id)) pending.messageId = sent.message_id;
   }
 
@@ -200,10 +227,16 @@ export function createSellerBot({
         : "Offline mode. OpenAI is not configured.";
       return sendText(chatId, `${reply}\n\n${hint}`);
     }
+    if (full || (state.ready && !state.pendingEdit)) {
+      try { await photos.previews(chatId, state); }
+      catch { return sendText(chatId, "Photo preview unavailable. Use /draft to retry before confirming."); }
+    }
     if (!full && (!state.ready || state.pendingEdit) && state.reply.length <= 4096) return show(state.reply);
-    const lines = [`Draft revision ${state.revision}`, ...state.options.map(formatOption)];
+    const [revisionLabel, itemLabel, confirmLabel] = draftLabels[state.language] ?? draftLabels.en;
+    const lines = [`${revisionLabel} ${state.revision}`,
+      ...state.options.map((option, i) => formatOption(option, i, state.language))];
     if (!state.ready && state.options.length > 1 && state.activeIndex !== null)
-      lines.push(`Current item · ${state.activeIndex + 1}`);
+      lines.push(`${itemLabel} · ${state.activeIndex + 1}`);
     for (const line of state.reply.split("\n")) {
       if (state.ready && line === state.question) continue;
       if (line && !lines.includes(line)) lines.push(line);
@@ -224,7 +257,7 @@ export function createSellerBot({
     pendingReview = pending;
     try {
       const sent = await show(text, {
-        inline_keyboard: [[{ text: "Confirm draft (local)", callback_data: `review:${callbackId}` }]],
+        inline_keyboard: [[{ text: confirmLabel, callback_data: `review:${callbackId}` }]],
       });
       if (!isRecord(sent) || !Number.isSafeInteger(sent.message_id) || sent.message_id <= 0)
         throw new Error();
@@ -235,16 +268,29 @@ export function createSellerBot({
     }
   }
 
-  async function onMessage(message) {
+  async function onMessage(message, updateId) {
     if (!authorized(message)) return;
     const chatId = message.chat.id;
+    if (message.photo || message.document || message.media_group_id) {
+      if (Object.hasOwn(message, "reply_to_message") &&
+          (!isBotMessage(message.reply_to_message, message.from) || message.reply_to_message.message_id !== lastDraftMessage))
+        return sendText(chatId, "Use /draft and send the photo against the current draft.");
+      return photos.receive(message, updateId);
+    }
     if (typeof message.text === "string") {
       const text = message.text.trim();
+      if (/^\/removephoto(?:@\w+)?$/i.test(text)) return photos.remove(chatId);
       if (catalogue && ["/publish", "/withdraw"].includes(text)) {
         catalogueMessage = null;
         try {
-          const card = await catalogue.prepare(chat.view(), text.slice(1), authorization);
+          const state = chat.view();
+          const publishing = text === "/publish";
+          const card = await catalogue.prepare(state, text.slice(1), authorization, { previewCover: publishing });
           if (card.text.length > 4096) return sendText(chatId, "Review this listing in the seller workspace.");
+          if (publishing && (card.coverJpeg != null || state.options.some(o => o.coverPhoto?.assetId && !o.coverPhoto.removed))) {
+            try { await sendCatalogueCover(chatId, card.coverJpeg); }
+            catch { return sendText(chatId, "Could not preview the catalogue cover. Send /publish to try again. Nothing was published."); }
+          }
           const sent = await sendText(chatId, card.text, {
             inline_keyboard: [[{ text: card.action === "publish" ? "Publish this listing" : "Withdraw this listing",
               callback_data: "catalogue:" + card.key }]],
@@ -381,6 +427,7 @@ export function createSellerBot({
       typeof query.data !== "string"
     )
       return;
+    if (query.data.startsWith("photo:")) return photos.callback(query);
     const menuMatch = query.data.match(/^menu:(draft|catalogue|reset|settings):([A-Za-z0-9_-]{24})$/);
     if (menuMatch) {
       const pending = pendingMenu;
@@ -410,6 +457,7 @@ export function createSellerBot({
       await api("answerCallbackQuery", { callback_query_id: query.id });
       if (resetMatch[1] === "keep") return sendText(message.chat.id, "Draft kept.");
       chat.reset();
+      photos.reset();
       lastDraftMessage = null;
       pendingReview = null;
       catalogueMessage = null;
@@ -465,7 +513,7 @@ export function createSellerBot({
     )
       return;
     highestUpdateId = update.update_id;
-    if (isRecord(update.message)) return onMessage(update.message);
+    if (isRecord(update.message)) return onMessage(update.message, update.update_id);
     if (isRecord(update.callback_query)) return onCallback(update.callback_query);
   }
 
@@ -498,6 +546,7 @@ export function createSellerBot({
     });
     await api("setChatMenuButton", { chat_id: sellerId, menu_button: { type: "commands" } });
     await skipBacklog();
+    console.info("Telegram seller bot ready for new private updates.");
     while (!signal?.aborted) {
       const updates = await readUpdates(30);
       if (updates.length)

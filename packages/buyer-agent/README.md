@@ -116,6 +116,16 @@ To repeat the integration proof, point `DATABASE_URL` at a dedicated local Postg
 
 ## Seller-approved photos
 
-The public v1 catalogue identifies each image by asset UUID. To show seller photos, set `WAKILKU_PUBLIC_ASSETS_DIR` on the buyer server to a directory of approved files. Name each file with the lowercase published asset UUID followed by `.jpg`, `.jpeg`, `.png` or `.webp`. The buyer checks media in catalogue order and displays the first available photo for each published listing. Keep this directory separate from private draft uploads.
+In HTTP catalogue mode the buyer fetches the first published image from the catalogue host. Each search and each read of `product-card.jpg` checks current visibility. If the cover is missing, unreadable or withdrawn, the buyer never serves a cached copy or a local substitute for that photo.
+
+For a cross-machine handoff, T1 supplies the published HTTPS catalogue address and the business, product and asset UUIDs. On the buyer machine, use the same host for a read-only check. The response should be a JPEG after publication and HTTP 404 after withdrawal.
+
+```sh
+curl --fail --output cover.jpg "$PUBLIC_ORIGIN/v1/public/businesses/$BUSINESS_ID/products/$PRODUCT_ID/photos/$ASSET_ID"
+```
+
+In PostgreSQL catalogue mode, set `WAKILKU_PUBLIC_PHOTO_ORIGIN` to the trusted seller service's HTTPS origin to enable the same cover check. Loopback HTTP also works for a local rehearsal. Neither the card nor the buyer needs a seller credential.
+
+For offline snapshots or PostgreSQL mode without a photo origin, set `WAKILKU_PUBLIC_ASSETS_DIR` on the buyer server to a directory of approved files. Name each file with the lowercase published asset UUID followed by `.jpg`, `.jpeg`, `.png` or `.webp`. The buyer checks media in catalogue order and displays the first available photo for each published listing. Keep this directory separate from private draft uploads.
 
 The inline card and its JPEG preview use the same resized photo. A missing or unreadable file shows WakilKu branding. The reader accepts regular files up to 8 MiB and 25 megapixels, skips symbolic links and drops image metadata. The JPEG preview follows the order of the search results. Without an asset directory, Ah Bakes’ reviewed matcha listing uses its labelled demo illustration. Other listings use the WakilKu logo.
