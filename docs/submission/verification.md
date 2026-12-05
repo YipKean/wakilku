@@ -38,7 +38,7 @@ See the [runbook](../../ops/submission/README.md), [portable browser checks](../
 
 ## Integration decisions
 
-The initial remote `main` already contained the catalogue, decision guardrails, paged buyer search and Telegram pickup replies. We incorporated the team’s subsequent onboarding and ordering backend, pitch media, canonical seller workspace, directory, and private multi-product creation through upstream `7327ed8`. We also merged the Telegram seller orders and publishing branch. Where two browser frontends overlapped, the submission uses the team’s current frontend and retains tests for private review, dropped responses, receipt privacy and scoped access.
+The initial remote `main` already contained the catalogue, decision guardrails, paged buyer search and Telegram pickup replies. We incorporated the team’s subsequent onboarding and ordering backend, pitch media, canonical seller workspace, directory, private multi-product creation, and the captured onboarding film through upstream `927ca2d`. We also merged the Telegram seller orders and publishing branch. Where two browser frontends overlapped, the submission uses the team’s current frontend and retains tests for private review, dropped responses, receipt privacy and scoped access.
 
 The merged buyer code includes the local team's scoped contact buttons and an explicit confirmation card. The standalone buyer default remains port 8787. The submission uses 18877 and the live PostgreSQL-backed HTTP catalogue. The bundled SQLite catalogue, larger fictional bakery, installed plugin assets, pitch films and older prototypes are separate rehearsal material. No scraped merchant records were promoted into the submission shop.
 
