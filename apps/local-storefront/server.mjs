@@ -3,8 +3,16 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile, chmod } from "node:fs/promises";
 import { localPool, migrate } from "../../packages/business/dist/database.js";
 import { fixture, seed } from "../../packages/business/dist/seed.js";
+import {
+  loadLavaaObservation,
+  provisionObservationSession,
+} from "../../packages/business/source-observations.mjs";
 import { cleanRehearsalProfile } from "../../packages/business/rehearsal-profile.mjs";
-import { provisionSession } from "../../packages/business/local-session.mjs";
+import {
+  provisionSession,
+  resolveSession,
+  SessionError,
+} from "../../packages/business/local-session.mjs";
 import { createSellerServer } from "../../packages/business/seller-server.mjs";
 
 const origin = "http://127.0.0.1:4317";
@@ -14,6 +22,8 @@ const pool = localPool();
 await migrate(pool);
 await seed(pool);
 await cleanRehearsalProfile(pool);
+await loadLavaaObservation(pool);
+const observationBearer = await provisionObservationSession(pool, "lavaa");
 const bearer = await provisionSession(pool, "seller");
 const ownerCode = randomBytes(24).toString("hex");
 const ownerSession = randomBytes(32).toString("hex");
@@ -28,6 +38,7 @@ const routes = new Map([
     "/v1/public/businesses/" + fixture.businessId + "/catalogue",
   ],
   ["GET /api/owner", seller],
+  ["GET /api/source", "/v1/source-observations/lavaa"],
   ["POST /api/import", seller + "/import"],
   ["PUT /api/draft", seller + "/draft"],
   ...["review", "publish", "unpublish"].map((action) => [
@@ -95,7 +106,12 @@ const server = createServer(async (req, res) => {
         return;
       }
       const headers = {};
-      if (req.url !== "/api/shop") headers.Authorization = "Bearer " + bearer;
+      if (req.url === "/api/source") {
+        // The observation grant belongs to this operator. Check the seller session before using it.
+        await resolveSession(pool, "Bearer " + bearer);
+        headers.Authorization = "Bearer " + observationBearer;
+      } else if (req.url !== "/api/shop")
+        headers.Authorization = "Bearer " + bearer;
       if (write) headers["Content-Type"] = "application/json";
       if (req.headers["idempotency-key"])
         headers["Idempotency-Key"] = req.headers["idempotency-key"];
@@ -121,7 +137,12 @@ const server = createServer(async (req, res) => {
     const data = await readFile(new URL("./dist" + file, import.meta.url));
     res.writeHead(200, { "Content-Type": mime[file.split(".").pop()] });
     res.end(data);
-  } catch {
+  } catch (error) {
+    if (error instanceof SessionError)
+      return fail(
+        error.message === "forbidden" ? 403 : 401,
+        "owner_session_required"
+      );
     if (!res.headersSent) fail(500, "service_unavailable");
     else res.end();
   }

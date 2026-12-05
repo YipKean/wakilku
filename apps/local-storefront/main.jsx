@@ -178,6 +178,84 @@ const editable = [
   "tags",
   "availability",
 ];
+function SourcePreview({ locale }) {
+  const [observation, setObservation] = useState(null);
+  const [state, setState] = useState("idle");
+  const t = (key) => wording(locale, key);
+  const price = (sen) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: observation.currency,
+    }).format(sen / 100);
+  async function show() {
+    setState("loading");
+    try {
+      const result = await api("source");
+      setObservation(result.observation);
+      setState("open");
+    } catch {
+      setState("error");
+    }
+  }
+  return (
+    <section aria-label={t("observations")}>
+      <h2>{t("observations")}</h2>
+      {state !== "open" && (
+        <Button
+          className="sample-fill"
+          disabled={state === "loading"}
+          onClick={show}
+        >
+          {t("viewSource")}
+        </Button>
+      )}
+      {state === "error" && <p role="alert">{t("failure")}</p>}
+      {state === "open" && (
+        <Card>
+          <h3>
+            <a
+              href={observation.storefront_url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {observation.storefront_name} ↗
+            </a>
+          </h3>
+          <p>{t("sourceNotice")}</p>
+          <p>
+            {observation.locality_as_listed} · {t("checked")}{" "}
+            <time dateTime={observation.source_checked_on}>
+              {observation.source_checked_on}
+            </time>
+          </p>
+          <ul className="source-products">
+            {observation.products.map((product) => (
+              <li key={product.source_url}>
+                <a target="_blank" rel="noreferrer" href={product.source_url}>
+                  {product.name} ↗
+                </a>
+                {product.variants ? (
+                  <ul>
+                    {product.variants.map((v) => (
+                      <li key={v.name}>
+                        {v.name} · {price(v.price_minor)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <strong>{price(product.price_minor)}</strong>
+                )}
+                <small>
+                  {t("sourceUnit")} · {product.source_unit}
+                </small>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </section>
+  );
+}
 function Owner({ locale }) {
   const t = (k) => wording(locale, k);
   const [editing, setEditing] = useState(false);
@@ -282,24 +360,28 @@ function Owner({ locale }) {
             >
               <h2>{t("importTitle")}</h2>
               <p>{t("sampleHelp")}</p>
-              <label>
-                {t("source")}
-                <input
-                  required
-                  type="url"
-                  placeholder="https://ah-bakes.example/"
-                  value={source}
-                  onChange={(e) => setSource(e.target.value)}
-                />
-              </label>
-              <div className="actions">
+              <div className="source-row">
+                <label>
+                  {t("source")}
+                  <input
+                    required
+                    type="url"
+                    placeholder="https://ah-bakes.example/"
+                    value={source}
+                    onChange={(e) => setSource(e.target.value)}
+                  />
+                </label>
+
                 <Button
                   type="button"
+                  className="sample-fill"
                   aria-label={t("sample")}
                   onClick={() => setSource("https://ah-bakes.example/")}
                 >
                   <Icon name="link" /> {t("sample")}
                 </Button>
+              </div>
+              <div className="actions">
                 <Button aria-label={t("import")} disabled={busy || dirty}>
                   {t("import")} <Icon name="arrow" />
                 </Button>
@@ -313,6 +395,7 @@ function Owner({ locale }) {
               </button>
             </form>
           )}
+          {!editing && <SourcePreview locale={locale} />}
           {editing && (
             <Card>
               <h2>{t("draft")}</h2>

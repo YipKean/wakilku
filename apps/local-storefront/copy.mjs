@@ -1,5 +1,15 @@
 const languages = ["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"];
 const copy = {
+  observations:
+    "Rujukan kedai|Storefront sources|店铺来源|கடைத் தரவு ஆதாரங்கள்",
+  viewSource:
+    "Lihat sumber Lavaa|View Lavaa source|查看 Lavaa 来源|Lavaa ஆதாரத்தைப் பார்",
+  sourceNotice:
+    "Maklumat daripada halaman awam Lavaa. Penjual belum mengesahkannya di WakilKu.|Observed on Lavaa’s public storefront. Seller confirmation on WakilKu is pending.|资料来自 Lavaa 的公开店铺，商家尚未在 WakilKu 确认。|Lavaa-வின் பொதுக் கடைப் பக்கத்திலிருந்து பெறப்பட்ட தகவல். விற்பனையாளர் WakilKu-வில் இன்னும் உறுதிப்படுத்தவில்லை.",
+  checked: "Disemak pada|Checked on|核对日期|சரிபார்த்த தேதி",
+  sourceUnit:
+    "Unit pada sumber|Unit as listed|来源所列单位|ஆதாரத்தில் உள்ள அலகு",
+
   contact: "Hubungi penjual|Contact seller|联系商家|விற்பனையாளரைத் தொடர்புகொள்",
   mediaCount: "Fail media|Media files|媒体文件数|ஊடகக் கோப்புகள்",
   replace:
@@ -49,13 +59,13 @@ const copy = {
   sample:
     "Gunakan pautan Ah Bakes|Use the Ah Bakes link|使用 Ah Bakes 链接|Ah Bakes இணைப்பைப் பயன்படுத்து",
   sampleHelp:
-    "Import tempatan menggunakan salinan halaman Ah Bakes yang disimpan. Pautan lain boleh dimasukkan secara manual dalam draf di bawah.|This local import uses a saved Ah Bakes page. For other sources, edit the draft below.|本地导入使用已保存的 Ah Bakes 页面。其他来源请在下方手动填写。|இந்த இறக்குமதி சேமித்த Ah Bakes பக்கத்தைப் பயன்படுத்துகிறது. மற்ற கடைகளுக்குக் கீழே கைமுறையாக உள்ளிடுங்கள்.",
+    "Import ini menggunakan salinan halaman Ah Bakes.|This import uses a saved Ah Bakes page.|此导入使用已保存的 Ah Bakes 页面。|இந்த இறக்குமதி சேமித்த Ah Bakes பக்கத்தைப் பயன்படுத்துகிறது.",
   import:
     "Sediakan draf daripada pautan|Create draft from link|从链接生成草稿|இணைப்பிலிருந்து வரைவை உருவாக்கு",
   imported:
     "Draf disimpan daripada salinan Ah Bakes. Semak saiz pek dan ketersediaan yang dikekalkan.|Draft saved from the Ah Bakes snapshot. Check the retained pack size and availability.|已从 Ah Bakes 页面快照保存草稿。请核对沿用的包装规格和供货状态。|Ah Bakes பக்க நகலிலிருந்து வரைவு சேமிக்கப்பட்டது. ஏற்கெனவே உள்ள பொட்டல அளவையும் இருப்பையும் சரிபாருங்கள்.",
   unsupported_source:
-    "Pautan ini belum disokong. Isi draf di bawah.|This link is unsupported. Edit the draft below.|暂不支持此链接，请在下方手动填写。|இந்த இணைப்பு ஆதரிக்கப்படவில்லை. கீழே வரைவைத் திருத்துங்கள்.",
+    "Pautan ini belum disokong. Pilih “Buka draf sedia ada”.|This link is unsupported. Choose “Open current draft”.|暂不支持此链接，请选择“打开当前草稿”。|இந்த இணைப்பு ஆதரிக்கப்படவில்லை. “தற்போதைய வரைவைத் திற” என்பதைத் தேர்ந்தெடுங்கள்.",
   revision_conflict:
     "Draf telah berubah. Muat semula dan semak lagi.|The draft changed. Reload and review again.|草稿已更改，请刷新后重新核对。|வரைவு மாறிவிட்டது. மீண்டும் ஏற்றிச் சரிபாருங்கள்.",
   invalid_or_expired_approval:

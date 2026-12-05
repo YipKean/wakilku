@@ -20,4 +20,6 @@ Choose **Use the Ah Bakes link**, then **Create draft from link** to import the 
 
 Change the name, description or price in RM in the owner view and choose **Save private draft**. Review the publication card and confirm. Reload the buyer view to see the published product. Review withdrawal and confirm it to remove the product from the public catalogue. An expired or stale review requires a fresh review. For conflicting edits, reload the workspace to obtain the current draft.
 
+In the owner workspace, **View Lavaa source** opens a separate read-only observation of Lavaa Homemade Cookies with its source date, listed units and first-party product links. The server loads the checked-in source record into PostgreSQL and uses a separate dataset-scoped grant for the read. Publishing in the owner workspace applies only to the fictional Ah Bakes listing.
+
 The browser uses same-origin JSON endpoints. The Node server verifies the owner cookie and mutation origin before forwarding requests. It keeps the seller bearer in memory. The public read forwards no bearer and uses the business service's published projection. The database and both HTTP listeners bind to loopback. This fixture uses operator-provisioned demo identity and local PostgreSQL trust authentication.

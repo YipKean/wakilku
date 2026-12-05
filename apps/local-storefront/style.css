@@ -200,3 +200,46 @@ button.secondary {
     min-width: 0;
   }
 }
+.source-products {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+.source-products > li {
+  padding: 0.85rem 0;
+  border-top: 1px solid #c6d0c6;
+}
+.source-products strong {
+  margin-inline-start: 1rem;
+}
+.source-products small {
+  display: block;
+}
+.source-products a {
+  font-weight: 650;
+}
+.entry-panel .sample-fill {
+  background: #fffdf8;
+  color: #153f39;
+  border: 1px solid #73877b;
+}
+.source-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.source-row label {
+  flex: 1 1 16rem;
+  margin: 0.85rem 0 0;
+}
+.source-row button {
+  margin-bottom: 0;
+}
+.sample-fill {
+  background: #fffdf8;
+  color: #153f39;
+}
+.entry-panel .actions button {
+  min-width: 12rem;
+}
