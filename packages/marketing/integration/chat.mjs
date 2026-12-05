@@ -84,32 +84,46 @@ export async function checkChat(pool, catalogue, storagePath) {
     await callback(withdrawal);
     assert.deepEqual(await products(), []);
     await act("exportCampaign", { revision: approvedRevision }, authorization, 409);
-    for (const text of ["Matcha", "RM10", "a box", "5 pieces"]) await message(text);
-    await callback(sent);
-    await message("/publish");
-    assert.match(sent.text, /Rename to Matcha Cookies/);
-    assert.ok(!sent.reply_markup);
-    assert.deepEqual(await products(), []);
-    await message("Rename to Matcha Cookies");
-    const renamed = sent;
-    assert.match(renamed.text, /Matcha Cookies — RM10.00 · per box of 5/);
+    const sellerProducts = async () => (await (await fetch(config.origin + "/v1/seller/products", {
+      headers: { authorization },
+    })).json()).data.products;
+    const catalogueBefore = await sellerProducts();
+    const seedDraft = async () => (await (await fetch(config.origin + "/v1/seller/products/" + fixture.productId, {
+      headers: { authorization },
+    })).json()).data;
+    const seedBefore = await seedDraft();
+    for (const text of ["Matcha choco banana", "RM20", "a box", "3 pieces"]) await message(text);
+    const localReview = sent;
     await message("/publish");
     assert.match(sent.text, /confirm it before publishing/);
-    await callback(renamed);
+    assert.deepEqual(await sellerProducts(), catalogueBefore);
+    await callback(localReview);
+    await message("/publish");
+    const firstCard = sent;
+    assert.match(firstCard.text, /Publish Matcha choco banana/);
+    assert.match(firstCard.text, /RM20\.00 per box · quantity 3/);
     await message("/publish");
     const publication = sent;
-    assert.match(publication.text, /Publish Matcha Cookies/);
-    assert.match(publication.text, /RM10.00 per box · quantity 5/);
+    assert.equal((await sellerProducts()).length, catalogueBefore.length + 1);
+    await callback(firstCard);
     await message("Yes");
     assert.deepEqual(await products(), []);
     await callback(publication);
     assert.match(sent.text, /recorded published/);
     await message("/catalogue");
-    assert.match(sent.text, /Matcha Cookies — RM10.00 per box · quantity per unit 5/);
+    assert.match(sent.text, /Matcha choco banana — RM20\.00 per box · quantity per unit 3/);
     const [published] = await products();
-    assert.equal(published.id, fixture.productId);
-    assert.equal(published.price_minor, 1000);
-    assert.equal(published.quantity_per_unit, 5);
+    assert.notEqual(published.id, fixture.productId);
+    assert.equal(published.price_minor, 2000);
+    assert.equal(published.quantity_per_unit, 3);
+    assert.equal(published.availability, "unknown");
+    assert.deepEqual(published.media, []);
+    assert.deepEqual(await seedDraft(), seedBefore);
+    await message("/withdraw");
+    assert.match(sent.text, /Withdraw Matcha choco banana/);
+    await callback(sent);
+    assert.deepEqual(await products(), []);
+    assert.deepEqual(await seedDraft(), seedBefore);
   } finally {
     await Promise.all([web, api].map(server => new Promise(resolve => server.close(resolve))));
   }

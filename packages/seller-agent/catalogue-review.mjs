@@ -44,9 +44,10 @@ function describe(card) {
 
 // One private instance per browser session or mapped Telegram seller.
 export function catalogueReview({ origin, productId, shopId, storagePath }) {
-  let pending, campaigns, proposal, lastPhotoSave;
-  const ownerPath = "/v1/seller/products/" + productId;
-  const commandPath = "/v1/products/" + productId;
+  let pending, campaigns, proposal, lastPhotoSave, selectedPhotoTarget;
+  const reviewSessionId = randomUUID();
+  const collection = "/v1/seller/products";
+  const ownerPath = id => collection + "/" + id;
   async function call(path, authorization, method = "GET", body, key, uploadRevision) {
     let response, data;
     try {
@@ -66,11 +67,28 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
     return data.data;
   }
 
-  async function readCover(media, authorization) {
+  async function chatProduct(name, authorization, newFields, revision) {
+    const { products } = await call(collection, authorization);
+    if (!products.every(p => uuid.test(p.id) && p.business_id === shopId) ||
+        !products.some(p => p.id === productId)) throw new DemoError(409, "Check the connected seller shop.");
+    const normalized = name.trim().toLowerCase();
+    const matches = products.filter(p => p.name.trim().toLowerCase() === normalized);
+    if (matches.length > 1) throw new DemoError(409, "Several listings have this name. Choose the listing in the seller workspace.");
+    if (matches.length) return matches[0].id;
+    if (!newFields) return null;
+    const key = `telegram-product-${reviewSessionId}-${revision}`;
+    const created = await call(collection, authorization, "POST", newFields, key);
+    const dto = await import("../business/dist/dto.js");
+    const { product, draft } = dto.sellerProductResponse(created, created.product.id, shopId);
+    if (!isDeepStrictEqual(editable(draft.data), newFields)) throw new Error("Created draft mismatch");
+    return product.id;
+  }
+
+  async function readCover(id, media, authorization) {
     const image = media.find(item => item.type === "image");
     if (!image) return;
     try {
-      const response = await fetch(origin + ownerPath + "/photos/" + image.asset_id, {
+      const response = await fetch(origin + ownerPath(id) + "/photos/" + image.asset_id, {
         headers: { authorization, accept: "image/jpeg" }, redirect: "error", signal: AbortSignal.timeout(5000),
       });
       if (response.status === 204) return; // Legacy catalogue media have a reference only.
@@ -95,32 +113,34 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
     async photoTarget(authorization, name) {
       const actor = sessionKey(authorization);
       const dto = await import("../business/dist/dto.js");
-      const response = await call(ownerPath, authorization).catch(error => {
-        if (error instanceof DemoError) return null;
+      selectedPhotoTarget = null;
+      const targetId = await chatProduct(name, authorization).catch(error => {
+        if (error instanceof DemoError) return null; // The chat can still preview a private photo.
         throw error;
       });
-      if (!response) return null;
-      const { draft } = dto.sellerProductResponse(response, productId, shopId);
+      if (!targetId) return null;
+      const { draft } = dto.sellerProductResponse(await call(ownerPath(targetId), authorization), targetId, shopId);
       if (name.trim().toLowerCase() !== draft.data.name.trim().toLowerCase()) return null;
-      const ownSave = lastPhotoSave?.actor === actor && lastPhotoSave.revision === draft.revision &&
+      const ownSave = lastPhotoSave?.productId === targetId && lastPhotoSave.actor === actor && lastPhotoSave.revision === draft.revision &&
         isDeepStrictEqual(lastPhotoSave.fields, editable(draft.data));
-      return { productId, draftRevision: draft.revision, baseMedia: ownSave ? lastPhotoSave.baseMedia : draft.data.media, actor };
+      selectedPhotoTarget = { productId: targetId, draftRevision: draft.revision, baseMedia: ownSave ? lastPhotoSave.baseMedia : draft.data.media, actor };
+      return selectedPhotoTarget;
     },
     async stagePhoto(authorization, target, bytes, key) {
       const actor = sessionKey(authorization);
-      if (target.productId !== productId || target.actor !== actor || !uuid.test(key) ||
+      if (!target || target !== selectedPhotoTarget || target.actor !== actor || !uuid.test(key) ||
           !Number.isSafeInteger(target.draftRevision) || target.draftRevision < 1)
         throw stalePhoto();
-      const data = await call(ownerPath + "/photos", authorization, "POST", bytes, key, target.draftRevision);
+      const data = await call(ownerPath(target.productId) + "/photos", authorization, "POST", bytes, key, target.draftRevision);
       if (!uuid.test(data?.asset_id) || data.draft_revision !== target.draftRevision) throw stalePhoto();
-      const cover = { productId, draftRevision: target.draftRevision, assetId: data.asset_id };
+      const cover = { productId: target.productId, draftRevision: target.draftRevision, assetId: data.asset_id };
       proposal = { ...cover, actor, baseMedia: target.baseMedia };
       return cover;
     },
     async campaign(input, authorization) {
       sessionKey(authorization);
       const dto = await import("../business/dist/dto.js");
-      const { product } = dto.sellerProductResponse(await call(ownerPath, authorization), productId, shopId);
+      const { product } = dto.sellerProductResponse(await call(ownerPath(productId), authorization), productId, shopId);
       if (!campaigns) {
         const { campaignEventHandler } = await import("../marketing/catalogue-events.mjs");
         campaigns = campaignEventHandler(shopId, {
@@ -137,33 +157,44 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
       if (action === "exportCampaign") result.export = manager.export(revision);
       return result;
     },
-    async prepare(state, action, authorization, { previewCover = false } = {}) {
+    async prepare(state, action, authorization, { previewCover = false, matchChatProduct = false } = {}) {
       pending = null;
       const actor = sessionKey(authorization);
       if (!["publish", "withdraw"].includes(action) || state.pendingEdit)
         throw new DemoError(409, "Finish or cancel the pending edit first.");
       const dto = await import("../business/dist/dto.js");
-      const current = dto.sellerProductResponse(await call(ownerPath, authorization), productId, shopId);
-      let draft = current.draft;
+      let targetId = productId;
+      const [item] = state.options;
       if (action === "publish") {
         if (state.options.length !== 1)
           throw new DemoError(409, "Publication needs one product in the chat draft.");
-        const [item] = state.options;
         if (!state.reviewed || !state.ready)
           throw new DemoError(409, "Review the complete chat draft and confirm it before publishing.");
         if (item.weightGrams || item.approximate || !item.quantity)
           throw new DemoError(409, "This catalogue supports an exact piece count per selling unit. It cannot publish a weight or estimated count yet.");
+        if (matchChatProduct) targetId = await chatProduct(item.name, authorization, {
+          name: item.name, price_minor: item.priceSen, unit: item.unit, quantity_per_unit: item.quantity,
+          currency: "MYR", description: "", category: "", tags: [], media: [], availability: "unknown",
+        }, state.revision);
+      } else if (matchChatProduct && item) {
+        if (state.options.length !== 1) throw new DemoError(409, "Choose one listing to withdraw in the seller workspace.");
+        targetId = await chatProduct(item.name, authorization);
+        if (!targetId) throw new DemoError(409, "There is no catalogue listing with this name to withdraw.");
+      }
+      const current = dto.sellerProductResponse(await call(ownerPath(targetId), authorization), targetId, shopId);
+      let draft = current.draft;
+      if (action === "publish") {
         if (item.name.trim().toLowerCase() !== draft.data.name.trim().toLowerCase())
-          throw new DemoError(409, `Your draft is “${item.name}”. This bot publishes the existing “${draft.data.name}” listing. If that is the listing you want to update, send “Rename to ${draft.data.name}”, then confirm the revised draft. A separate product needs its own catalogue record.`);
+          throw new DemoError(409, `Your chat draft is “${item.name}”. The catalogue draft is “${draft.data.name}”. Check the listing in the seller workspace before publishing.`);
         if (current.product.status === "published")
           throw new DemoError(409, "Review and confirm withdrawal before replacing a published listing.");
         const fields = { ...editable(draft.data), price_minor: item.priceSen, unit: item.unit, quantity_per_unit: item.quantity };
         const cover = item.coverPhoto;
         if (cover?.local) throw new DemoError(409, "This photo is only in your private chat draft. Send it again for the connected product before publishing.");
-        const ownSave = lastPhotoSave?.actor === actor && lastPhotoSave.revision === draft.revision &&
+        const ownSave = lastPhotoSave?.productId === targetId && lastPhotoSave.actor === actor && lastPhotoSave.revision === draft.revision &&
           isDeepStrictEqual(lastPhotoSave.fields, editable(draft.data));
         if (cover) {
-          if (proposal?.actor !== actor || cover.productId !== productId || proposal.assetId !== cover.assetId ||
+          if (proposal?.actor !== actor || cover.productId !== targetId || proposal.assetId !== cover.assetId ||
               cover.draftRevision !== proposal.draftRevision || (draft.revision !== cover.draftRevision && !ownSave))
             throw stalePhoto();
           fields.media = cover.removed ? proposal.baseMedia : withCover(proposal.baseMedia, cover.assetId);
@@ -172,21 +203,21 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
           fields.media = lastPhotoSave.baseMedia;
         }
         if (!isDeepStrictEqual(fields, editable(draft.data))) {
-          if (cover || ownSave) lastPhotoSave = { actor, revision: draft.revision + 1, fields,
+          if (cover || ownSave) lastPhotoSave = { productId: targetId, actor, revision: draft.revision + 1, fields,
             baseMedia: cover ? proposal.baseMedia : lastPhotoSave.baseMedia };
-          draft = dto.draftResponse(await call(ownerPath + "/draft", authorization, "PUT",
-            { draft_revision: draft.revision, fields }), productId, shopId);
+          draft = dto.draftResponse(await call(ownerPath(targetId) + "/draft", authorization, "PUT",
+            { draft_revision: draft.revision, fields }), targetId, shopId);
           if (!isDeepStrictEqual(fields, editable(draft.data))) throw new Error("Draft mismatch");
         }
       }
       const revisions = { expected_revision: current.product.revision, draft_revision: draft.revision };
-      const card = dto.reviewResponse(await call(commandPath + "/review", authorization, "POST", { action, ...revisions }), shopId);
+      const card = dto.reviewResponse(await call("/v1/products/" + targetId + "/review", authorization, "POST", { action, ...revisions }), shopId);
       const fields = editable(action === "publish" ? draft.data : current.product);
-      if (card.product_id !== productId || card.action !== action || card.expected_revision !== revisions.expected_revision ||
+      if (card.product_id !== targetId || card.action !== action || card.expected_revision !== revisions.expected_revision ||
           card.draft_revision !== revisions.draft_revision || !isDeepStrictEqual(fields, editable(card.fields)))
         throw new Error("Review mismatch");
       const key = randomUUID();
-      const coverJpeg = previewCover && action === "publish" ? await readCover(card.fields.media, authorization) : undefined;
+      const coverJpeg = previewCover && action === "publish" ? await readCover(targetId, card.fields.media, authorization) : undefined;
       pending = { key, actor, card, revisions, revision: state.revision };
       return { key, action, text: describe(card), revision: state.revision, ...(coverJpeg && { coverJpeg }) };
     },
@@ -196,10 +227,10 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
           state.revision !== review.revision || state.pendingEdit ||
           (review.card.action === "publish" && !state.reviewed))
         throw new DemoError(409, "Review the latest catalogue change first.");
-      const { action, approval_id } = review.card;
+      const { action, approval_id, product_id } = review.card;
       const dto = await import("../business/dist/dto.js");
-      const result = dto.confirmationResponse(await call(commandPath + (action === "publish" ? "/publish" : "/unpublish"),
-        authorization, "POST", { ...review.revisions, approval_id, confirmed: true }, key), productId, shopId, action);
+      const result = dto.confirmationResponse(await call("/v1/products/" + product_id + (action === "publish" ? "/publish" : "/unpublish"),
+        authorization, "POST", { ...review.revisions, approval_id, confirmed: true }, key), product_id, shopId, action);
       if (result.revision !== review.revisions.expected_revision + 1 ||
           !isDeepStrictEqual(editable(result), editable(review.card.fields))) throw new Error("Confirmation mismatch");
       if (action === "publish") lastPhotoSave = undefined;

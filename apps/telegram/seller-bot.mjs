@@ -330,7 +330,7 @@ export function createSellerBot({
         try {
           const state = chat.view();
           const publishing = catalogueAction === "publish";
-          const card = await catalogue.prepare(state, catalogueAction, authorization, { previewCover: publishing });
+          const card = await catalogue.prepare(state, catalogueAction, authorization, { previewCover: publishing, matchChatProduct: true });
           if (card.text.length > 4096) return sendText(chatId, "Review this listing in the seller workspace.");
           if (publishing && (card.coverJpeg != null || state.options.some(o => o.coverPhoto?.assetId && !o.coverPhoto.removed))) {
             try { await sendCatalogueCover(chatId, card.coverJpeg); }

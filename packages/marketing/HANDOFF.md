@@ -49,7 +49,7 @@ An acknowledgement means the inbox saved the enquiry. No Telegram notification, 
 
 ## Connect seller chat to T1
 
-Start the [local T1 service and seller session](../business/SELLER-HTTP.md#start-a-fresh-local-demo). Use the seeded shop and product below. These settings enable catalogue controls only for that product.
+Start the [local T1 service and seller session](../business/SELLER-HTTP.md#start-a-fresh-local-demo). Use the seeded shop and product below. The web chat manages the configured product. Telegram can also prepare a new product in the same shop.
 
 ```sh
 export WAKILKU_SELLER_SHOP_ID=00000000-0000-4000-8000-000000000001
@@ -66,7 +66,7 @@ node --env-file-if-exists=.env packages/seller-agent/server.mjs
 
 For Telegram, set the same shop and product plus `WAKILKU_SELLER_SESSION_FILE` to the private curl file provisioned for the mapped seller. Start the [private bot](../seller-agent/README.md#private-telegram-seller-bot). Confirm the local draft, send `/publish` and press the button on the full catalogue review. Use `/withdraw` to review removal. Replying Yes cannot publish. Restart with a fresh session file after expiry. A lost confirmation response can be retried on the same card. If the card is gone, check the workspace before starting again.
 
-T1 v1 supports existing product IDs. A new name, multiple items, a separate weight or an estimated count stays in chat. No name-based product lookup or automatic withdrawal occurs.
+Telegram checks the full product name in the connected shop. A single match opens that listing. A new name gets a separate private record when the seller requests publication. Duplicate names need a selection in the seller workspace. Multiple items, weights and estimated counts stay in chat.
 
 To follow live changes in the buyer and receiver, replace the snapshot configuration in both terminals.
 
