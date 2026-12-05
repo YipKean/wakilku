@@ -44,7 +44,7 @@ sqlite3 -readonly "$HOME/.wakilku/ah-bakes-inbox.sqlite" \
   "SELECT created_at, request_id, product_id, topic FROM product_enquiries WHERE business_id='00000000-0000-4000-8000-000000000001' ORDER BY created_at DESC;"
 ```
 
-An acknowledgement means the inbox saved the enquiry. No Telegram notification, seller reply, order or lead is created. An identical retry returns the historical acknowledgement even if the catalogue is offline. New requests recheck the listing and displayed terms. The local service trusts its caller. Keep it on loopback. T1 and T3 still need to verify the shop and agree how to authenticate calls before connecting separate machines.
+An acknowledgement means the inbox saved the enquiry. No Telegram notification, seller reply, order or lead is created. An identical retry returns the saved identifiers even if the first acknowledgement was lost or the catalogue is offline. The [restart test](../buyer-agent/seller-enquiry-restart.test.mjs) kills the receiver process and reopens the same inbox before retrying. New requests recheck the listing and displayed terms. The local service trusts its caller. Keep it on loopback. T1 and T3 still need to verify the shop and agree how to authenticate calls before connecting separate machines.
 
 ## Connect seller chat to T1
 
@@ -98,7 +98,7 @@ The default is in memory. Pass `{ storagePath }` as the third argument for a pri
 ## Repeat the checks
 
 ```sh
-node --test packages/seller-agent/enquiries.test.mjs packages/marketing/*.test.mjs
+node --test packages/seller-agent/enquiries.test.mjs packages/buyer-agent/seller-enquiry-restart.test.mjs packages/marketing/*.test.mjs
 node --test packages/marketing/integration/committed.mjs
 ```
 
