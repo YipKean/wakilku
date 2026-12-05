@@ -177,6 +177,12 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',f
         const bytes=await catalogue.publishedPhoto(...publishedPhoto.slice(1))
         return photoResponse(bytes)
       }
+      if(req.url==='/v1/seller/products') {
+        if(!['GET','POST'].includes(req.method)) return respond(405,'method_not_allowed')
+        const context=await resolveSession(pool,req.headers.authorization,firebaseSessions)
+        if(req.method==='GET') return respond(200,await catalogue.listSellerProducts(context))
+        return respond(200,await catalogue.createSellerProduct(context,await json(req),req.headers['idempotency-key']))
+      }
       const importRoute=/^\/v1\/seller\/products\/([a-f0-9-]+)\/import$/.exec(req.url??'')
       if(importRoute) {
         if(req.method!=='POST') return respond(405,'method_not_allowed')

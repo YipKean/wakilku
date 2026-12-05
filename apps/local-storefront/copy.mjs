@@ -1,5 +1,9 @@
 const languages = ["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"];
 const copy = {
+  productsList:"Produk|Products|商品|பொருட்கள்",
+  addListing:"Tambah produk|Add product|添加商品|பொருள் சேர்",
+  categoryLabel:"Kategori|Category|类别|வகை",
+  cancelEntry:"Batal|Cancel|取消|ரத்து",
   popupHelp: "Benarkan tetingkap timbul dan cuba lagi, atau buka halaman ini dalam Chrome.|Allow pop-ups and try again, or open this page in Chrome.|请允许弹出窗口后重试，或在 Chrome 中打开此页面。|பாப்-அப் சாளரங்களை அனுமதித்து மீண்டும் முயலவும் அல்லது இந்தப் பக்கத்தை Chrome இல் திறக்கவும்.",
   enquiries: "Pertanyaan pembeli|Buyer enquiries|买家咨询|வாங்குபவர்களின் கேள்விகள்",
   emptyInbox: "Belum ada pertanyaan pembeli.|No buyer enquiries yet.|暂时没有买家咨询。|வாங்குபவர்களிடமிருந்து இன்னும் கேள்விகள் வரவில்லை.",
