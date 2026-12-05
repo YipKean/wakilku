@@ -1,5 +1,7 @@
 # WakilKu agent entry point
 
+For the T3 buyer demo, start with the [dot decision](proposal/decisions/0003-dot-demo.md) and run the [buyer plugin tests](packages/buyer-agent/README.md).
+
 Run `git status -sb`. Read [rules.md](rules.md) and consult [architecture.md](architecture.md) for ownership and dependencies. Select the matching [team skills](dev-skills/README.md) and read their SKILL.md files directly. Use Engineering Principles and Ponytail for code, Design Principles for UI, Humanizer for English copy and Chinese Humanizer for Chinese copy. Project decisions take precedence over examples from other repositories.
 
 Read the [central proposal](proposal/README.md), [protocols](proposal/PROTOCOLS.md), [integration runbook](proposal/INTEGRATION.md) and your assigned lane card. The [input screen](proposal/decisions/0002-input-screen.md) is implemented in isolation. Run `node --test packages/ai-core/server/decisions.test.mjs` for changes to it. The application remains planned. Planning requests do not authorise scaffolding or provider calls.

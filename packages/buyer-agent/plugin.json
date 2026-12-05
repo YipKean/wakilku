@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "wakilku",
+  "version": "0.1.0",
+  "description": "Browse published Malaysian seller catalogues, compare products and check fulfilment details.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "WakilKu",
+        "shortDescription": "Find and compare products from Malaysian sellers.",
+        "developerName": "WakilKu",
+        "capabilities": ["Read"],
+        "composerIcon": "./assets/icon-128.png",
+        "logo": "./assets/icon-512.png",
+        "defaultPrompt": ["Browse Ah Bakes around Puchong under RM30.", "Compare the pack sizes of the two cheapest in-stock items."]
+      }
+    }
+  }
+}

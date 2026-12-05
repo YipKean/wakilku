@@ -1,5 +1,7 @@
 # WakilKu · Central proposal
 
+For the current T3 presentation, follow the [dot demo decision](decisions/0003-dot-demo.md) and [rehearsal guide](../packages/buyer-agent/README.md). The milestones below describe the wider application.
+
 **5 December 2026 · Hybrid channel decision · Application planned · Input screen prototyped**
 
 A Malaysian home seller sets up a shop with an agent in the PWA. The agent can read the seller's product links and prepare a catalogue for review. The buyer shops in Telegram. Both channels use the same confirmed records. A buyer who explicitly asks for social media or human help can choose that route.
