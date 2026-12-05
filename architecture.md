@@ -1,29 +1,20 @@
 # WakilKu architecture
 
-## What exists
+The submission runs on one computer. The storefront is the seller and guest-buyer web application. The business API owns publication and order requests in PostgreSQL. The MCP server reads the same published catalogue and sends explicitly authorized enquiries to a local receiver. See the [three diagrams](docs/submission/diagrams.md) and the [startup and storage map](ops/submission/README.md).
 
-The [buyer plugin](packages/buyer-agent/README.md) serves search and simulated contact tools over Streamable HTTP at /mcp. T3 owns the demo adapter. The catalogue reads come from local fictional records.
+## Code and ownership
 
-| Location | Responsibility |
-|---|---|
-| [AGENTS.md](AGENTS.md) and [rules.md](rules.md) | Agent workflow and development conventions. CLAUDE.md imports the same instructions. |
-| [dev-skills](dev-skills/README.md) | Five portable development skills. This folder has no role in customer-facing agents or application startup. |
-| [proposal](proposal/README.md) | Current product plan, lane briefs, acceptance tests and dated decisions. |
-| [agamennon-codex](agamennon-codex/README.md) | Imported handoff, initial machine-readable contracts, fictional fixtures and Python validator. |
-| [Earlier specification](WakilKu-Project-Specification.html) and [demo plan](WakilKu-Demo-Plan.html) | Telegram design and demo history. The current channel decision resolves conflicting scope. |
-| [archive/lanes](archive/lanes/) | Historical A/B/C rehearsal and payment notes. Use the [T1–T3 briefs](proposal/README.md#dedicated-lanes) for current assignments. |
-| [Seller demo](packages/seller-agent/README.md) | Loopback web UI, draft conversation, opt-in OpenAI chat and transcription. A separate in-memory T1 fixture feeds T3 search and the [campaign editor](packages/marketing/campaign.mjs). |
-| [Telegram](apps/telegram/) | Opt-in private seller bot and separate offline commerce transport tests. |
-| [packages/ai-core/server](packages/ai-core/server/) | Shared input screen for online seller turns, [loopback Decision API](packages/ai-core/server/DECISION-API.md) for service callers, scoped mock tool runner and simulated transactional approval. |
-| [Live text mock](packages/ai-core/live/README.md) | Browser-safe client and [in-process gateway](apps/live-gateway/mock.mts) for T1 onboarding, T2 seller and T3 buyer. No tools, media or network access. |
-| [primitives/link-import](primitives/link-import/README.md) | The CLI and seller snapshot route share a static extractor. It screens the page context and each product through the Decision API before forming a review draft. The CLI also supports bounded URL fetching. |
+| Component | Responsibilities |
+| --- | --- |
+| [Local storefront](apps/local-storefront/) | React public shop, shop directory and signed-in seller workspace. Its Node server manages browser sessions, enforces mutation origin and delegates to the business API. |
+| [Business service](packages/business/) | Seller membership, guest sessions, source evidence, product and profile drafts, exact-revision approvals, publication, order requests, audit and transactional outbox. Published reads and approved photo bytes are accessible without a seller credential. |
+| [Seller agent](packages/seller-agent/) and [approvals](packages/seller-approval/) | Multilingual private drafts and review. The connected assistant calls the business service. Changing a public listing requires a reviewed catalogue command. Standalone chat and its sample import also support independent rehearsals. |
+| [Buyer agent](packages/buyer-agent/) and [discovery](packages/discovery/) | Paged search, product selection, current terms, images, whole-pack arithmetic in integer sen and consent-bound contact. The release selects the live public HTTP reader. The repo retains its standalone SQLite, PostgreSQL and export readers. |
+| [Seller receiver and inbox](packages/seller-agent/enquiries.mjs) | Persists enquiry receipts in shop-scoped SQLite, deduplicates retries and serves authenticated pickup routing. The owner reads or handles receipts through the business API. |
+| [Marketing](packages/marketing/) | Generates campaign drafts from a published product, binds approval to a revision and exports text. The connected editor rechecks seller access and current publication. |
+| [Input screening](packages/ai-core/server/DECISION-API.md) and [link import](primitives/link-import/) | Screen source text before extracting review candidates. Offline or uncertain decisions pause the import. The release starts the loopback Decision API with external provider calls disabled. |
+| [Telegram](apps/telegram/PICKUP.md) and [buyer worker](packages/buyer-agent/telegram/) | Optional separate buyer and seller bot workers. A local routing database binds a pickup answer to the originating buyer chat. Telegram itself is an external transport. |
+| [Live gateway](apps/live-gateway/) | In-process text transport and interruption tests. Realtime media providers sit outside the local submission. |
+| [Pitch](pitch/) and [video](video/) | Presentation, speaker notes and bundled films, including the staged concept story. |
 
-## Planned application boundaries
-
-- **T1 · Yi Hong** owns authentication, scoped database access, import fetching, catalogue, transactions, outbox and shared infrastructure.
-- **T2 · Kean** owns seller setup, Telegram transport, input screening, the shared tool runner, approval service, Live and marketing.
-- **T3 · zhi Heng** owns buyer interactions, discovery, explicit contact intent, referrals and leads.
-
-The [channel decision](proposal/decisions/0001-channels.md) places seller setup in the PWA and buyer conversations in Telegram. T3 presents discovery in [dot](proposal/decisions/0003-dot-demo.md). Production identity, catalogue writes and payment services remain open. Local draft confirmation has no authority to publish.
-
-Follow the [protocols](proposal/PROTOCOLS.md) for interfaces and the [integration runbook](proposal/INTEGRATION.md) for ownership, merge order and review. Update this map when a boundary or implementation status changes.
+T1 owns identity, the business service and storage. T2 owns seller actions, Telegram transport, approvals and marketing. T3 owns discovery, buyer interaction and consent. The [team protocols](proposal/PROTOCOLS.md) and [historical acceptance matrix](proposal/ACCEPTANCE.md) give the wider product scope. The [release evidence](docs/submission/verification.md) identifies what ran on this computer.

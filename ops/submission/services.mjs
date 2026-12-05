@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { closeSync, openSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +28,7 @@ for (const key of Object.keys(baseEnv)) {
 const children = new Set();
 const exits = [];
 let stopping = false;
+let ownsPidFile = false;
 let notify;
 const ended = new Promise(resolve => { notify = resolve; });
 
@@ -110,6 +111,8 @@ try {
     waitFor(origin(18877) + "/mcp", 405), waitFor(origin(18878) + "/missing", 404),
     waitFor(origin(18879)), waitFor(origin(18880) + "/v1/decisions", 405),
   ]);
+  await writeFile(join(state, "supervisor.pid"), String(process.pid), { mode: 0o600 });
+  ownsPidFile = true;
   console.log("WakilKu is ready. Public shop " + origin(4317) + "/ · Seller " + origin(4317) + "/owner");
   console.log("Buyer MCP " + origin(18877) + "/mcp · Seller chat " + origin(18879) + "/");
   console.log("Local records and logs: " + state + "\nCtrl-C stops the services. PostgreSQL retains its data.");
@@ -123,4 +126,5 @@ try {
   const timeout = setTimeout(() => { for (const child of children) child.kill("SIGKILL"); }, 5000);
   await Promise.all(exits);
   clearTimeout(timeout);
+  if (ownsPidFile) await unlink(join(state, "supervisor.pid"));
 }

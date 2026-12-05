@@ -82,7 +82,8 @@ async function run(cookie) {
 
   const guest = (await api(shopPath + "/buyer-session", { body: {} })).cookie;
   assert.ok(guest, "Missing shop-scoped guest session");
-  const body = { product_id: item.id, expected_revision: item.revision, quantity: 2, confirmed: true };
+  const contact = { name: "Demo Buyer", destination: "buyer@wakilku.example" };
+  const body = { product_id: item.id, expected_revision: item.revision, quantity: 2, confirmed: true, contact };
   const key = randomUUID();
   const orders = shopPath + "/orders";
   const { data: order } = await api(orders, { body, key, cookie: guest });
@@ -90,6 +91,10 @@ async function run(cookie) {
   assert.deepEqual((await api(orders, { body, key, cookie: guest })).data, order);
   assert.deepEqual((await api(orders + "/" + order.id, { cookie: guest })).data, order);
   assert.deepEqual((await api("/api/orders/" + order.id, { cookie })).data, order);
+  assert.deepEqual(order.contact, contact);
+  const { data: sellerOrders } = await api("/api/orders", { cookie });
+  const entry = sellerOrders.order_requests.find(row => row.id === order.id);
+  assert.ok(entry && !("contact" in entry), "Contact details belong in the private order detail");
   console.log("PASS confirmed guest request → one RM56 receipt visible to the buyer and seller");
   const result = { product_id: item.id, product_revision: item.revision, enquiry_request_id: buyer.request_id,
     handled_at: handled.handled_at, order_request_id: order.id, total_minor: order.total_minor, status: order.status };
