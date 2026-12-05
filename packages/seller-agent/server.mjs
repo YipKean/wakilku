@@ -114,7 +114,7 @@ function createSession(provider, config) {
       case "exportCampaign":
         return { ...(await snapshot()), export: campaign.export(revision) };
       default:
-        throw new DemoError(400, "Unknown demo action.");
+        throw new DemoError(400, "Unknown action.");
     }
     return snapshot();
   }
@@ -152,7 +152,7 @@ export function sellerServer(provider, config = null) {
       (origin && origin !== "http://" + host) ||
       ["same-site", "cross-site"].includes(req.headers["sec-fetch-site"])
     ) {
-      throw new DemoError(403, "Open the local demo directly.");
+      throw new DemoError(403, "Open the local seller workspace directly.");
     }
     const path = req.url;
     if (req.method === "GET" && files.has(path)) {
@@ -172,7 +172,7 @@ export function sellerServer(provider, config = null) {
       session = createSession(provider, config);
       sessions.set(session.sessionId, session);
     }
-    if (!session) throw new DemoError(401, "Demo expired. Reload to start again.");
+    if (!session) throw new DemoError(401, "Session expired. Reload to start again.");
     if (session.busy) throw new DemoError(409, "Wait for the previous request.");
     session.touched = Date.now();
     session.busy = true;
@@ -238,6 +238,6 @@ if (import.meta.main) {
   const key = process.env.OPENAI_API_KEY?.trim();
   const server = sellerServer(key ? createProvider(key) : undefined, catalogueConfig());
   server.listen(Number(process.env.PORT ?? 4312), "127.0.0.1", () => {
-    console.log("WakilKu local demo http://127.0.0.1:" + server.address().port);
+    console.log("WakilKu Seller http://127.0.0.1:" + server.address().port);
   });
 }

@@ -7,10 +7,17 @@ function safeAmount(value, field) {
   return value;
 }
 
-export function checkProductBudget(catalogue, {
-  product_id, quantity, quantity_unit, budget_sen, strict_budget = false,
+export function checkProductBudget(catalogue, args) {
+  if (typeof args.product_id !== "string" || !args.product_id.trim()) throw new TypeError("Missing product ID");
+  const [item] = productDetails(catalogue, { product_ids: [args.product_id] });
+  if (item.status !== "published") return { status: "unavailable", product_id: args.product_id };
+  return { ...budgetForListing(item, args), products: [item] };
+}
+
+export function budgetForListing(item, {
+  quantity, quantity_unit, budget_sen, strict_budget = false,
 }) {
-  if (typeof product_id !== "string" || !product_id.trim()) throw new TypeError("Missing product ID");
+  const { product_id } = item;
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > maxBudgetQuantity) {
     throw new RangeError("Quantity out of range");
   }
@@ -20,8 +27,6 @@ export function checkProductBudget(catalogue, {
     throw new TypeError("A strict budget requires a spending limit");
   }
 
-  const [item] = productDetails(catalogue, { product_ids: [product_id] });
-  if (item.status !== "published") return { status: "unavailable", product_id };
   if (item.currency !== "MYR" || typeof item.unit !== "string" || !item.unit.trim()) {
     throw new TypeError("Missing MYR sale unit");
   }

@@ -90,7 +90,9 @@ test("buyer contact consent when both provider scores are zero", async t => {
     ]) {
       const contact = await buyerCall(text, "get_seller_contact", { ...choice, channel });
       assert.equal(contact.structuredContent.url, url);
-      assert.ok(contact.content[0].text.includes(url));
+      assert.equal(contact.structuredContent.simulated, true);
+      assert.match(contact.content[0].text, /hasn’t provided a working contact link/);
+      assert.ok(!contact.content[0].text.includes(url));
       noContactLinks(contact, url);
       noContactLinks(await buyerCall(text, "select_product", choice));
       assert.equal((await buyerCall(text, "contact_seller_bot", enquiry)).structuredContent.status, "confirmation_required");

@@ -6,47 +6,36 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { z } from "zod";
 import { publicCatalogueReader, publicCoverReader, publishedFileReader } from "./public-http.mjs";
 import { buyerReply } from "./replies.mjs";
-import { illustrationDataUri, pictureResult } from "./picture-card.mjs";
+import { pictureResult } from "./picture-card.mjs";
+import { searchForBuyer } from "./product-fit.mjs";
 import { checkProductBudget } from "./budget.mjs";
 import { addCardFile, budgetFields, registerCardResource } from "./card-resource.mjs";
-import { readCatalogue, search, sellerContact, productDetails, sellerProfile } from "./catalogue.mjs";
+import { readCatalogue, sellerContact, productDetails, sellerProfile } from "./catalogue.mjs";
 import { selectProduct, contactSellerBot, createSellerBot } from "./selection.mjs";
 import { createContactConsent } from "./contact-consent.mjs";
+import { listingOrigin, serveListing } from "./listing-page.mjs";
 
 const icon = readFileSync(new URL("./assets/icon-128.png", import.meta.url)).toString("base64");
-const resultUri = "ui://wakilku/buyer-result-v4.html";
+const resultUri = "ui://wakilku/buyer-result-v7.html";
 const resultMime = "text/html;profile=mcp-app";
-const resultHtml = readFileSync(new URL("./buyer-result.html", import.meta.url), "utf8")
-  .replace("__BRAND_ICON__", "data:image/png;base64," + icon)
-  .replace("__MATCHA_ART__", illustrationDataUri);
-const resultMeta = { ui: { resourceUri: resultUri }, "openai/outputTemplate": resultUri };
+// The same read-only photo surface also serves older registered template URIs.
+const resultHtml = readFileSync(new URL("./buyer-result.html", import.meta.url), "utf8");
 
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const term = z.string().trim().min(1).max(120);
-const pictureDelivery = "Include the returned product-card image in the first buyer reply. In dot, attach the original JPEG directly to the conversation with the answer. The named product-card.jpg MCP resource contains the same image bytes and can be read as a file.";
-const browseChoices = "On an ordinary browse, present the search result’s next_action.choices as native host choices with the picture in the same reply. Use equivalent widget controls once when already visible. On a text-only host accept the product number or name. Wait for a choice before invoking its tool, and collect any missing budget inputs from the buyer.";
-
-function browseNextAction(items, products) {
-  const single = items.length === 1;
-  const choices = items.map(({ product_id, name }, index) => ({
-    label: single ? "Choose this product" : `${index + 1}. ${name}`,
-    tool: "select_product",
-    arguments: { product_id, seen_terms_version: products.find(p => p.product_id === product_id).terms_version },
-  }));
-  if (single) choices.push({
-    label: "Check my budget", tool: "check_product_budget", arguments: { product_id: items[0].product_id },
-    collect_if_missing: ["quantity", "quantity_unit", "budget_sen"],
+const browseGuidance = "Search returns one inline PNG. If the host already displays the image, continue in text. Otherwise show the inline PNG once if supported, or list the numbered results in text. The buyer chooses by name or displayed number in chat. For more, use next_offset with the same filters.";
+function createPlugin(load, log, bot, origin, consent, readCover) {
+  const server = new McpServer({ name: "wakilku", title: "WakilKu", description: "Browse local products and check whole-pack totals.", version: "0.4.0", icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }] }, {
+    instructions: browseGuidance + " For quantity follow-ups use check_product_budget and give just the total before delivery. When the buyer picks an item, call select_product with the displayed terms and reply with its product link. Keep subsequent replies text-only. Contact the seller only for a separate explicitly requested enquiry.",
   });
-  return { type: "single_select", prompt: single ? "What would you like to do?" : "Which product would you like?", choices };
-}
-
-function createPlugin(load, log, bot, consent, readCover) {
-  const server = new McpServer({ name: "wakilku", title: "WakilKu", description: "Find local products and check how many packs fit your budget.", version: "0.3.0", icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }] }, {
-    instructions: "Show up to three current published options in the buyer’s language. For one match, say so. Number multiple choices and give a concrete difference such as pack size or availability. " + pictureDelivery + " " + browseChoices + " For budget questions, check whole packs. If an old product ID is unavailable, search again before answering. When the buyer picks an option, call select_product with the ID and terms_version from the shown row. Show shop links only when requested. Only contact a configured seller bot for a buyer-directed enquiry about the chosen product. Keep IDs internal. Only quote listed prices.",
-  });
-  server.registerResource("buyer-result", resultUri, { mimeType: resultMime }, () => ({
-    contents: [{ uri: resultUri, mimeType: resultMime, text: resultHtml }],
-  }));
+  // Dot can retain tool descriptors from the previous live release until its next refresh.
+  for (const uri of [resultUri, "ui://wakilku/buyer-result-v6.html", "ui://wakilku/buyer-result-v4.html", "ui://wakilku/buyer-result-v3.html"]) {
+    server.registerResource(uri.split("/").pop().replace(".html", ""), uri, { mimeType: resultMime }, () => ({
+      contents: [{ uri, mimeType: resultMime, text: resultHtml,
+        _meta: { ui: { prefersBorder: false }, "openai/widgetPrefersBorder": false,
+          "openai/widgetDescription": "Shows the numbered WakilKu photo list. Let the buyer choose in chat." } }],
+    }));
+  }
 
   registerCardResource(server, load, readCover);
 
@@ -54,21 +43,25 @@ function createPlugin(load, log, bot, consent, readCover) {
     server.registerTool(name, { description, inputSchema, annotations: hints, _meta: metadata }, async (args, extra) => {
       try {
         const catalogue = await load();
-        const result = { demo: true, ...await execute(catalogue, args, consent.action(args, extra._meta)) };
-        if (metadata === resultMeta && bot && result.products) {
+        const result = await execute(catalogue, args, consent.action(args, extra._meta));
+        if (bot && result.products && name !== "select_product") {
           for (const product of result.products) {
             if (product.business_id === bot.businessId) product.can_ask_seller_bot = true;
           }
         }
         log(name);
         const text = buyerReply(result);
-        if (metadata === resultMeta) {
-          const card = await pictureResult(result, args, text, catalogue, readCover);
-          const items = card._meta["wakilku/display"].items;
-          if (name === "search_products" && items.length) {
-            card.structuredContent.next_action = browseNextAction(items, result.products);
+        if (name === "search_products") {
+          const card = addCardFile(await pictureResult(result, args, text, catalogue, { browse: true, readCover }), args);
+          const image = card.content.find(block => block.type === "image");
+          const file = card.content.find(block => block.type === "resource_link");
+          // Both hosts receive the image bytes. Clients that attach named files can
+          // read the same image by URI without creating a second visible attachment.
+          if (image) {
+            return { content: [{ type: "text", text }, image], structuredContent: result,
+              _meta: { ...(file && { "wakilku/attachment": file }), "wakilku/listPreview": { mimeType: image.mimeType, data: image.data, alt: text } } };
           }
-          return addCardFile(card, args);
+          return { content: [{ type: "text", text }], structuredContent: result };
         }
         const reply = { content: [{ type: "text", text }], structuredContent: result };
         if (name === "select_product" && result.status === "selected") {
@@ -83,31 +76,29 @@ function createPlugin(load, log, bot, consent, readCover) {
   }
 
   register("search_products",
-    "Find current published products. Put product keywords in query and location in area. The initial shortlist contains up to three options. Use next_offset for more. Prices are per pack in sen (RM1 = 100 sen). " + pictureDelivery + " " + browseChoices,
-    { query: term.optional(), business_id: z.uuid().optional(), availability: z.enum(["in_stock","out_of_stock","made_to_order","unknown"]).optional(), limit: z.number().int().min(1).max(20).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(), area: term.optional(), max_price_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional() },
-    (catalogue, args) => {
-      const limit = args.limit ?? 3;
-      const rows = search(catalogue, { ...args, limit: limit + 1 });
-      return { products: rows.slice(0, limit), next_offset: rows.length > limit ? (args.offset ?? 0) + limit : null };
-    }, resultMeta);
+    "Find current published products. Put product keywords in query and location in area. The initial shortlist contains up to three options. Pass quantity and quantity_unit for requested pieces or packs, budget_sen for the total spending limit, and strict_budget for strictly under. max_price_sen limits one sale unit. All money is integer sen (RM1 = 100 sen). " + browseGuidance,
+    z.object({
+      query: term.optional(), area: term.optional(), business_id: z.uuid().optional(),
+      availability: z.enum(["in_stock","out_of_stock","made_to_order","unknown"]).optional(),
+      max_price_sen: budgetFields.budget_sen,
+      quantity: budgetFields.quantity.optional(), quantity_unit: budgetFields.quantity_unit.optional(),
+      budget_sen: budgetFields.budget_sen, strict_budget: budgetFields.strict_budget,
+      limit: z.number().int().min(1).max(20).optional(), offset: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+    }).refine(a => (a.quantity === undefined) === (a.quantity_unit === undefined), "Supply both quantity and quantity_unit.")
+      .refine(a => !a.strict_budget || a.budget_sen !== undefined, "Supply budget_sen for a strict cap."),
+    searchForBuyer, { ui: { resourceUri: resultUri }, "openai/outputTemplate": resultUri });
 
   register("get_product_details",
-    "Check up to five products from search. Use current prices and pack sizes to compare value. " + pictureDelivery,
+    "Return current product details as text.",
     { product_ids: z.array(z.uuid()).min(1).max(5) },
-    (catalogue, args) => ({ products: productDetails(catalogue, args) }), resultMeta);
+    (catalogue, args) => ({ products: productDetails(catalogue, args) }));
 
   const budgetSchema = { product_id: z.uuid(), ...budgetFields };
   register("check_product_budget",
-    "Check whole packs and the subtotal before delivery. Use strict_budget for a price below a limit. " + pictureDelivery,
-    budgetSchema, (catalogue, args) => {
-      const result = checkProductBudget(catalogue, args);
-      if (result.status === "published") {
-        result.products = productDetails(catalogue, { product_ids: [args.product_id] });
-      }
-      return result;
-    }, resultMeta);
+    "Calculate the whole-pack merchandise total. Reply only with the amount before delivery.",
+    budgetSchema, checkProductBudget);
 
-  register("recalculate_product_budget", "Refresh the quantity and subtotal on the open product card.",
+  register("recalculate_product_budget", "Recalculate the subtotal for a requested quantity.",
     budgetSchema, checkProductBudget, {
       ui: { visibility: ["app"] }, "openai/visibility": "private", "openai/widgetAccessible": true,
     });
@@ -118,9 +109,12 @@ function createPlugin(load, log, bot, consent, readCover) {
 
   const choice = { product_id: z.uuid(), seen_terms_version: z.string().regex(/^[a-f0-9]{64}$/).optional() };
   register("select_product",
-    "Open a product the buyer explicitly chose by button, number or name. Use the ID and terms_version from the displayed choice. Show its current price. The host can request the published shop links separately for the chosen listing. Label simulated contacts and third-party references accurately. Selecting a product sends no seller message.",
-    { ...choice, widget_action_id: z.uuid().optional() }, (catalogue, args, action) => selectProduct(catalogue, args, bot, action),
-    { ...resultMeta, "openai/widgetAccessible": true });
+    "Recheck the product ID and terms from the page the buyer chose. Return its product_url as the only link. Choosing sends no enquiry.",
+    { ...choice, widget_action_id: z.uuid().optional() }, (catalogue, args, action) => {
+      const selected = selectProduct(catalogue, args, bot, action);
+      if (origin && selected.status === "selected") selected.product_url = new URL("/p/" + args.product_id, origin).href;
+      return selected;
+    }, { "openai/widgetAccessible": true });
 
   register("contact_seller_bot",
     "Ask the selected shop’s configured bot about availability, pack options or pickup after the buyer chooses to ask. Reuse request_id for retries. Report acknowledgement only when the recipient acknowledges it.",
@@ -129,13 +123,15 @@ function createPlugin(load, log, bot, consent, readCover) {
     { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
 
   register("get_seller_contact",
-    "Look up a requested contact option. Use only for an explicit request for that channel. Supply the terms_version from the listing last shown to this buyer. On review_terms, show the current terms and wait for a new explicit contact request before calling again. Demo links send no messages.",
+    "Look up a requested contact option. Use only for an explicit request for that channel. Supply the terms_version from the listing last shown to this buyer. On review_terms, show the current terms and wait for a new explicit contact request before calling again. Looking up a contact link sends no messages.",
     { product_id: z.uuid(), channel: z.enum(["instagram", "human_support"]), seen_terms_version: z.string().regex(/^[a-f0-9]{64}$/).optional() },
     sellerContact);
   return server;
 }
 
-export function createBuyerServer({ load, log = console.info, allowedOrigin, bot = createSellerBot() } = {}) {
+export function createBuyerServer({ load, log = console.info, allowedOrigin, bot = createSellerBot(),
+  publicOrigin = process.env.WAKILKU_PUBLIC_ORIGIN } = {}) {
+  const configuredOrigin = publicOrigin && listingOrigin(publicOrigin);
   let postgres, readCover;
   if (!load) {
     const mode = process.env.WAKILKU_CATALOGUE_MODE ?? "demo";
@@ -162,10 +158,14 @@ export function createBuyerServer({ load, log = console.info, allowedOrigin, bot
   }
   const consent = createContactConsent();
   const httpServer = createServer(async (req, res) => {
+    if (req.url?.startsWith("/p/")) return serveListing(req, res, load);
     if (req.url !== "/mcp") return res.writeHead(404).end();
     if (req.headers.origin && req.headers.origin !== allowedOrigin) return res.writeHead(403).end();
     if (req.method !== "POST") return res.writeHead(405, { Allow: "POST" }).end();
-    const server = createPlugin(load, log, bot, consent, readCover);
+    const localOrigin = "http://127.0.0.1:" + req.socket.localPort;
+    const localHosts = ["127.0.0.1", "localhost", "[::1]"].map(host => host + ":" + req.socket.localPort);
+    const origin = configuredOrigin || (localHosts.includes(req.headers.host) ? localOrigin : undefined);
+    const server = createPlugin(load, log, bot, origin, consent, readCover);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.once("close", () => { void server.close(); });
     try {
@@ -184,6 +184,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const host = process.env.HOST ?? "127.0.0.1";
   const port = Number(process.env.PORT ?? 8787);
   createBuyerServer({ allowedOrigin: process.env.MCP_ALLOWED_ORIGIN }).listen(port, host, () => {
-    console.info(`WakilKu demo listening on http://${host}:${port}/mcp`);
+    console.info(`WakilKu listening on http://${host}:${port}/mcp`);
   });
 }

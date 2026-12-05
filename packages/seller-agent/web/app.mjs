@@ -68,8 +68,8 @@ async function requestState() {
   const headers = sessionId ? { "X-Session": sessionId } : {};
   const response = await fetch("/state", { headers, cache: "no-store" });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || "Could not load the demo state.");
-  if (!body.sessionId) throw new Error("The demo did not provide a session. Refresh to start again.");
+  if (!response.ok) throw new Error(body.error || "Could not load the seller workspace.");
+  if (!body.sessionId) throw new Error("The session could not be started. Refresh to start again.");
   sessionId = body.sessionId;
   state = body;
   return body;
@@ -192,7 +192,7 @@ function renderOptions() {
     : elements["chat-input"].value.trim()
       ? "Send or clear your message before confirming."
       : chat.reviewed
-        ? "This exact draft has been confirmed in the local demo."
+        ? "This exact draft has been confirmed in this session."
         : "Check each price, unit, weight and count before confirming.";
 }
 
@@ -215,7 +215,7 @@ function renderImport() {
   elements["import-hint"].textContent = importDirty
     ? "Apply your edit before confirming."
     : pending
-      ? "Confirming replaces the simulated buyer price and resets the campaign."
+      ? "Confirming replaces the price in this session and resets the campaign."
       : "This proposal is closed.";
   elements["import-withdraw"].hidden = pending || !data.published;
   elements["import-restart"].hidden = pending;
@@ -226,7 +226,7 @@ function renderImport() {
   elements["import-result-copy"].textContent = pending
     ? " Your proposed change stays private."
     : data.published
-      ? " Withdrawing will remove the demo campaign."
+      ? " Withdrawing will remove the campaign draft."
       : " Restart to try again.";
   document.querySelector(".change-tag").textContent = pending ? "Pending" : data.status;
 }
@@ -253,7 +253,7 @@ function renderCampaign() {
     : campaignDirty
       ? "Save your edits before approving the exact draft."
       : data.approved
-        ? "Approved in this local demo. Export still does not post."
+        ? "Approved in this session. Export saves a draft for posting."
         : "Save any edits, then approve the exact copy and image selection.";
   for (const input of document.querySelectorAll(".image-choices input")) {
     input.disabled = !available;
@@ -286,7 +286,7 @@ function render() {
   elements["record-button"].disabled = !providerReady || (micBusy && recorder?.state !== "recording");
   elements["online-toggle"].disabled = busy || !providerReady;
   elements["provider-note"].textContent = providerReady
-    ? "OpenAI assist sends your message, draft, current item and follow-up question. Voice sends audio even in offline mode. Both can incur charges. Use fictional data."
+    ? "OpenAI assist sends your message, draft, current item and follow-up question. Voice sends audio even in offline mode. Both can incur charges. Keep private customer details out of messages."
     : "Offline examples only. OpenAI chat and voice are unavailable.";
 }
 
@@ -389,7 +389,7 @@ function readEditedOptions() {
 }
 
 async function requestTranscript(blob) {
-  if (!sessionId) throw new Error("The demo session is missing. Refresh to start again.");
+  if (!sessionId) throw new Error("The session is missing. Refresh to start again.");
   const response = await fetch("/transcribe", {
     method: "POST",
     headers: { "Content-Type": blob.type || "application/octet-stream", "X-Session": sessionId },
@@ -748,6 +748,6 @@ setBusy(true);
 requestState()
   .then(() => setBusy(false))
   .catch((error) => {
-    announce(error.message || "The demo could not load. Refresh to try again.");
-    elements["draft-status"].textContent = "Demo unavailable";
+    announce(error.message || "The seller workspace could not load. Refresh to try again.");
+    elements["draft-status"].textContent = "Workspace unavailable";
   });
