@@ -1,0 +1,17 @@
+{
+  "id": "00000000-0000-4000-8000-000000000001",
+  "slug": "ah-bakes-demo",
+  "name": "Ah Bakes (fictional)",
+  "description": "Demo home bakery",
+  "locale": "ms-MY",
+  "status": "published",
+  "service_area": "Puchong, Selangor",
+  "links": [
+    {
+      "label": "Contact demo seller",
+      "kind": "contact",
+      "url": "https://example.com/contact"
+    }
+  ],
+  "revision": 1
+}

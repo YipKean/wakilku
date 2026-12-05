@@ -1,0 +1,64 @@
+[
+  {
+    "v": 1,
+    "type": "session.authenticate",
+    "session_id": "00000000-0000-4000-8000-000000000005",
+    "seq": 0,
+    "payload": {
+      "ws_ticket": "fictional-ticket"
+    }
+  },
+  {
+    "v": 1,
+    "type": "session.ready",
+    "session_id": "00000000-0000-4000-8000-000000000005",
+    "seq": 1,
+    "payload": {
+      "modalities": [
+        "text",
+        "audio",
+        "video"
+      ],
+      "input_audio_format": "pcm16/16000/mono",
+      "output_audio_format": "pcm16/24000/mono"
+    }
+  },
+  {
+    "v": 1,
+    "type": "input.text",
+    "session_id": "00000000-0000-4000-8000-000000000005",
+    "seq": 2,
+    "payload": {
+      "text": "Matcha cookies RM28 satu box"
+    }
+  },
+  {
+    "v": 1,
+    "type": "ui.action",
+    "session_id": "00000000-0000-4000-8000-000000000005",
+    "seq": 3,
+    "payload": {
+      "kind": "review_product",
+      "resource_id": "00000000-0000-4000-8000-000000000002",
+      "revision": 1
+    }
+  },
+  {
+    "v": 1,
+    "type": "output.text",
+    "session_id": "00000000-0000-4000-8000-000000000005",
+    "seq": 4,
+    "payload": {
+      "text": "Please confirm the draft.",
+      "turn_id": "turn-1",
+      "final": true
+    }
+  },
+  {
+    "v": 1,
+    "type": "session.close",
+    "session_id": "00000000-0000-4000-8000-000000000005",
+    "seq": 5,
+    "payload": {}
+  }
+]

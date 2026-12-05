@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "envelope": "schemas/event.schema.json",
+  "events": [
+    {
+      "type": "business.created.v1",
+      "producer": "T1",
+      "consumers": [
+        "T2",
+        "T3"
+      ]
+    },
+    {
+      "type": "business.updated.v1",
+      "producer": "T1",
+      "consumers": [
+        "T2",
+        "T3"
+      ]
+    },
+    {
+      "type": "social.connected.v1",
+      "producer": "T1",
+      "consumers": [
+        "T2"
+      ]
+    },
+    {
+      "type": "product.created.v1",
+      "producer": "T1",
+      "consumers": [
+        "T2"
+      ]
+    },
+    {
+      "type": "product.published.v1",
+      "producer": "T1",
+      "consumers": [
+        "T1",
+        "T2",
+        "T3"
+      ]
+    },
+    {
+      "type": "product.updated.v1",
+      "producer": "T1",
+      "consumers": [
+        "T2",
+        "T3"
+      ]
+    },
+    {
+      "type": "product.unpublished.v1",
+      "producer": "T1",
+      "consumers": [
+        "T2",
+        "T3"
+      ]
+    },
+    {
+      "type": "campaign.generated.v1",
+      "producer": "T2",
+      "consumers": [
+        "seller-ui"
+      ]
+    },
+    {
+      "type": "campaign.approved.v1",
+      "producer": "T2",
+      "consumers": [
+        "worker"
+      ]
+    },
+    {
+      "type": "post.published.v1",
+      "producer": "T2",
+      "consumers": [
+        "analytics"
+      ]
+    },
+    {
+      "type": "post.failed.v1",
+      "producer": "T2",
+      "consumers": [
+        "notifications"
+      ]
+    },
+    {
+      "type": "lead.created.v1",
+      "producer": "T3",
+      "consumers": [
+        "T1",
+        "T2"
+      ]
+    },
+    {
+      "type": "lead.converted.v1",
+      "producer": "T3",
+      "consumers": [
+        "T2",
+        "analytics"
+      ]
+    }
+  ]
+}

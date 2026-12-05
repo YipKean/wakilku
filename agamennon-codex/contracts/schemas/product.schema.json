@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agamennon.example/schemas/product.schema.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "business_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "price_minor": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "currency": {
+      "const": "MYR"
+    },
+    "unit": {
+      "type": "string"
+    },
+    "quantity_per_unit": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "enum": [
+              "image",
+              "video"
+            ]
+          }
+        },
+        "required": [
+          "asset_id",
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "availability": {
+      "enum": [
+        "in_stock",
+        "out_of_stock",
+        "made_to_order",
+        "unknown"
+      ]
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "pending_review",
+        "published",
+        "unpublished",
+        "archived"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "id",
+    "business_id",
+    "name",
+    "description",
+    "category",
+    "price_minor",
+    "currency",
+    "unit",
+    "quantity_per_unit",
+    "media",
+    "tags",
+    "availability",
+    "status",
+    "revision",
+    "created_at",
+    "updated_at"
+  ],
+  "additionalProperties": false
+}

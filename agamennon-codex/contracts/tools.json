@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "note": "Metadata seed; define and validate full input/output schema per tool before enabling. All auth and tenant scope server-derived.",
+  "tools": [
+    {
+      "name": "create_business",
+      "owner": "T1",
+      "roles": [
+        "seller"
+      ],
+      "approval": "required"
+    },
+    {
+      "name": "update_business",
+      "owner": "T1",
+      "roles": [
+        "seller"
+      ],
+      "approval": "conditional"
+    },
+    {
+      "name": "add_business_link",
+      "owner": "T1",
+      "roles": [
+        "seller"
+      ],
+      "approval": "conditional"
+    },
+    {
+      "name": "create_product_draft",
+      "owner": "T1",
+      "roles": [
+        "seller"
+      ],
+      "approval": "none",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "price_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "const": "MYR"
+          },
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "price_minor",
+          "currency"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "publish_product",
+      "owner": "T1",
+      "roles": [
+        "seller"
+      ],
+      "approval": "required"
+    },
+    {
+      "name": "update_product",
+      "owner": "T1",
+      "roles": [
+        "seller"
+      ],
+      "approval": "conditional"
+    },
+    {
+      "name": "get_public_product",
+      "owner": "T1",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "approval": "none"
+    },
+    {
+      "name": "generate_campaign",
+      "owner": "T2",
+      "roles": [
+        "seller"
+      ],
+      "approval": "none"
+    },
+    {
+      "name": "generate_content",
+      "owner": "T2",
+      "roles": [
+        "seller"
+      ],
+      "approval": "none"
+    },
+    {
+      "name": "approve_campaign",
+      "owner": "T2",
+      "roles": [
+        "seller"
+      ],
+      "approval": "explicit"
+    },
+    {
+      "name": "schedule_campaign",
+      "owner": "T2",
+      "roles": [
+        "seller"
+      ],
+      "approval": "required"
+    },
+    {
+      "name": "publish_post",
+      "owner": "T2",
+      "roles": [
+        "seller"
+      ],
+      "approval": "required_or_pre_authorized"
+    },
+    {
+      "name": "get_campaign_analytics",
+      "owner": "T2",
+      "roles": [
+        "seller"
+      ],
+      "approval": "none"
+    },
+    {
+      "name": "search_products",
+      "owner": "T3",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "approval": "none"
+    },
+    {
+      "name": "visual_search",
+      "owner": "T3",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "approval": "none"
+    },
+    {
+      "name": "compare_products",
+      "owner": "T3",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "approval": "none"
+    },
+    {
+      "name": "create_lead",
+      "owner": "T3",
+      "roles": [
+        "buyer"
+      ],
+      "approval": "consent"
+    },
+    {
+      "name": "contact_seller",
+      "owner": "T3",
+      "roles": [
+        "buyer"
+      ],
+      "approval": "confirmation"
+    }
+  ]
+}
