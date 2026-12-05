@@ -49,5 +49,6 @@ The [OpenAI Decisions integration](decisions/0002-input-screen.md) screens for i
 
 ## Source references
 
-- [Earlier specification and D01–D11](../WakilKu-Project-Specification.html) · [Demo](../WakilKu-Demo-Plan.html) · [A](../WakilKu-Lane-A-Telegram-and-Voice.html) · [B](../WakilKu-Lane-B-Backend-and-Security.html) · [C](../WakilKu-Lane-C-Agents-and-Dashboard.html)
+- [Earlier specification and D01–D11](../WakilKu-Project-Specification.html) · [Demo](../WakilKu-Demo-Plan.html)
+- Archived rehearsal plans · [A](../archive/lanes/WakilKu-Lane-A-Telegram-and-Voice.html) · [B](../archive/lanes/WakilKu-Lane-B-Backend-and-Security.html) · [C](../archive/lanes/WakilKu-Lane-C-Agents-and-Dashboard.html)
 - [Pulled index](../agamennon-codex/README.md) · [Owners](../agamennon-codex/docs/02-ownership.md) · [Decisions](../agamennon-codex/planning/decisions.md) · [Acceptance A01–A17](../agamennon-codex/planning/acceptance.md)
