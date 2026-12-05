@@ -63,24 +63,31 @@ svg=''.join(parts)
 (out/'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WakilKu cloud deployment</title><style>body{margin:0;background:#faf8f1}svg{display:block;width:100%;min-width:850px;height:auto}</style>'+svg)
 
 parts.clear()
-emit('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 752" role="img" aria-label="WakilKu service flows"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#346986"/></marker></defs>')
-rect(0,0,1360,752,'#faf8f1',r=0)
-label(28,53,'WakilKu  /  Service flows',31,'#153f39',700)
+emit('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 650" role="img" aria-labelledby="ft fd"><title id="ft">WakilKu service flows</title><desc id="fd">Solid paths are locally tested; dashed paths are planned integrations. Each row reads left to right.</desc>')
+emit((out/'flow-icons.svg').read_text().split('<defs>',1)[1].split('</defs>',1)[0].join(['<defs>','</defs>']))
+rect(0,0,900,650,'#faf8f1',r=0)
+label(30,48,'Service flows',32,'#153f39',700)
+def line(x,y,end,planned):
+    style=' stroke-dasharray="5 5"' if planned else ''
+    emit(f'<path d="M{x} {y}H{end}m-6 -4 6 4-6 4" fill="none" stroke="#42695e" stroke-width="2"{style}/>')
+line(560,40,596,False);label(605,45,'Local',15)
+line(695,40,731,True);label(740,45,'Planned',15)
 rows=[
-('01','Import','Integration planned',[('Seller PWA','Link + permission'),('Import worker','Validate and fetch'),('Input screen','Hold or allow'),('PostgreSQL','Private draft')]),
-('02','Publish','Local database proof',[('Seller review','Confirm exact revision'),('Approval service','Bind seller + shop'),('Catalogue transaction','Consume + write'),('PostgreSQL','Product + audit + outbox')]),
-('03','Discover','Local MCP proof',[('Buyer dot','Workspace run pending'),('MCP endpoint','Shop-scoped query'),('Published views','Check current visibility'),('Buyer card','RM28 per box of 10')]),
-('04','Withdraw','Local database proof',[('Seller review','Confirm withdrawal'),('Catalogue transaction','Hide product + event'),('Next MCP request','Recheck published view'),('Buyer result','No product or contact')]),
-('05','Distribute','Planned',[('Outbox relay','Claim committed event'),('SQS queues¹','One queue per consumer'),('Workers','Index or campaign draft'),('Retry / DLQ','Replay by event ID')]),
-('06','Checkout','Telegram · planned',[('Buyer bot','Quantity + offer'),('Pricing / seller','Counter or approve'),('Order transaction','Reserve stock once'),('Payment review','Seller verifies receipt')])]
-for i,(num,title,state,nodes) in enumerate(rows):
-    y=86+i*101
-    label(28,y+28,num,19,'#8a6637',700);label(65,y+28,title,21,'#153f39',700);label(28,y+54,state,13)
-    for j,(a,b) in enumerate(nodes):
-        x=224+280*j
-        node(x,y,244,a,b)
-        if j<3:arrow(f'M{x+244} {y+37}h36')
-label(28,727,'¹ The relay delivers to each subscriber queue. Separate delivery records keep retries independent.',14)
+ ('Import',True,[('Link','Shop link'),('ScanText','Extract'),('FileLock','Private draft')]),
+ ('Publish',False,[('Signature','Seller approval'),('Database','Commit'),('PackageCheck','Published')]),
+ ('Discover',False,[('Search','MCP query'),('ListFilter','Public view'),('PackageCheck','RM28 / box')]),
+ ('Withdraw',False,[('Signature','Seller approval'),('EyeOff','Withdraw'),('SearchX','Hidden')]),
+ ('Distribute',True,[('Mail','Outbox'),('Layers','Queues'),('GitFork','Campaign / index')]),
+ ('Checkout',True,[('ShoppingBasket','Cart'),('BadgeCheck','Confirm order'),('ReceiptText','Verify payment')])]
+for i,(title,planned,steps) in enumerate(rows):
+    y=110+i*92
+    label(32,y+4,f'{i+1:02}',14,'#775a34',700);label(68,y+5,title,21,'#153f39',700)
+    for j,(icon,caption) in enumerate(steps):
+        x=287+232*j
+        rect(x-24,y-27,48,48,'#e5ede6' if not planned else '#f0e8d9',r=13)
+        emit(f'<use href="#wk-{icon}" x="{x-14}" y="{y-17}" width="28" height="28" fill="none" stroke="#153f39" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>')
+        emit(f'<text x="{x}" y="{y+43}" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" fill="#153f39">{caption}</text>')
+        if j<2:line(x+34,y-3,x+198,planned)
 emit('</svg>')
 flow=''.join(parts)
 (out/'flows.svg').write_text(flow)
