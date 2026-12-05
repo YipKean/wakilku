@@ -88,7 +88,7 @@ test("Telegram seller cover reaches a separate buyer process only after publicat
   const [port] = await once(buyer, "message", { signal: AbortSignal.timeout(12_000) });
   await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:" + port + "/mcp")));
   const search = () => client.callTool({ name: "search_products", arguments: { query: "matcha" } });
-  const items = card => card._meta["wakilku/display"].items;
+  const items = card => card.structuredContent.products;
   const jpeg = color => sharp({ create: { width: 32, height: 32, channels: 3, background: color } }).jpeg().toBuffer();
   const images = new Map([["red", await jpeg("#ff0000")], ["blue", await jpeg("#0000ff")]]);
   const authorization = "Bearer " + await provisionSession(pool, "seller");
@@ -114,10 +114,10 @@ test("Telegram seller cover reaches a separate buyer process only after publicat
   assert.deepEqual(items(await search()), []);
   await tg.tap(publish);
   const first = await search();
-  assert.equal(items(first)[0].artwork, "photo");
-  const uri = first.content.find(block => block.type === "resource_link").uri;
-  const pixel = async asset => sharp(Buffer.from(asset.split(",")[1], "base64")).raw().toBuffer();
-  const rgb = await pixel(items(first)[0].photo);
+  const uri = first._meta["wakilku/attachment"].uri;
+  const pixel = card => sharp(Buffer.from(card.content.find(block => block.type === "image").data, "base64"))
+    .extract({ left: 75, top: 178, width: 1, height: 1 }).raw().toBuffer();
+  const rgb = await pixel(first);
   assert.ok(rgb[0] > 230 && rgb[2] < 20);
 
   await tg.tap(await tg.photo("blue"));
@@ -139,7 +139,7 @@ test("Telegram seller cover reaches a separate buyer process only after publicat
   const replacement = await tg.send("/publish");
   await tg.tap(replacement);
   const second = await search();
-  const cool = await pixel(items(second)[0].photo);
+  const cool = await pixel(second);
   assert.ok(cool[2] > 230 && cool[0] < 20);
   assert.equal((await publicPhoto(redId)).status, 404);
   await tg.tap(await tg.send("/withdraw"));

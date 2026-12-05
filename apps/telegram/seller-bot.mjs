@@ -585,7 +585,7 @@ if (import.meta.main && process.argv.includes("--start")) {
     if (options.catalogue && !authorization) throw new Error("invalid_configuration");
     await createSellerBot({ token, sellerId, provider, catalogue: options.catalogue && catalogueReview(options.catalogue), authorization, readCatalogue: options.readCatalogue }).start();
   } catch {
-    process.stderr.write("Seller demo bot stopped. Check configuration or Telegram availability.\n");
+    process.stderr.write("WakilKu seller bot stopped. Check configuration or Telegram availability.\n");
     process.exitCode = 1;
   }
 }

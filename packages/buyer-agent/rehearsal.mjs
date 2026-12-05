@@ -4,7 +4,7 @@ import { rehearsalFile, seedCatalogue } from "./catalogue.mjs";
 
 const action = process.argv[2];
 if (!["reset", "withdraw"].includes(action)) throw new Error("Choose reset or withdraw");
-const catalogue = await seedCatalogue();
+const catalogue = await seedCatalogue({ cookieVariants: true });
 if (action === "withdraw") catalogue.products[0].status = "unpublished";
 await mkdir(new URL(".", rehearsalFile), { recursive: true });
 const temporary = new URL(randomUUID() + ".tmp", rehearsalFile);
