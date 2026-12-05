@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f2" />
+    <title>WakilKu · Seller desk</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.mjs"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#chat" aria-label="WakilKu seller desk">
+          <img src="/icon.svg" alt="" width="36" height="36" />
+          <span><strong>WakilKu</strong><small>Seller desk</small></span>
+        </a>
+        <div class="topbar-meta">
+          <span class="demo-dot"></span><span>Local demo</span><span class="shop-name">Ah Bakes</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <nav class="tabs" aria-label="Seller tasks" role="tablist">
+          <button
+            class="tab active"
+            id="tab-chat"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-chat"
+            data-tab="chat"
+          >
+            <span class="tab-icon">✳</span>Chat
+          </button>
+          <button
+            class="tab"
+            id="tab-import"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-import"
+            data-tab="import"
+          >
+            <span class="tab-icon">↗</span>Link import
+          </button>
+          <button
+            class="tab"
+            id="tab-campaign"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-campaign"
+            data-tab="campaign"
+          >
+            <span class="tab-icon">▧</span>Campaign
+          </button>
+        </nav>
+
+        <section id="panel-chat" class="tab-panel" role="tabpanel" aria-labelledby="tab-chat">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">SELLER ASSISTANT</p>
+              <h1>What are you selling?</h1>
+              <p class="subheading">Describe your product, then check the price and selling unit.</p>
+            </div>
+            <span class="status-pill"><span class="status-dot"></span>Draft only</span>
+          </div>
+          <div class="chat-layout">
+            <section class="card conversation" aria-label="Seller assistant conversation">
+              <div class="conversation-head">
+                <div class="assistant-mark">w</div>
+                <div>
+                  <strong>Shop assistant</strong>
+                  <p>Text and voice notes</p>
+                </div>
+                <button
+                  class="icon-button"
+                  id="chat-reset"
+                  type="button"
+                  title="Reset this demo chat"
+                  aria-label="Reset chat"
+                >
+                  ↺</button
+                ><button
+                  class="icon-button"
+                  id="camera-toggle"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="camera-panel"
+                  title="Open local camera preview"
+                >
+                  <svg
+                    width="19"
+                    height="19"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 7h5l2-3h4l2 3h5v13H3z" />
+                    <circle cx="12" cy="13" r="3.4" /></svg
+                  ><span class="sr-only">Open camera preview</span>
+                </button>
+              </div>
+              <div class="camera-panel" id="camera-panel" hidden>
+                <div class="camera-copy">
+                  <strong>Local camera preview</strong>
+                  <p>Your camera stays on this device. WakilKu won’t upload or save video.</p>
+                </div>
+                <video id="camera-preview" autoplay muted playsinline></video
+                ><button id="camera-start" class="button secondary" type="button">Allow camera</button
+                ><button id="camera-stop" class="button text-button" type="button" hidden>Turn off</button>
+                <p class="camera-error" id="camera-error" role="status"></p>
+              </div>
+              <div class="message-list" id="message-list" aria-live="polite" aria-relevant="additions text">
+                <article class="message assistant-message">
+                  <div class="message-avatar">w</div>
+                  <div class="message-body">
+                    <p>
+                      Try an example offline or type “Add Oreo cookie”. Ask for a summary anytime. Turn on
+                      OpenAI assist for more flexible wording.
+                    </p>
+                    <div class="suggestions">
+                      <button
+                        class="suggestion"
+                        type="button"
+                        data-prompt="Ayam potong empat RM10, satu ekor RM28"
+                      >
+                        Add chicken prices</button
+                      ><button
+                        class="suggestion"
+                        type="button"
+                        data-prompt="Matcha cookies RM28 per box of 10"
+                      >
+                        Add matcha cookies
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+              <div class="composer-area">
+                <div class="privacy-note">
+                  <span aria-hidden="true">⌑</span> This demo never publishes your chat draft.
+                </div>
+                <form id="chat-form" class="composer">
+                  <label class="sr-only" for="chat-input">Message your shop assistant</label
+                  ><textarea
+                    maxlength="4000"
+                    id="chat-input"
+                    rows="1"
+                    placeholder="Describe a product or change…"
+                    required
+                  ></textarea>
+                  <div class="composer-actions">
+                    <button
+                      class="icon-button mic-button"
+                      id="record-button"
+                      type="button"
+                      aria-label="Record a voice note"
+                      title="Record a voice note"
+                    >
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <rect x="9" y="2" width="6" height="13" rx="3" />
+                        <path d="M5 11a7 7 0 0014 0M12 18v4" />
+                      </svg></button
+                    ><span class="record-status" id="record-status" role="status"></span
+                    ><label class="online-toggle"
+                      ><input id="online-toggle" type="checkbox" /><span class="toggle-track"></span
+                      ><span>OpenAI assist</span></label
+                    ><button class="button primary send-button" type="submit">
+                      Send <span aria-hidden="true">↑</span>
+                    </button>
+                  </div>
+                </form>
+                <p class="provider-note" id="provider-note">
+                  Offline demo mode. Turn on OpenAI assist to send chat and draft content to OpenAI. Voice
+                  transcription always goes to OpenAI and may incur a charge.
+                </p>
+                <div class="recording-consent" id="recording-consent" hidden>
+                  <p>
+                    Voice recording is sent to OpenAI for transcription and may incur a charge. It will appear
+                    as editable text before you send it.
+                  </p>
+                  <button type="button" class="button primary" id="record-confirm">Start recording</button
+                  ><button type="button" class="button secondary" id="record-cancel">Cancel</button>
+                </div>
+              </div>
+            </section>
+
+            <aside class="card review-card" aria-labelledby="review-title">
+              <div class="card-heading">
+                <div>
+                  <p class="eyebrow">SELLER REVIEW</p>
+                  <h2 id="review-title">Listing draft</h2>
+                </div>
+                <span id="draft-status" class="status-label">No draft yet</span>
+              </div>
+              <div id="review-empty" class="empty-review">
+                <div class="empty-icon">✳</div>
+                <p>Your product details will appear here.</p>
+                <span>Review the name, price and quantity before confirming.</span>
+              </div>
+              <div id="review-content" hidden>
+                <div class="product-title">
+                  <div>
+                    <strong id="product-name">Product</strong><small>Local draft · Clears on reload</small>
+                  </div>
+                </div>
+                <div class="option-list" id="option-list"></div>
+                <div class="review-actions">
+                  <button class="button secondary" type="button" id="review-edit">Edit details</button
+                  ><button class="button primary" type="button" id="review-confirm" disabled>
+                    Confirm exact listing
+                  </button>
+                </div>
+                <p class="review-hint" id="review-hint">
+                  Confirm the exact prices and quantities to finish this draft.
+                </p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="panel-import" class="tab-panel" role="tabpanel" aria-labelledby="tab-import" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">SOURCE REVIEW</p>
+              <h1>Check changes from a product link</h1>
+              <p class="subheading">
+                Compare the imported suggestion with your current listing before you decide.
+              </p>
+            </div>
+            <span class="demo-label">Simulated import</span>
+          </div>
+          <div class="import-grid">
+            <section class="card source-card">
+              <div class="card-heading">
+                <div>
+                  <p class="eyebrow">SOURCE</p>
+                  <h2>Matcha cookies</h2>
+                </div>
+                <span class="status-label">Evidence attached</span>
+              </div>
+              <div class="source-link">
+                <span class="source-icon">↗</span>
+                <div>
+                  <strong>Ah Bakes website</strong
+                  ><small id="source-url">ahbakes.example/products/matcha-cookies</small>
+                </div>
+              </div>
+              <div class="evidence-box">
+                <p class="evidence-label">Source evidence</p>
+                <blockquote id="source-evidence">“Matcha cookies, box of 10 · RM30”</blockquote>
+                <small>Example content for this local demo</small>
+              </div>
+              <div class="product-facts">
+                <div><span>Unit</span><strong>Box of 10</strong></div>
+                <div><span>Current buyer price</span><strong id="buyer-price">RM28.00</strong></div>
+              </div>
+            </section>
+            <section class="card change-card">
+              <div class="card-heading">
+                <div>
+                  <p class="eyebrow">REVIEW THE CHANGE</p>
+                  <h2>Proposed price</h2>
+                </div>
+                <span class="change-tag">Price changed</span>
+              </div>
+              <p class="change-intro">Compare the buyer price with the private proposal.</p>
+              <div class="price-compare">
+                <div><span>Current</span><strong id="current-price">RM28.00</strong></div>
+                <span class="compare-arrow">→</span>
+                <div><span>Suggested</span><strong id="proposed-price">RM30.00</strong></div>
+              </div>
+              <label class="field-label" for="import-price">Your price for one box</label>
+              <div class="money-input">
+                <span>RM</span
+                ><input id="import-price" inputmode="decimal" aria-describedby="import-edit-hint" /><span
+                  class="unit-suffix"
+                  >/ box of 10</span
+                >
+              </div>
+              <p class="field-hint" id="import-edit-hint">This edit stays private until you confirm it.</p>
+              <button class="button secondary" type="button" id="import-save" hidden>Apply price edit</button>
+              <div class="import-actions">
+                <button class="button secondary" type="button" id="import-reject">Keep current price</button
+                ><button class="button primary" type="button" id="import-confirm" disabled>
+                  Confirm this change
+                </button>
+              </div>
+              <p class="review-hint" id="import-hint">Choose a price, then review the exact change.</p>
+            </section>
+          </div>
+          <div class="simulated-state card" id="import-result" aria-live="polite">
+            <span class="state-check">✓</span>
+            <p>
+              <strong id="import-result-title">Buyer view shows RM28.00 per box.</strong
+              ><span id="import-result-copy"> The RM30.00 suggestion is waiting for your review.</span>
+            </p>
+          </div>
+          <div class="import-lifecycle">
+            <button class="button secondary" type="button" id="import-withdraw" hidden>
+              Withdraw buyer listing</button
+            ><button class="button text-button" type="button" id="import-restart" hidden>
+              Restart simulated import
+            </button>
+          </div>
+        </section>
+
+        <section id="panel-campaign" class="tab-panel" role="tabpanel" aria-labelledby="tab-campaign" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">SELLER MARKETING</p>
+              <h1>Prepare a campaign draft</h1>
+              <p class="subheading">Review the copy and images before exporting anything.</p>
+            </div>
+            <span class="demo-label">Draft only · No posting</span>
+          </div>
+          <div class="campaign-grid">
+            <section class="card campaign-editor">
+              <div class="card-heading">
+                <div>
+                  <p class="eyebrow">EDITABLE DRAFT</p>
+                  <h2>Matcha cookies · Box of 10</h2>
+                </div>
+                <span class="status-label" id="campaign-status">Needs review</span>
+              </div>
+              <label class="field-label" for="campaign-caption">Caption</label
+              ><textarea
+                id="campaign-caption"
+                class="field-textarea"
+                rows="4"
+                placeholder="Campaign caption"
+              ></textarea
+              ><label class="field-label" for="campaign-script">Short video script</label
+              ><textarea
+                id="campaign-script"
+                class="field-textarea"
+                rows="5"
+                placeholder="Short video script"
+              ></textarea>
+              <fieldset class="image-choices">
+                <legend>Choose sample image references</legend>
+                <label
+                  ><input type="checkbox" value="pack" /><span class="image-tile pack-tile"
+                    ><b>Matcha<br />cookies</b><small>Pack photo</small></span
+                  ></label
+                ><label
+                  ><input type="checkbox" value="cookies" /><span class="image-tile cookies-tile"
+                    ><b>Cookie<br />detail</b><small>Close-up</small></span
+                  ></label
+                >
+              </fieldset>
+              <div class="campaign-actions">
+                <button class="button secondary" type="button" id="campaign-save">Save edits</button
+                ><button class="button primary" type="button" id="campaign-approve" disabled>
+                  Approve draft
+                </button>
+              </div>
+              <p class="review-hint" id="campaign-hint">
+                Save your edits before reviewing the exact campaign.
+              </p>
+            </section>
+            <aside class="card campaign-preview">
+              <div class="card-heading">
+                <div>
+                  <p class="eyebrow">PREVIEW</p>
+                  <h2>Social post</h2>
+                </div>
+                <span class="status-label">Draft</span>
+              </div>
+              <div class="social-preview">
+                <div class="social-author">
+                  <span class="mini-avatar">AB</span><strong>Ah Bakes</strong><span>···</span>
+                </div>
+                <div class="social-image" id="social-image">
+                  <span>🍵</span><small>Image selection preview</small>
+                </div>
+                <p class="preview-caption" id="preview-caption">Campaign caption will appear here.</p>
+                <p class="preview-script" id="preview-script">Short video script will appear here.</p>
+              </div>
+              <div class="export-box">
+                <p>
+                  <strong>Manual export only</strong><br />Export downloads a text file. WakilKu will not post
+                  to social media.
+                </p>
+                <button class="button secondary" type="button" id="campaign-export" disabled>
+                  Download campaign draft
+                </button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <div id="app-status" class="notice" role="status" aria-live="polite"></div>
+      </main>
+      <footer class="footer"><span>WakilKu seller demo</span><span>Refresh to clear this demo</span></footer>
+    </div>
+    <dialog id="edit-dialog" class="edit-dialog" aria-labelledby="edit-title">
+      <form method="dialog" id="edit-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">SELLER REVIEW</p>
+            <h2 id="edit-title">Edit listing details</h2>
+          </div>
+          <button class="icon-button" value="cancel" formnovalidate aria-label="Close editor">×</button>
+        </div>
+        <p class="dialog-description">Make corrections, then save and review the exact values again.</p>
+        <p id="edit-error" role="alert"></p>
+        <div id="edit-fields" class="edit-fields"></div>
+        <div class="dialog-actions">
+          <button class="button secondary" value="cancel" formnovalidate>Cancel</button
+          ><button class="button primary" id="edit-save" type="submit" value="save">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
