@@ -36,6 +36,8 @@ The browser uses same-origin JSON endpoints. The Node server verifies the owner 
 
 **Improve storefront** uses the current public profile and published products to suggest missing details. **Edit shop links** opens a separate private draft. Select a channel, enter a title and an HTTPS destination, then save. Review the ordered list and location setting before confirming what buyers will see. Maps, bookings and other labeled destinations use the catalogue's custom link kind. Confirming shop links leaves products as they are. The directory displays source links separately on each merchant's private observation.
 
+The **Seller assistant** tab opens the signed-in listing at `/owner/assistant`. Review and save a private change there. The assistant shows a separate publication or withdrawal review before changing the public listing.
+
 ## Request a published product
 
 On the public shop, enter the number of sale units and choose **Review order request**. Check the product revision, pack size and total, then choose **Send order request**. The receipt shows the reference that the seller sees under **Order requests** in the owner workspace. Refresh that section to see a new request. A request awaits seller handling and takes no payment.

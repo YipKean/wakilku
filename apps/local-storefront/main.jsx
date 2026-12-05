@@ -4,6 +4,7 @@ import { Button } from "../../packages/ui/src/components/ui/button.jsx";
 import { Card } from "../../packages/ui/src/components/ui/card.jsx";
 import { wording, pack } from "./copy.mjs";
 import SellerInbox from "./SellerInbox.jsx";
+import ConnectedAssistant from "./ConnectedAssistant.jsx";
 import { BuyerOrder, SellerOrders } from "./Orders.jsx";
 import SourceDirectory from "./SourceDirectory.jsx";
 import shopArt from "./ah-bakes-art.jpg";
@@ -256,7 +257,9 @@ const editable = [
 ];
 function Owner({ locale, catalogue, refreshShop }) {
   const t = (k) => wording(locale, k);
-  const [section, setSection] = useState(location.pathname === "/owner/orders" ? "orders" : "shop");
+  const [section, setSection] = useState(() => ({
+    "/owner/orders": "orders", "/owner/assistant": "assistant",
+  })[location.pathname] ?? "shop");
   const [requestedKind, setRequestedKind] = useState(null);
   const sectionPlan = storefrontSections(catalogue?.businesses[0], catalogue?.products);
   function openLinks(kind = null) {
@@ -399,7 +402,7 @@ function Owner({ locale, catalogue, refreshShop }) {
       </div>
       {record && (
         <nav className="workspace-tabs" aria-label={t("workspace")}>
-          {Object.entries({shop: "manageListing", enquiries: "enquiries", orders: "orders", sources: "allSources"}).map(([key, label]) => (
+          {Object.entries({shop: "manageListing", assistant: "sellerAssistant", enquiries: "enquiries", orders: "orders", sources: "allSources"}).map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -411,6 +414,8 @@ function Owner({ locale, catalogue, refreshShop }) {
               }
               onClick={() => {
                 setSection(key);
+                const path = ["assistant", "orders"].includes(key) ? "/owner/" + key : "/owner";
+                window.history.replaceState(null, "", path);
                 setReview(null);
                 setNotice("");
               }}
@@ -431,6 +436,9 @@ function Owner({ locale, catalogue, refreshShop }) {
       )}
       {record && section === "enquiries" && (
         <SellerInbox api={api} locale={locale} products={[record.product, ...(catalogue?.products ?? [])]} onDenied={onDenied} />
+      )}
+      {record && section === "assistant" && (
+        <ConnectedAssistant api={api} locale={locale} productId={record.product.id} onDenied={onDenied} refreshShop={refreshShop} />
       )}
       {record && section === "orders" && (
         <SellerOrders api={api} locale={locale} onDenied={onDenied} />
@@ -762,7 +770,7 @@ function App() {
     localStorage.setItem("wk-language", locale);
   }, [locale]);
 
-  const owner = ["/owner", "/owner/orders"].includes(location.pathname);
+  const owner = ["/owner", "/owner/orders", "/owner/assistant"].includes(location.pathname);
   const [catalogue, setCatalogue] = useState(),
     [error, setError] = useState("");
   const refreshShop = React.useCallback(async () => {

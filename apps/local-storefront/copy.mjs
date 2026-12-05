@@ -1,5 +1,6 @@
 const languages = ["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"];
 const copy = {
+  sellerAssistant: "Pembantu penjual|Seller assistant|卖家助手|விற்பனையாளர் உதவியாளர்",
   orders: "Permintaan pesanan|Order requests|订购申请|ஆர்டர் கோரிக்கைகள்",
   emptyOrders: "Belum ada permintaan pesanan.|No order requests yet.|暂无订购申请。|இதுவரை ஆர்டர் கோரிக்கைகள் இல்லை.",
   orderQuantity: "Bilangan unit jualan|Quantity in sale units|订购数量（按销售单位）|விற்பனை அலகுகளின் எண்ணிக்கை",
