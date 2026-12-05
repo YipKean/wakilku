@@ -8,7 +8,7 @@ export const fixture = {
   otherBusinessId: '00000000-0000-4000-8000-000000000101', otherSellerId: '00000000-0000-4000-8000-000000000102'
 }
 export function rehearsalProfile<T extends { links: Record<string, unknown>[] }>(business: T) {
-  return { ...business, name: 'Ah Bakes', description: 'Home bakery in Puchong',
+  return { ...business, name: 'Ah Bakes', description: 'Home bakery',
     links: business.links.map((link: Record<string, unknown>) => ({ ...link, label: 'Contact seller' })) }
 }
 export async function seed(pool: pg.Pool) {

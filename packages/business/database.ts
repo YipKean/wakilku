@@ -8,7 +8,7 @@ export async function transaction<T>(pool: pg.Pool, run: (tx: pg.PoolClient) => 
   catch (error) { await tx.query('ROLLBACK'); throw error }
   finally { tx.release() }
 }
-const migrations = ['001_catalogue.sql', '002_catalogue_approvals.sql', '003_local_demo_sessions.sql', '004_private_import_evidence.sql']
+const migrations = ['001_catalogue.sql', '002_catalogue_approvals.sql', '003_local_demo_sessions.sql', '004_private_import_evidence.sql', '005_source_observations.sql']
 export async function migrate(pool: pg.Pool, through = migrations.length) {
   if (!Number.isInteger(through) || through < 1 || through > migrations.length) throw new Error('invalid_migration_target')
   await transaction(pool, async tx => {

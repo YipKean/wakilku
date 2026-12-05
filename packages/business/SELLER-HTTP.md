@@ -102,14 +102,16 @@ The draft revision and private evidence (source hash, extracted values, methods 
 
 ### Clean the rehearsal business labels
 
-Fresh seed now uses Ah Bakes / Home bakery in Puchong / Contact seller, retaining fictional provenance in the fixture files and this runbook. To clean an existing dedicated local rehearsal DB after migration 004, with DATABASE_URL already set:
+Fresh seed now uses Ah Bakes / Home bakery / Contact seller, retaining fictional provenance in the fixture files and this runbook. To clean an existing dedicated local rehearsal DB after migration 004, with DATABASE_URL already set:
 
 ```sh
 npm --prefix packages/business run migrate
 WAKILKU_DEDICATED_REHEARSAL_DB=yes node packages/business/rehearsal-profile.mjs
 ```
 
-The helper requires a loopback `wakilku_` database and explicit rehearsal flag. It locks the canonical business, compares its entire JSON with the original fixture, saves that old JSON in private history and increments the business revision. Changed merchant rows and already-clean rows are skipped. It never resets the database, changes a product, alters its approval history or publishes a private draft. Only run on the dedicated rehearsal database; no presenter reset is needed.
+The helper requires a loopback `wakilku_` database and explicit rehearsal flag. It locks the canonical business, compares its entire JSON with the original fixture or the exact prior cleaned revision-2 profile, saves that old JSON in private history and increments the business revision. The prior revision-2 profile becomes revision 3 with description “Home bakery”, avoiding a repeated locality. Changed merchant rows and already-clean rows are skipped. It never resets the database, changes a product, alters its approval history or publishes a private draft. Only run on the dedicated rehearsal database; no presenter reset is needed.
+
+The separate [private real-source observation path](SOURCE-OBSERVATIONS.md) reads PM's Lavaa dataset. It is not part of Ah Bakes, seller membership or the confirmed catalogue.
 
 POST /v1/products/{id}/review accepts only action, expected_revision and draft_revision. POST /publish and /unpublish accept only approval_id, expected_revision, draft_revision and confirmed=true, plus an Idempotency-Key header. Actor, shop and role fields in the body are rejected. X-Request-ID is generated server-side. Responses use the seed success/error envelope, no-store caching and generic messages for unexpected database errors.
 
