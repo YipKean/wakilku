@@ -1,6 +1,6 @@
 # 0008 · Catalogue API v1 compatibility baseline
 
-5 December 2026. The product owner requested a stable catalogue interface. The frontend and backend will preserve the existing v1 wire format at commit 21dba87fa63671abc2f388f6ea258d27881dfa7b. This records the engineering baseline. Human cross-lane ratification is pending; agent review cannot stand in for it.
+5 December 2026. The frontend and backend will preserve the catalogue v1 wire format at commit 21dba87fa63671abc2f388f6ea258d27881dfa7b. Yi Hong approved this baseline for T1 at 12:10 MYT on 5 December. The T2 and T3 owners' decisions are pending.
 
 | Interface | Existing v1 operation |
 | --- | --- |
