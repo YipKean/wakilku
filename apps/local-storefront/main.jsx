@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Button } from "../../packages/ui/src/components/ui/button.jsx";
 import { Card } from "../../packages/ui/src/components/ui/card.jsx";
 import { wording, pack } from "./copy.mjs";
+import SellerInbox from "./SellerInbox.jsx";
 import SourceDirectory from "./SourceDirectory.jsx";
 import shopArt from "./ah-bakes-art.jpg";
 import "../../output/virtual-connectors/shop-icons.js";
@@ -396,7 +397,7 @@ function Owner({ locale, catalogue, refreshShop }) {
       </div>
       {record && (
         <nav className="workspace-tabs" aria-label={t("workspace")}>
-          {["shop", "sources"].map((key) => (
+          {Object.entries({shop: "manageListing", enquiries: "enquiries", sources: "allSources"}).map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -412,7 +413,7 @@ function Owner({ locale, catalogue, refreshShop }) {
                 setNotice("");
               }}
             >
-              {t(key === "shop" ? "manageListing" : "allSources")}
+              {t(label)}
             </button>
           ))}
         </nav>
@@ -425,6 +426,9 @@ function Owner({ locale, catalogue, refreshShop }) {
           onDenied={onDenied}
           refreshShop={refreshShop}
         />
+      )}
+      {record && section === "enquiries" && (
+        <SellerInbox api={api} locale={locale} products={[record.product, ...(catalogue?.products ?? [])]} onDenied={onDenied} />
       )}
       {record && section === "sources" && (
         <SourceDirectory api={api} locale={locale} onDenied={onDenied} />

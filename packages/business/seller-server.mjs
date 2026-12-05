@@ -12,6 +12,7 @@ import { importSample } from './snapshot-import.mjs'
 import { readSourceObservation, readSourceDirectory } from './source-observations.mjs'
 import { readPhoto } from './product-photo.mjs'
 import {businessProfile} from './business-profile.mjs'
+import { openSellerInbox } from '../seller-agent/enquiry-inbox.mjs'
 
 class RequestError extends Error {
   constructor(message,status=400) { super(message);this.status=status }
@@ -41,9 +42,10 @@ function status(error) {
   }
   return 500
 }
-export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',firebaseSessions}) {
+export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',firebaseSessions,enquiryDbPath=process.env.WAKILKU_ENQUIRY_DB}) {
   const catalogue = new Catalogue(pool, catalogueApprovals)
   const profile=businessProfile(pool)
+  let inbox
   const server = createServer(async(req,res)=>{
     const requestId=randomUUID()
     const photoResponse=bytes=>{
@@ -56,6 +58,22 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',f
     }
     try {
       if(req.headers.origin && req.headers.origin!==allowedOrigin || req.headers['sec-fetch-site']==='cross-site') throw new RequestError('origin_denied',403)
+      const inboxRoute=/^\/v1\/seller\/enquiries(?:\?before=([a-f0-9-]+)|\/([a-f0-9-]+)(\/handle)?)?$/i.exec(req.url??'')
+      if(inboxRoute) {
+        const [,before,id,handle]=inboxRoute
+        if(req.method!==(handle?'POST':'GET')) return respond(405,'method_not_allowed')
+        const context=await resolveSession(pool,req.headers.authorization,firebaseSessions)
+        if(before || id) uuid(before || id)
+        if(handle) {
+          const input=await json(req)
+          if(!input || typeof input!=='object' || Array.isArray(input) || Object.keys(input).length) throw new RequestError('invalid_body')
+        }
+        if(!enquiryDbPath) return respond(503,'inbox_unavailable')
+        inbox ??= openSellerInbox(enquiryDbPath)
+        if(!id) return respond(200,inbox.list(context,before))
+        const entry=handle?inbox.markHandled(context,id):inbox.read(context,id)
+        return entry ? respond(200,entry) : respond(404,'not_found')
+      }
       const profileRoute=/^\/v1\/seller\/business\/profile(?:\/(draft|review|confirm))?$/.exec(req.url??'')
       if(profileRoute) {
         const action=profileRoute[1]
@@ -155,7 +173,7 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',f
     .catch(() => console.error('Expired catalogue photo cleanup failed'))
   let timer
   server.once('listening', () => { void prune(); timer = setInterval(prune, 60 * 60_000); timer.unref() })
-  server.once('close', () => clearInterval(timer))
+  server.once('close', () => { clearInterval(timer); inbox?.close() })
   return server
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {

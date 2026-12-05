@@ -60,7 +60,9 @@ const prune = setInterval(() => {
     if (value.expiry <= Date.now()) sessions.delete(key);
 }, 60000);
 prune.unref();
+await mkdir(".local", { recursive: true, mode: 0o700 });
 const upstream = createSellerServer({
+  enquiryDbPath: process.env.WAKILKU_ENQUIRY_DB ?? ".local/enquiries.sqlite",
   pool,
   allowedOrigin: origin,
   firebaseSessions,
@@ -121,9 +123,12 @@ const server = createServer(async (req, res) => {
       return fail(403, "origin_or_content_type");
     const sourceDetail =
       !write && /^\/api\/sources\/([a-z0-9-]{1,100})$/.exec(req.url);
-    const target = sourceDetail
-      ? "/v1/source-observations/" + sourceDetail[1]
-      : routes.get(req.method + " " + req.url);
+    const inboxRoute = req.method === "GET"
+      ? /^\/api\/(enquiries(?:\?before=[a-f0-9-]+)?)$/i.exec(req.url)
+      : req.method === "POST" && /^\/api\/(enquiries\/[a-f0-9-]+\/handle)$/i.exec(req.url);
+    let target = routes.get(req.method + " " + req.url);
+    if (sourceDetail) target = "/v1/source-observations/" + sourceDetail[1];
+    if (inboxRoute) target = "/v1/seller/" + inboxRoute[1];
     if (!write && req.url === "/api/auth-options") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ data: { rehearsal } }));
@@ -263,7 +268,6 @@ await new Promise((resolve, reject) => {
   server.listen(port, "127.0.0.1", resolve);
 });
 if (rehearsal) {
-  await mkdir(".local", { recursive: true, mode: 0o700 });
   await writeFile(".local/owner-code", ownerCode + "\n", { mode: 0o600 });
   await chmod(".local/owner-code", 0o600);
 }

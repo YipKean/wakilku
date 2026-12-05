@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { createEnquiryReceiver } from '../../seller-agent/enquiries.mjs'
 import { once } from 'node:events'
 import test from 'node:test'
 import sharp from 'sharp'
@@ -34,6 +38,119 @@ async function database(run) {
 }
 async function listen(server) {server.listen(0,'127.0.0.1');await once(server,'listening');return `http://127.0.0.1:${server.address().port}`}
 async function close(server) {if(server?.listening){server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}}
+
+test('seller inbox scopes reads and handling to the current shop', async t => database(async pool => {
+  await migrate(pool)
+  await seed(pool)
+  const seller = await provisionSession(pool, 'seller')
+  const other = await provisionSession(pool, 'other-seller')
+  const buyer = await provisionSession(pool, 'buyer')
+  const dir = await mkdtemp(join(tmpdir(), 'seller-inbox-'))
+  const enquiryDbPath = join(dir, 'receipts.sqlite')
+  const ownId = randomUUID(), otherId = randomUUID(), missing = randomUUID()
+  const terms = 'a'.repeat(64), received = '2026-01-10T12:00:00.000Z'
+  // Open a receipt file created by the previous receiver, before handled state existed.
+  const db = new DatabaseSync(enquiryDbPath)
+  db.exec(`CREATE TABLE product_enquiries (
+    request_id TEXT PRIMARY KEY COLLATE NOCASE, business_id TEXT NOT NULL, product_id TEXT NOT NULL,
+    terms_version TEXT NOT NULL, topic TEXT NOT NULL, created_at TEXT NOT NULL)`)
+  const insert = db.prepare('INSERT INTO product_enquiries VALUES (?, ?, ?, ?, ?, ?)')
+  insert.run(ownId, fixture.businessId, fixture.productId, terms, 'availability', received)
+  insert.run(otherId, fixture.otherBusinessId, randomUUID(), terms, 'pickup', '2026-01-11T12:00:00.000Z')
+  let server = createSellerServer({pool, enquiryDbPath}), base = await listen(server)
+  async function request(token, path = '', body) {
+    const response = await fetch(base + '/v1/seller/enquiries' + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { ...(token && {Authorization: 'Bearer ' + token}), ...(body && {'Content-Type': 'application/json'}) },
+      body: JSON.stringify(body)
+    })
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    const result = await response.json()
+    return {status: response.status, data: result.data ?? result.error}
+  }
+  try {
+    await t.test('sellers can list and read only their own receipts', async () => {
+      for (const [token, own, foreign] of [[seller, ownId, otherId], [other, otherId, ownId]]) {
+        const list = await request(token)
+        assert.equal(list.status, 200)
+        assert.deepEqual(list.data.entries.map(e => e.request_id), [own])
+        assert.equal(list.data.next_before, null)
+        const detail = await request(token, '/' + own)
+        assert.equal(detail.status, 200)
+        assert.deepEqual(detail.data, list.data.entries[0])
+        assert.equal(detail.data.handled_at, null)
+        const denied = await request(token, '/' + foreign)
+        assert.deepEqual(denied, {status: 404, data: {code: 'not_found'}})
+        assert.deepEqual(denied, await request(token, '/' + missing))
+      }
+      for (const [token, status] of [[null, 401], [buyer, 403]]) {
+        assert.equal((await request(token)).status, status)
+        assert.equal((await request(token, '/' + ownId)).status, status)
+        assert.equal((await request(token, '/' + ownId + '/handle', {})).status, status)
+      }
+    })
+    await t.test('knowing the other receipt ID cannot mark it handled', async () => {
+      for (const [token, foreign] of [[seller, otherId], [other, ownId]]) {
+        const denied = await request(token, '/' + foreign + '/handle', {})
+        assert.deepEqual(denied, {status: 404, data: {code: 'not_found'}})
+        assert.deepEqual(denied, await request(token, '/' + missing + '/handle', {}))
+      }
+      assert.equal((await request(other, '/' + ownId + '/handle', {business_id: fixture.businessId})).status, 400)
+      assert.equal((await request(seller, '/' + ownId)).data.handled_at, null)
+      assert.equal((await request(other, '/' + otherId)).data.handled_at, null)
+    })
+    await t.test('handling once survives concurrent retries, restart and receiver replay', async () => {
+      const [first, retry] = await Promise.all([request(seller, '/' + ownId + '/handle', {}),
+        request(seller, '/' + ownId + '/handle', {})])
+      assert.equal(first.status, 200)
+      assert.ok(Number.isFinite(Date.parse(first.data.handled_at)))
+      assert.deepEqual(retry, first)
+      assert.deepEqual(db.prepare('SELECT handled_by FROM handled_enquiries').all().map(row => row.handled_by), [fixture.sellerId])
+      await close(server)
+      server = createSellerServer({pool, enquiryDbPath})
+      base = await listen(server)
+      const receiver = createEnquiryReceiver({shopId: fixture.businessId, dbPath: enquiryDbPath, catalogue: () => {throw Error('offline')}})
+      try {
+        const {port} = await receiver.listen()
+        const replay = await fetch('http://127.0.0.1:' + port + '/enquiries', {method: 'POST',
+          headers: {'Content-Type':'application/json', 'Idempotency-Key':ownId},
+          body: JSON.stringify({type:'product_enquiry', request_id:ownId, business_id:fixture.businessId,
+            product_id:fixture.productId, terms_version:terms, topic:'availability'})})
+        assert.equal(replay.status, 200)
+        assert.equal((await replay.json()).status, 'accepted')
+      } finally { await receiver.close() }
+      assert.deepEqual(await request(seller, '/' + ownId + '/handle', {}), first)
+      assert.deepEqual((await request(seller)).data.entries, [first.data])
+      assert.equal((await request(other, '/' + otherId)).data.handled_at, null)
+      assert.equal((await request(other, '/' + ownId)).status, 404)
+      assert.equal((await request(other, '/' + ownId + '/handle', {})).status, 404)
+      const otherHandled = await request(other, '/' + otherId + '/handle', {})
+      assert.equal(otherHandled.status, 200)
+      assert.ok(otherHandled.data.handled_at)
+      assert.deepEqual(await request(seller, '/' + ownId), first)
+    })
+    await t.test('older pages and cursors stay shop scoped even when receipt times match', async () => {
+      const ids = new Set([ownId])
+      for (let i = 0; i < 45; i++) {
+        const id = randomUUID()
+        insert.run(id, fixture.businessId, fixture.productId, terms, 'pack_options', received)
+        ids.add(id)
+      }
+      const first = (await request(seller)).data
+      assert.ok(first.next_before)
+      const second = (await request(seller, '?before=' + first.next_before)).data
+      assert.equal(second.next_before, null)
+      const seen = [...first.entries, ...second.entries].map(e => e.request_id)
+      assert.equal(seen.length, ids.size)
+      assert.deepEqual(new Set(seen), ids)
+      assert.deepEqual((await request(seller, '?before=' + otherId)).data, {entries: [], next_before: null})
+    })
+  } finally {
+    await close(server)
+    db.close()
+    await rm(dir, {recursive: true, force: true})
+  }
+}))
 
 test('seller profile links require scoped exact review and commit with audit/outbox; maps stay explicit',async()=>database(async pool=>{
   await migrate(pool);await seed(pool)
