@@ -312,7 +312,18 @@ body.public .store { border-radius: .75rem; border-top-width: 1px; }
 
 @media (max-width: 35rem) {
   body[data-stage] main { margin-block-start: 1rem; }
-  .site-bar .language-switch { margin-inline-start: auto; }
+  header.site-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: .65rem;
+  }
+  .site-bar .language-switch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .site-bar .language-switch button { padding-inline: .18rem; overflow-wrap: anywhere; }
   .entry-panel .primary { width: 100%; }
   .review-bar { padding: .75rem; gap: .5rem; }
   .sample-rail .sample-link { min-height: 4rem; }
