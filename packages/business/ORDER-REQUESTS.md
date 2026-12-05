@@ -18,7 +18,7 @@ Existing envelope `{success:true,data,meta:{request_id}}`, origin protection and
 POST body:
 
 ```json
-{"product_id":"00000000-0000-4000-8000-000000000003","expected_revision":2,"quantity":2,"confirmed":true}
+{"product_id":"00000000-0000-4000-8000-000000000003","expected_revision":2,"quantity":2,"confirmed":true,"contact":{"name":"Test Buyer","destination":"buyer@example.test"}}
 ```
 
 Use the actual product ID/revision returned by the public catalogue; the illustrative ID above is not a guaranteed current listing. Prices/totals, buyer identity and arbitrary fields are rejected in input. Quantity must be a positive safe integer. Current shop/product must be published; an explicitly out-of-stock product is unavailable. Unknown availability permits only a request for seller handling, never a stock promise. Changed product revision returns409. The code snapshots the current published terms and calculates integer-sen total, rejecting overflow.
@@ -59,3 +59,5 @@ DATABASE_URL=postgres://postgres@127.0.0.1:55439/wakilku_t1 node --test packages
 This executable proof creates a fresh database, upgrades10→11, provisions two distinct guests, publishes only the fictional fixture through seller review/confirm, creates requests through authenticated HTTP, and observes them through the owning seller dashboard. It verifies empty lists, RM28 ×2 =5600sen, box/10, seller/buyer role denial, cross-shop and cross-guest privacy, invalid/overflow/tampered input, stale revision, concurrent replay, outbox rollback, reconnection, withdrawal, session revocation/expiry and directory visibility. The disposable database is removed afterward. Real scraped merchants are never published by this proof.
 
 UI/BFF and consumer verification belong to PM/buyer engineering. No payment provider, checkout reservation, acceptance/status-update UI or customer messaging is added. No commit or push by T1.
+
+New requests require a buyer name and a phone number or email. Only the owning seller and guest can read contact details on the individual receipt. The list, audit and outbox omit them. Older receipts remain readable.

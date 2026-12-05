@@ -26,7 +26,9 @@ export default function OwnerLogin({ locale, t, busy, run, api, load }) {
       .then((data) => setRehearsal(data.rehearsal))
       .catch(() => {});
   }, [api]);
+  const [popupIssue, setPopupIssue] = useState(false);
   async function googleLogin() {
+    setPopupIssue(false);
     auth.languageCode = locale;
     try {
       const { user } = await signInWithPopup(
@@ -35,6 +37,12 @@ export default function OwnerLogin({ locale, t, busy, run, api, load }) {
         browserPopupRedirectResolver
       );
       await api("google-login", "POST", { idToken: await user.getIdToken() });
+    } catch (error) {
+      if (["auth/popup-blocked", "auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/operation-not-supported-in-this-environment"].includes(error.code)) {
+        setPopupIssue(true);
+        return;
+      }
+      throw error;
     } finally {
       await signOut(auth);
     }
@@ -45,7 +53,8 @@ export default function OwnerLogin({ locale, t, busy, run, api, load }) {
       <Button disabled={busy} onClick={() => run(googleLogin)}>
         {t("googleLogin")}
       </Button>
-      <p className="auth-hint">{t("emulatorHelp")}</p>
+      {popupIssue && <p role="alert">{t("popupHelp")}</p>}
+      <p className="auth-hint">{t("accountHelp")}</p>
       {rehearsal && (
         <details>
           <summary>{t("rehearsal")}</summary>

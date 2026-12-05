@@ -1,20 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
 import { wording } from "./copy.mjs";
 
+import {
+  fixtureDestination,
+  mapDestination,
+  publicDestination,
+} from "./destinations.mjs";
+export { publicDestination } from "./destinations.mjs";
+
 const channels = ["social", "contact", "website", "marketplace", "custom"];
 const channelKey = (kind) => (kind === "contact" ? "contactChannel" : kind);
-export function publicDestination(value) {
-  if (!URL.canParse(value)) return false;
-  const url = new URL(value);
-  return (
-    url.protocol === "https:" &&
-    !url.username &&
-    !url.password &&
-    !/(^|\.)(linktr\.ee|linktree\.com)\.?$/i.test(url.hostname)
-  );
-}
 
-export default function ProfileLinks({ locale, api, onDenied, refreshShop, requestedKind }) {
+export default function ProfileLinks({
+  locale,
+  api,
+  onDenied,
+  refreshShop,
+  requestedKind,
+}) {
   const t = (key) => wording(locale, key);
   const [record, setRecord] = useState(null);
   const [links, setLinks] = useState([]);
@@ -22,6 +25,7 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop, reque
   const [review, setReview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [issues, setIssues] = useState({});
   const [version, setVersion] = useState(0);
   const heading = useRef(null);
   const addFocus = useRef(false);
@@ -29,22 +33,38 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop, reque
 
   const request = useRef(requestedKind);
   const requestedFocus = useRef(null);
-  function adopt(data) {
+  function adopt(data, initial = false) {
     setRecord(data);
-    const rows = data.draft.links.map(link => ({ ...link, id: crypto.randomUUID() }));
+    const rows = data.draft.links
+      .filter((link) => !fixtureDestination(link.url))
+      .map((link) => ({ ...link, id: crypto.randomUUID() }));
     const kind = request.current;
     if (kind) {
-      let row = rows.find(link => link.kind === kind);
+      let row = rows.find((link) => link.kind === kind);
       if (!row && rows.length < 50) {
-        row = { id: crypto.randomUUID(), kind, label: t("section_" + kind), url: "" };
+        row = {
+          id: crypto.randomUUID(),
+          kind,
+          label: t("section_" + kind),
+          url: "",
+        };
         rows.push(row);
       }
       requestedFocus.current = row?.id;
       request.current = null;
     }
+    if (initial && !rows.length && data.draft.revision === 1) {
+      rows.push({
+        id: crypto.randomUUID(),
+        kind: "website",
+        label: "",
+        url: "",
+      });
+    }
     setLinks(rows);
     setVisibility(data.draft.location_visibility);
     setReview(null);
+    setIssues({});
   }
   function fail(error) {
     if (
@@ -65,7 +85,7 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop, reque
     let current = true;
     api("profile")
       .then((data) => {
-        if (current) adopt(data);
+        if (current) adopt(data, true);
       })
       .catch((error) => {
         if (current) fail(error);
@@ -101,6 +121,7 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop, reque
       visibility !== record.draft.location_visibility);
   function edit(id, field, value) {
     setMessage("");
+    setIssues({});
     setLinks(
       links.map((link) => (link.id === id ? { ...link, [field]: value } : link))
     );
@@ -115,6 +136,58 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop, reque
     } finally {
       setBusy(false);
     }
+  }
+  async function submit() {
+    if (busy) return;
+    const problems = {},
+      seen = new Set();
+    const prepared = links.map(({ id, kind, label, url }) => {
+      const raw = url.trim();
+      const destination = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/?#]|$)/i.test(raw)
+        ? "https://" + raw
+        : raw;
+      if (!label.trim()) problems["label-" + id] = "linkNameRequired";
+      if (!publicDestination(destination))
+        problems["url-" + id] = "linkUrlRequired";
+      else {
+        const normalized = new URL(destination).href;
+        if (seen.has(normalized)) problems["url-" + id] = "linkDuplicate";
+        else if (mapDestination(normalized) && visibility !== "public")
+          problems["map-consent"] = "mapConsentNeeded";
+        seen.add(normalized);
+      }
+      return { kind, label: label.trim(), url: destination };
+    });
+    setIssues(problems);
+    const first = Object.keys(problems)[0];
+    if (first) {
+      document.getElementById(first)?.focus();
+      return;
+    }
+    if (!dirty) {
+      const card = await api("profile/review", "POST", {
+        expected_revision: record.business.revision,
+        draft_revision: record.draft.revision,
+      });
+      setReview({ ...card, key: crypto.randomUUID() });
+      return;
+    }
+    await api("profile/draft", "PUT", {
+      draft_revision: record.draft.revision,
+      links: prepared,
+      location_visibility: visibility,
+    });
+    adopt(await api("profile"));
+    setMessage("privateSavedNext");
+  }
+  function issue(id) {
+    return (
+      issues[id] && (
+        <small id={id + "-error"} role="alert">
+          {t(issues[id])}
+        </small>
+      )
+    );
   }
   if (!record)
     return (
@@ -134,7 +207,25 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop, reque
     );
   return (
     <section className="profile-links">
-      {message && <p role="status">{t(message)}</p>}
+      {message && (
+        <p role="status">
+          {t(message)}{" "}
+          {["revision_conflict", "invalid_or_expired_approval"].includes(
+            message
+          ) && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setMessage("");
+                setVersion((n) => n + 1);
+              }}
+            >
+              {t("retry")}
+            </button>
+          )}
+        </p>
+      )}
       {review ? (
         <div className="profile-link-review review-card">
           <h2 tabIndex={-1} ref={heading}>
@@ -206,23 +297,10 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop, reque
         <form
           className="profile-link-editor"
           ref={form}
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            run(async () => {
-              if (
-                list.some(
-                  (link) => !publicDestination(link.url) || !link.label.trim()
-                )
-              )
-                throw Error("invalid_link");
-              await api("profile/draft", "PUT", {
-                draft_revision: record.draft.revision,
-                links: list,
-                location_visibility: visibility,
-              });
-              adopt(await api("profile"));
-              setMessage("saved");
-            });
+            run(submit);
           }}
         >
           <h2 tabIndex={-1} ref={heading}>
@@ -251,21 +329,40 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop, reque
                 {t("title")}
                 <input
                   required
+                  id={"label-" + link.id}
+                  aria-invalid={Boolean(issues["label-" + link.id])}
+                  aria-describedby={
+                    issues["label-" + link.id]
+                      ? "label-" + link.id + "-error"
+                      : undefined
+                  }
                   maxLength={160}
                   value={link.label}
                   onChange={(e) => edit(link.id, "label", e.target.value)}
                 />
+                {issue("label-" + link.id)}
               </label>
               <label>
                 {t("destination")}
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="go"
+                  aria-invalid={Boolean(issues["url-" + link.id])}
+                  aria-describedby={
+                    issues["url-" + link.id]
+                      ? "url-" + link.id + "-error"
+                      : undefined
+                  }
                   id={"url-" + link.id}
                   required
                   maxLength={2048}
                   value={link.url}
                   onChange={(e) => edit(link.id, "url", e.target.value)}
                 />
+                {issue("url-" + link.id)}
               </label>
               <button
                 type="button"
@@ -299,33 +396,25 @@ export default function ProfileLinks({ locale, api, onDenied, refreshShop, reque
           </button>
           <label>
             <input
+              id="map-consent"
               type="checkbox"
+              aria-invalid={Boolean(issues["map-consent"])}
+              aria-describedby={
+                issues["map-consent"] ? "map-consent-error" : undefined
+              }
               disabled={busy}
               checked={visibility === "public"}
-              onChange={(e) =>
-                setVisibility(e.target.checked ? "public" : "private")
-              }
+              onChange={(e) => {
+                setIssues({});
+                setVisibility(e.target.checked ? "public" : "private");
+              }}
             />
             {t("publicLocation")}
           </label>
+          {issue("map-consent")}
           <div className="actions">
-            <button type="submit" disabled={!dirty || busy}>
-              {t("save")}
-            </button>
-            <button
-              type="button"
-              disabled={dirty || busy}
-              onClick={() =>
-                run(async () => {
-                  const card = await api("profile/review", "POST", {
-                    expected_revision: record.business.revision,
-                    draft_revision: record.draft.revision,
-                  });
-                  setReview({ ...card, key: crypto.randomUUID() });
-                })
-              }
-            >
-              {t("reviewLinks")}
+            <button type="submit" disabled={busy}>
+              {t(dirty ? "save" : "reviewLinks")}
             </button>
           </div>
         </form>

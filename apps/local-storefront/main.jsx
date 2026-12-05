@@ -4,10 +4,13 @@ import { Button } from "../../packages/ui/src/components/ui/button.jsx";
 import { Card } from "../../packages/ui/src/components/ui/card.jsx";
 import { wording, pack } from "./copy.mjs";
 import SellerInbox from "./SellerInbox.jsx";
-import ConnectedAssistant from "./ConnectedAssistant.jsx";
-import { BuyerOrder, SellerOrders } from "./Orders.jsx";
-import SourceDirectory from "./SourceDirectory.jsx";
-import shopArt from "./ah-bakes-art.jpg";
+import SellerDesk from "./SellerDesk.jsx";
+import SellerSetup from "./SellerSetup.jsx";
+import { Progress, ShopLinkForm } from "./ImportPreview.jsx";
+import Shops from "./Shops.jsx";
+import OwnerOrders from "./OwnerOrders.jsx";
+import BuyerOrderRequest from "./BuyerOrderRequest.jsx";
+import ShopInChatGPT from "./ShopInChatGPT.jsx";
 import "../../output/virtual-connectors/shop-icons.js";
 import logo from "../../assets/brand/logo.svg";
 import ProfileLinks, { publicDestination } from "./ProfileLinks.jsx";
@@ -90,16 +93,13 @@ function Icon({ name }) {
     />
   );
 }
-const shopArtwork = { "00000000-0000-4000-8000-000000000001": shopArt };
 const languageNames = {
   "ms-MY": "Bahasa",
   "en-MY": "Language",
   "zh-Hans-MY": "语言",
   "ta-MY": "மொழி",
 };
-function MerchantHeader({ shop, owner, locale, setLocale }) {
-  const [failedArt, setFailedArt] = useState();
-  const art = shopArtwork[shop?.id];
+function MerchantHeader({ shop, owner, locale, setLocale, subtitle, guestTitle }) {
   const initials = shop?.name
     .trim()
     .split(/\s+/u)
@@ -108,23 +108,15 @@ function MerchantHeader({ shop, owner, locale, setLocale }) {
     .join("");
   return (
     <header className="merchant-head">
+      {!shop && subtitle && <div className="merchant-identity">
+        <div><h1>{guestTitle || subtitle}</h1>{guestTitle && subtitle !== guestTitle && <p>{subtitle}</p>}</div>
+      </div>}
       {shop && (
         <div className="merchant-identity">
-          {art && failedArt !== art ? (
-            <img
-              className="merchant-art"
-              src={art}
-              alt=""
-              onError={() => setFailedArt(art)}
-            />
-          ) : (
-            <span className="merchant-initials" aria-hidden="true">
-              {initials}
-            </span>
-          )}
+          <span className="merchant-initials" aria-hidden="true">{initials}</span>
           <div>
             <h1>{shop.name}</h1>
-            <p>{owner ? wording(locale, "workspace") : shop.description}</p>
+            <p>{subtitle || (owner ? wording(locale, "workspace") : shop.description)}</p>
           </div>
         </div>
       )}
@@ -167,7 +159,7 @@ function MerchantHeader({ shop, owner, locale, setLocale }) {
     </header>
   );
 }
-function Buyer({ locale, catalogue, error, refreshShop }) {
+function Buyer({ locale, catalogue, error }) {
   const t = labels[locale],
     shop = catalogue?.businesses[0];
   return (
@@ -185,6 +177,7 @@ function Buyer({ locale, catalogue, error, refreshShop }) {
               <Icon name="location" /> <b>{t[1]}</b> · {shop.service_area}
             </p>
           )}
+          <ShopInChatGPT key={shop.id + locale} shop={shop} products={catalogue.products} locale={locale} />
           <section className="shop-catalogue" aria-label={t[2]}>
             {!catalogue.products.length && <p>{t[3]}</p>}
             {catalogue.products.map((p) => (
@@ -210,11 +203,11 @@ function Buyer({ locale, catalogue, error, refreshShop }) {
                     }
                   </p>
                 </div>
-                <BuyerOrder api={api} product={p} locale={locale} refreshShop={refreshShop} />
+                <BuyerOrderRequest product={p} locale={locale} api={api}/>
               </article>
             ))}
           </section>
-          {!!shop.links.length && (
+          {shop.links.some(link => publicDestination(link.url)) && (
             <section className="shop-resources" aria-label={t[4]}>
               <div className="resource-grid">
                 {shop.links
@@ -255,11 +248,23 @@ const editable = [
   "tags",
   "availability",
 ];
-function Owner({ locale, catalogue, refreshShop }) {
+function Owner({ locale, catalogue, refreshShop, setOwnerShop }) {
   const t = (k) => wording(locale, k);
-  const [section, setSection] = useState(() => ({
-    "/owner/orders": "orders", "/owner/assistant": "assistant",
-  })[location.pathname] ?? "shop");
+  const selectedId = new URLSearchParams(location.hash.slice(1)).get("product");
+  const itemPath = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(selectedId ?? "")
+    ? "setup/products/" + selectedId : null;
+  const productRoute = action => itemPath ? itemPath + (action ? "/" + action : "") : action || "owner";
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [reading, setReading] = useState(false);
+  async function startImport() {
+    setReading(true);
+    try {
+      await api("setup/claim", "POST", {});
+      const job = await api("setup/imports", "POST", { source_url: sourceUrl.trim() });
+      location.assign("/owner/setup#import=" + job.import_id);
+    } finally { setReading(false); }
+  }
+  const [section, setSection] = useState(location.hash === "#links" ? "links" : "shop");
   const [requestedKind, setRequestedKind] = useState(null);
   const sectionPlan = storefrontSections(catalogue?.businesses[0], catalogue?.products);
   function openLinks(kind = null) {
@@ -267,18 +272,17 @@ function Owner({ locale, catalogue, refreshShop }) {
     setSection("links");
   }
   const onDenied = React.useCallback(() => {
+    setOwnerShop(null);
     setRecord(null);
     setLocked(true);
     setEditing(false);
     setReview(null);
     setSection("shop");
     setFields(null);
-    setSource("");
     setNotice("owner_session_required");
-  }, []);
-  const [editing, setEditing] = useState(false);
-  const [price, setPrice] = useState(""),
-    [source, setSource] = useState("");
+  }, [setOwnerShop]);
+  const [editing, setEditing] = useState(Boolean(itemPath));
+  const [price, setPrice] = useState("");
   const [record, setRecord] = useState(),
     [locked, setLocked] = useState(false);
   const [fields, setFields] = useState(),
@@ -316,7 +320,9 @@ function Owner({ locale, catalogue, refreshShop }) {
     if (review) reviewHeading.current?.focus();
   }, [review]);
   async function load() {
-    const current = await api("owner");
+    const [current,profile] = await Promise.all([api(productRoute()),api("profile")]);
+    if (current.product.business_id !== profile.business.id) throw Error("forbidden");
+    setOwnerShop(profile.business);
     setLocked(false);
     setRecord(current);
     setPrice((current.draft.data.price_minor / 100).toFixed(2));
@@ -337,6 +343,7 @@ function Owner({ locale, catalogue, refreshShop }) {
           e.message
         )
       ) {
+        setOwnerShop(null);
         setLocked(true);
         setRecord(null);
       }
@@ -378,6 +385,7 @@ function Owner({ locale, catalogue, refreshShop }) {
         </React.Suspense>
       )}
       <div className="owner-links">
+        <a href="/owner/setup">{t("setupShop")}</a>
         <a href="/">{t("public")} ↗</a>
         {record && (
           <button
@@ -386,12 +394,12 @@ function Owner({ locale, catalogue, refreshShop }) {
             onClick={() =>
               run(async () => {
                 await api("logout", "POST", {});
+                setOwnerShop(null);
                 setRecord(null);
                 setFields(null);
                 setReview(null);
                 setEditing(false);
                 setSection("shop");
-                setSource("");
                 setLocked(true);
               })
             }
@@ -400,31 +408,24 @@ function Owner({ locale, catalogue, refreshShop }) {
           </button>
         )}
       </div>
-      {record && (
-        <nav className="workspace-tabs" aria-label={t("workspace")}>
-          {Object.entries({shop: "manageListing", assistant: "sellerAssistant", enquiries: "enquiries", orders: "orders", sources: "allSources"}).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              disabled={busy}
-              aria-current={
-                section === key || (section === "links" && key === "shop")
-                  ? "page"
-                  : undefined
-              }
-              onClick={() => {
-                setSection(key);
-                const path = ["assistant", "orders"].includes(key) ? "/owner/" + key : "/owner";
-                window.history.replaceState(null, "", path);
-                setReview(null);
-                setNotice("");
-              }}
-            >
-              {t(label)}
-            </button>
-          ))}
-        </nav>
-      )}
+      {record && !itemPath && !editing && section === "shop" && <>
+        <ShopLinkForm t={t} url={sourceUrl} onChange={setSourceUrl} busy={busy} onSubmit={() => run(startImport)} />
+        {reading && <Progress>{t("readingPage")} · {new URL(sourceUrl).hostname}</Progress>}
+      </>}
+      {record && <section className="owner-agents">
+        <h2>{t("yourAgents")}</h2>
+        <div className="owner-links">
+
+          {itemPath && <a href={"/owner/setup#product=" + selectedId}>{t("returnPreview")}</a>}
+          <a href={itemPath ? "/owner/assistant#product=" + selectedId : "/owner/assistant"}>{t("openDesk")}</a>
+        </div>
+      </section>}
+      {record && <nav className="workspace-tabs" aria-label={t("workspace")}>
+        <button aria-current={section === "shop" ? "page" : undefined} onClick={() => { setSection("shop"); setReview(null); }}>{t("manageListing")}</button>
+        <button aria-current={section === "enquiries" ? "page" : undefined} onClick={() => setSection("enquiries")}>{t("enquiries")}</button>
+        <button aria-current={section === "links" ? "page" : undefined} onClick={() => openLinks()}>{t("editLinks")}</button>
+      </nav>}
+      {record && section === "enquiries" && <SellerInbox api={api} locale={locale} products={[record.product, ...(catalogue?.products ?? [])]} onDenied={onDenied}/>}
       {record && section === "links" && (
         <ProfileLinks
           requestedKind={requestedKind}
@@ -433,18 +434,6 @@ function Owner({ locale, catalogue, refreshShop }) {
           onDenied={onDenied}
           refreshShop={refreshShop}
         />
-      )}
-      {record && section === "enquiries" && (
-        <SellerInbox api={api} locale={locale} products={[record.product, ...(catalogue?.products ?? [])]} onDenied={onDenied} />
-      )}
-      {record && section === "assistant" && (
-        <ConnectedAssistant api={api} locale={locale} productId={record.product.id} onDenied={onDenied} refreshShop={refreshShop} />
-      )}
-      {record && section === "orders" && (
-        <SellerOrders api={api} locale={locale} onDenied={onDenied} />
-      )}
-      {record && section === "sources" && (
-        <SourceDirectory api={api} locale={locale} onDenied={onDenied} />
       )}
       {record && section === "shop" && (
         <div className="owner-tasks">
@@ -503,51 +492,7 @@ function Owner({ locale, catalogue, refreshShop }) {
                   {t("editLinks")}
                 </button>
               )}
-              <form
-                className="entry-panel"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  run(async () => {
-                    await api("import", "POST", {
-                      draft_revision: record.draft.revision,
-                      source_url: source,
-                      snapshot_id: "ah-bakes-v1",
-                    });
-                    await load();
-                    setEditing(true);
-                    setNotice("imported");
-                  });
-                }}
-              >
-                <h2>{t("importTitle")}</h2>
-                <p>{t("sampleHelp")}</p>
-                <div className="source-row">
-                  <label>
-                    {t("source")}
-                    <input
-                      required
-                      type="url"
-                      placeholder="https://ah-bakes.example/"
-                      value={source}
-                      onChange={(e) => setSource(e.target.value)}
-                    />
-                  </label>
 
-                  <Button
-                    type="button"
-                    className="sample-fill"
-                    aria-label={t("sample")}
-                    onClick={() => setSource("https://ah-bakes.example/")}
-                  >
-                    <Icon name="link" /> {t("sample")}
-                  </Button>
-                </div>
-                <div className="actions">
-                  <Button aria-label={t("import")} disabled={busy || dirty}>
-                    {t("import")} <Icon name="arrow" />
-                  </Button>
-                </div>
-              </form>
             </>
           )}
 
@@ -634,7 +579,7 @@ function Owner({ locale, catalogue, refreshShop }) {
                       if (!/^\d+(?:\.\d{1,2})?$/.test(price))
                         throw Error("money");
                       const [rm, sen = ""] = price.split(".");
-                      await api("draft", "PUT", {
+                      await api(productRoute("draft"), "PUT", {
                         draft_revision: record.draft.revision,
                         fields: {
                           ...fields,
@@ -655,7 +600,7 @@ function Owner({ locale, catalogue, refreshShop }) {
                   onClick={() =>
                     run(async () =>
                       setReview({
-                        card: await api("review", "POST", {
+                        card: await api(productRoute("review"), "POST", {
                           action,
                           expected_revision: record.product.revision,
                           draft_revision: record.draft.revision,
@@ -721,7 +666,7 @@ function Owner({ locale, catalogue, refreshShop }) {
                   run(async () => {
                     const c = review.card;
                     await api(
-                      c.action === "publish" ? "publish" : "unpublish",
+                      productRoute(c.action === "publish" ? "publish" : "unpublish"),
                       "POST",
                       {
                         approval_id: c.approval_id,
@@ -760,6 +705,12 @@ function Owner({ locale, catalogue, refreshShop }) {
   );
 }
 function App() {
+  const [fragment, setFragment] = useState(location.hash);
+  useEffect(() => {
+    const changed = () => setFragment(location.hash);
+    addEventListener("hashchange", changed);
+    return () => removeEventListener("hashchange", changed);
+  }, []);
   const [locale, setLocale] = useState(() =>
     Object.hasOwn(labels, localStorage.getItem("wk-language"))
       ? localStorage.getItem("wk-language")
@@ -770,7 +721,14 @@ function App() {
     localStorage.setItem("wk-language", locale);
   }, [locale]);
 
-  const owner = ["/owner", "/owner/orders", "/owner/assistant"].includes(location.pathname);
+  const productFragment = new URLSearchParams(fragment.slice(1)).get("product");
+  const contextHash = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(productFragment ?? "") ? "#product=" + productFragment : "";
+  const setup = location.pathname === "/owner/setup";
+  const desk = location.pathname === "/owner/assistant";
+  const shops = location.pathname === "/shops";
+  const orders = location.pathname === "/owner/orders";
+  const owner = desk || setup || orders || location.pathname === "/owner";
+  const [ownerShop, setOwnerShop] = useState(null);
   const [catalogue, setCatalogue] = useState(),
     [error, setError] = useState("");
   const refreshShop = React.useCallback(async () => {
@@ -782,12 +740,18 @@ function App() {
     }
   }, []);
   useEffect(() => {
-    refreshShop();
-  }, [refreshShop]);
+    if (!desk && !setup && !orders && !shops) refreshShop();
+  }, [refreshShop, setup, desk, orders, shops]);
   return (
     <div className={owner ? "owner-workspace" : "shop-front"}>
+      {orders ? <OwnerOrders {...{ api, locale, setLocale, MerchantHeader, OwnerLogin }}/> :
+        shops ? <Shops {...{ api, locale, setLocale, MerchantHeader, OwnerLogin }}/> :
+        desk ? <SellerDesk key={fragment} {...{ api, locale, setLocale, MerchantHeader, OwnerLogin }}/> :
+        setup ? <SellerSetup key={fragment} {...{ api, locale, setLocale, MerchantHeader, OwnerLogin }} availabilityNames={labels[locale].slice(5, 9)} /> : <>
       <MerchantHeader
-        shop={catalogue?.businesses[0]}
+        shop={owner ? ownerShop : catalogue?.businesses[0]}
+        guestTitle={owner ? wording(locale, "workspace") : undefined}
+        subtitle={owner && !ownerShop ? wording(locale, "returnOwner") : undefined}
         owner={owner}
         locale={locale}
         setLocale={setLocale}
@@ -795,15 +759,22 @@ function App() {
       {owner ? (
         <>
           {error && <p role="alert">{wording(locale, "failure")}</p>}
-          <Owner
+          <Owner key={fragment}
             locale={locale}
             catalogue={catalogue}
             refreshShop={refreshShop}
+            setOwnerShop={setOwnerShop}
           />
         </>
       ) : (
-        <Buyer locale={locale} catalogue={catalogue} error={error} refreshShop={refreshShop} />
+        <Buyer locale={locale} catalogue={catalogue} error={error} />
       )}
+      </>}
+      <nav className="owner-links shop-owner-entry" aria-label={owner ? wording(locale, "workspace") : wording(locale, "shopsNav")}>
+        {(owner ? [["/owner","workspace"],["/owner/orders","ordersNav"],["/owner/assistant","sellerBot"],["/owner/setup","setupShop"],["/shops","shopsNav"]]
+          : [["/shops","shopsNav"],["/owner","workspace"]]).filter(([path]) => path !== location.pathname && !(location.pathname === "/owner" && path === "/owner/setup")).map(([path, key]) =>
+          <a href={path.startsWith("/owner") ? path + contextHash : path} key={path}>{wording(locale, key)}</a>)}
+      </nav>
       <footer>
         <img src={logo} width="82" height="20" alt="WakilKu" />
       </footer>
