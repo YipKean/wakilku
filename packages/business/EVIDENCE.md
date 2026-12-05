@@ -1,5 +1,13 @@
 # PostgreSQL execution evidence
 
+## Explicit sample import and rehearsal profile
+
+5 December 2026: PM approved the separately labelled Ah Bakes sample import. With Node 24.13.1 and the isolated wakilku-catalogue-read-routes PostgreSQL container, all 5 HTTP integration tests and 8 catalogue/DTO tests passed. Typecheck, 2 pinned catalogue-v1 compatibility tests and the root seed/reference validator passed. Initial integration execution with default Node 20 failed because the current buyer package imports node:sqlite; rerunning with installed Node 24 passed. Use Node 24 for release checks.
+
+New checks exercise the actual extractor through HTTP, saved evidence and private revision, invalid sources/body identity, buyer/other-shop rejection, stale retry, source-write rollback, retained pack, unchanged published projection after reimport, clean/upgrade migration 004, fresh clean business labels, exact-original profile cleanup/history and merchant-edit preservation. The route performs no network fetch. No frontend or presenter database was changed. The independent UX audit and browser-to-server integration remain with Seller engineering.
+
+Commands: PATH=/Users/tyh/.nvm/versions/node/v24.13.1/bin:$PATH DATABASE_URL=postgres://postgres@127.0.0.1:55439/wakilku_t1 npm --prefix packages/business run test:integration; same environment with npm --prefix packages/business test; npm --prefix packages/business run typecheck; node --test proposal/contracts/catalogue-v1/compat.test.mjs; uv run --with jsonschema python agamennon-codex/scripts/validate_contracts.py.
+
 ## Seeded storefront routes
 
 On 2026-12-05, T1 and Seller engineering agreed an authenticated seller product/draft GET, authenticated draft PUT and public catalogue GET. Typecheck, all 8 catalogue/DTO tests and all 3 HTTP integration tests passed against the separate wakilku-catalogue-read-routes PostgreSQL container. The new HTTP test reads both revisions, rejects buyer/other-shop access and invalid edits, saves privately, reloads, publishes, preserves RM28 after a private RM30 edit, then verifies product and business withdrawal through public GET. The existing integration continues to verify the real T3 MCP path. No frontend code or presenter database was changed.

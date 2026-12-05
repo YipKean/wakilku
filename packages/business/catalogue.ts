@@ -94,6 +94,26 @@ export class Catalogue {
     })
   }
 
+  async importSnapshot(context: Context, productId: string, expectedDraftRevision: number,
+    fields: Pick<Editable, 'name' | 'price_minor' | 'unit'>, source: object) {
+    revision(expectedDraftRevision)
+    return transaction(this.pool, async tx => {
+      await authorize(tx, context)
+      const current = await product(tx, context, productId)
+      const draft = (await tx.query('SELECT revision,data FROM product_drafts WHERE product_id=$1', [productId])).rows[0]
+      if (draft.revision !== expectedDraftRevision) throw new DomainError('revision_conflict')
+      const { id, business_id, status, revision: ignoredRevision, created_at, updated_at, ...retained } = draft.data
+      const data = edited(draft.data, { ...retained, ...fields })
+      data.status = 'pending_review'
+      data.revision = current.revision
+      data.updated_at = new Date().toISOString()
+      const result = await tx.query('UPDATE product_drafts SET revision=revision+1,data=$2 WHERE product_id=$1 RETURNING revision,data', [productId,data])
+      await tx.query('INSERT INTO private_import_evidence(product_id,draft_revision,business_id,actor_id,source) VALUES($1,$2,$3,$4,$5)',
+        [productId,result.rows[0].revision,context.businessId,context.actorId,source])
+      return draftResponse(result.rows[0],productId,context.businessId)
+    })
+  }
+
   async confirm(context: Context, command: Command): Promise<Product> {
     uuid(command.productId); uuid(command.approvalId); uuid(command.requestId)
     if (!['publish','withdraw'].includes(command.action) || typeof command.idempotencyKey !== 'string'

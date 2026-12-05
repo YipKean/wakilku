@@ -4,12 +4,13 @@ This demo wires T2's actual sellerConfirmation handler and catalogueApprovals po
 
 ## Start a fresh local demo
 
-Use a new Compose project name if you already changed the seed records in another rehearsal. Only one project can use port 55439 at a time.
+Use Node 24 for the full buyer integration suite (it imports node:sqlite). Use a new Compose project name if you already changed the seed records in another rehearsal. Only one project can use port 55439 at a time.
 
 ```sh
 docker compose -p wakilku-seller-demo -f packages/business/compose.yaml up -d --wait
 export DATABASE_URL=postgres://postgres@127.0.0.1:55439/wakilku_t1
 npm --prefix packages/business ci
+npm --prefix primitives/link-import ci
 npm --prefix packages/buyer-agent ci
 npm --prefix packages/business run migrate
 npm --prefix packages/business run seed
@@ -91,7 +92,24 @@ The following additive routes were agreed with Seller engineering for the seeded
 
 All responses remain no-store. Private buyer, other-shop and missing-session requests are denied. The frontend's server keeps the provisioned bearer private and protects its browser-facing mutations. It can proxy these routes; no database credentials or bearer token belong in browser assets. Review/publish/unpublish paths and bodies remain unchanged.
 
-The agreed frontend slice does not include import. The proposed next boundary is seller-supplied HTML plus source URL, explicit candidate selection and source evidence into a private proposal. Missing source IDs need manual matching, missing unit/pack fields need seller answers, and a later import must preserve approved public fields. URL fetching needs a separate supported-source/permission policy before enabling it. No import route is enabled by this change.
+### Import the explicit Ah Bakes sample
+
+PM and Seller engineering approved this separate local walkthrough capability on 5 December 2026. POST `/v1/seller/products/{id}/import` accepts exactly `{"draft_revision":1,"source_url":"https://ah-bakes.example/","snapshot_id":"ah-bakes-v1"}` with the same seller bearer. The UI must identify this as a fictional sample snapshot; the URL is its source identity, not a network destination. Arbitrary URLs, HTML, paths and snapshots are not accepted. Unsupported sources return 400 `unsupported_source`; offer manual entry.
+
+The server runs the existing link-import extractor on bundled `fixtures/ah-bakes-v1.html`. It imports name, integer-sen price and unit into the selected existing product's private draft, retaining its description, category, currency, pack quantity, media, tags and availability. Show those retained fields for seller review: the extractor did not discover them. The response data is `{draft:DraftResponse,source:{kind:'curated_snapshot',snapshot_id,url,sha256},imported_fields,missing_fields,retained_fields}`. The sample has no missing imported fields; this is not a general completeness claim.
+
+The draft revision and private evidence (source hash, extracted values, methods and excerpts) commit atomically. Stale retries return 409 and create no duplicate evidence. Buyer and other-shop requests fail. Existing public product values stay unchanged; publication still uses the existing exact-revision review and confirmation. The same canonical product UUID is preserved. Migration 004 adds `private_import_evidence` and `rehearsal_profile_history`; neither appears in public projections. A limited seller runtime needs INSERT on private_import_evidence in addition to existing grants. The administrative helper uses separate migration/operator privileges. No new public or buyer grant is required.
+
+### Clean the rehearsal business labels
+
+Fresh seed now uses Ah Bakes / Home bakery in Puchong / Contact seller, retaining fictional provenance in the fixture files and this runbook. To clean an existing dedicated local rehearsal DB after migration 004, with DATABASE_URL already set:
+
+```sh
+npm --prefix packages/business run migrate
+WAKILKU_DEDICATED_REHEARSAL_DB=yes node packages/business/rehearsal-profile.mjs
+```
+
+The helper requires a loopback `wakilku_` database and explicit rehearsal flag. It locks the canonical business, compares its entire JSON with the original fixture, saves that old JSON in private history and increments the business revision. Changed merchant rows and already-clean rows are skipped. It never resets the database, changes a product, alters its approval history or publishes a private draft. Only run on the dedicated rehearsal database; no presenter reset is needed.
 
 POST /v1/products/{id}/review accepts only action, expected_revision and draft_revision. POST /publish and /unpublish accept only approval_id, expected_revision, draft_revision and confirmed=true, plus an Idempotency-Key header. Actor, shop and role fields in the body are rejected. X-Request-ID is generated server-side. Responses use the seed success/error envelope, no-store caching and generic messages for unexpected database errors.
 
@@ -111,7 +129,7 @@ The new suite checks a clean database and an upgrade from tracked migration 001,
 
 Migration 002 is byte-for-byte T2's proposed catalogue-approvals.sql. Migration 003 adds the local demo session store and revokes PUBLIC privileges on both private tables. Existing tracked 001 databases upgrade without changing their records. An untracked manually installed approval table is not silently adopted; migrate that test setup through its owning lane.
 
-T2 follow-up: its existing test setup still executes the proposal CREATE TABLE after migrate(). It now fails with duplicate relation 42P07. T2 should remove that redundant DDL and its unused readFile import. T1 did not edit T2 files. T1's new HTTP integration suite exercises the real T2 handler and port in the meantime. This is a test ownership update, not a new human product decision.
+The earlier T2 duplicate-table setup failure was corrected by its owner. The HTTP integration suite exercises the actual T2 handler and port.
 
 Human approval remains necessary before production identity/session policy, approval retention/expiry and the shared interface freeze. None blocks this local fictional demo. Stop the local servers with Ctrl-C and stop the database with the matching Compose project; its volume is retained.
 

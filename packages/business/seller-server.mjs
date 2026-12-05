@@ -8,6 +8,7 @@ import { localPool } from './dist/database.js'
 import { DomainError, uuid } from './dist/model.js'
 import { parseReviewRequest, parseConfirmationRequest, parseDraftSaveRequest, reviewResponse } from './dist/dto.js'
 import { resolveSession, SessionError } from './local-session.mjs'
+import { importSample } from './snapshot-import.mjs'
 
 class RequestError extends Error {
   constructor(message,status=400) { super(message);this.status=status }
@@ -48,6 +49,13 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790'})
         if(req.method!=='GET') return respond(405,'method_not_allowed')
         uuid(publicRoute[1])
         return respond(200,await catalogue.readPublished(publicRoute[1]))
+      }
+      const importRoute=/^\/v1\/seller\/products\/([a-f0-9-]+)\/import$/.exec(req.url??'')
+      if(importRoute) {
+        if(req.method!=='POST') return respond(405,'method_not_allowed')
+        uuid(importRoute[1])
+        const context=await resolveSession(pool,req.headers.authorization)
+        return respond(200,await importSample(catalogue,context,importRoute[1],await json(req)))
       }
       const sellerRoute=/^\/v1\/seller\/products\/([a-f0-9-]+)(\/draft)?$/.exec(req.url??'')
       if(sellerRoute) {

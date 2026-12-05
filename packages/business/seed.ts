@@ -7,9 +7,13 @@ export const fixture = {
   sellerId: '00000000-0000-4000-8000-000000000100', buyerId: '00000000-0000-4000-8000-000000000200',
   otherBusinessId: '00000000-0000-4000-8000-000000000101', otherSellerId: '00000000-0000-4000-8000-000000000102'
 }
+export function rehearsalProfile<T extends { links: Record<string, unknown>[] }>(business: T) {
+  return { ...business, name: 'Ah Bakes', description: 'Home bakery in Puchong',
+    links: business.links.map((link: Record<string, unknown>) => ({ ...link, label: 'Contact seller' })) }
+}
 export async function seed(pool: pg.Pool) {
   const base = new URL('../../../agamennon-codex/contracts/fixtures/',import.meta.url)
-  const business = JSON.parse(await readFile(new URL('business.json',base),'utf8'))
+  const business = rehearsalProfile(JSON.parse(await readFile(new URL('business.json',base),'utf8')))
   const product = JSON.parse(await readFile(new URL('product.json',base),'utf8'))
   product.status = 'pending_review'
   validate('business',business); validate('product',product)

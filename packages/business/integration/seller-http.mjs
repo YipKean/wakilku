@@ -10,6 +10,7 @@ import { catalogueApprovals } from '../../seller-approval/approvals.mjs'
 import { createSellerServer } from '../seller-server.mjs'
 import { provisionSession,tokenHash } from '../local-session.mjs'
 import { createBuyerServer } from '../../buyer-agent/server.mjs'
+import { cleanRehearsalProfile } from '../rehearsal-profile.mjs'
 
 async function database(run) {
   const admin=localPool()
@@ -29,12 +30,72 @@ async function database(run) {
 async function listen(server) {server.listen(0,'127.0.0.1');await once(server,'listening');return `http://127.0.0.1:${server.address().port}`}
 async function close(server) {if(server?.listening){server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}}
 
+test('sample import persists extracted evidence privately and guards scope, revisions and rollback',async()=>database(async pool=>{
+  await migrate(pool);await seed(pool)
+  const server=createSellerServer({pool}),base=await listen(server)
+  try {
+    const seller=await provisionSession(pool,'seller'),buyer=await provisionSession(pool,'buyer'),other=await provisionSession(pool,'other-seller')
+    const body={draft_revision:1,source_url:'https://ah-bakes.example/',snapshot_id:'ah-bakes-v1'}
+    const path=`/v1/seller/products/${fixture.productId}`
+    async function request(token,input=body) {
+      const response=await fetch(base+path+'/import',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(input)})
+      return {status:response.status,body:await response.json()}
+    }
+    for(const [token,code] of [[undefined,401],[buyer,403],[other,404]]) assert.equal((await request(token)).status,code)
+    for(const input of [{...body,source_url:'http://127.0.0.1/'},{...body,snapshot_id:'unknown'},{...body,actor_id:fixture.sellerId}])
+      assert.equal((await request(seller,input)).status,400)
+    const result=await request(seller)
+    assert.equal(result.status,200,JSON.stringify(result.body))
+    assert.equal(result.body.data.draft.revision,2)
+    assert.equal(result.body.data.draft.data.price_minor,2800)
+    assert.equal(result.body.data.draft.data.quantity_per_unit,10)
+    assert.equal(result.body.data.source.kind,'curated_snapshot')
+    const evidence=(await pool.query('SELECT * FROM private_import_evidence')).rows
+    assert.equal(evidence.length,1)
+    assert.equal(evidence[0].actor_id,fixture.sellerId)
+    assert.equal(evidence[0].source.fields.price_minor.method,'json-ld')
+    assert.equal(evidence[0].source.fields.price_minor.value,2800)
+    assert.equal((await request(seller)).status,409)
+    const catalogue=new Catalogue(pool,catalogueApprovals),context={actorId:fixture.sellerId,businessId:fixture.businessId}
+    assert.equal((await catalogue.getDraft(context,fixture.productId)).revision,2)
+    assert.deepEqual((await catalogue.readPublished(fixture.businessId)).products,[])
+    const card=await catalogue.prepareConfirmation(context,fixture.productId,'publish',1,2)
+    await catalogue.confirm(context,{productId:fixture.productId,action:'publish',expectedRevision:1,draftRevision:2,approvalId:card.approvalId,idempotencyKey:'import-proof',requestId:randomUUID()})
+    const published=await catalogue.readPublished(fixture.businessId)
+    await pool.query("UPDATE product_drafts SET data=jsonb_set(data,'{price_minor}','3000') WHERE product_id=$1",[fixture.productId])
+    await pool.query("CREATE FUNCTION reject_import() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected evidence failure'; END $$")
+    await pool.query('CREATE TRIGGER reject_import BEFORE INSERT ON private_import_evidence FOR EACH ROW EXECUTE FUNCTION reject_import()')
+    assert.equal((await request(seller,{...body,draft_revision:2})).status,500)
+    assert.equal((await catalogue.getDraft(context,fixture.productId)).revision,2)
+    assert.equal((await catalogue.getDraft(context,fixture.productId)).data.price_minor,3000)
+    await pool.query('DROP TRIGGER reject_import ON private_import_evidence')
+    assert.equal((await request(seller,{...body,draft_revision:2})).status,200)
+    assert.deepEqual(await catalogue.readPublished(fixture.businessId),published)
+    assert.doesNotMatch(JSON.stringify(published),/sha256|snapshot_id|evidence/)
+    assert.equal((await pool.query('SELECT count(*)::int AS n FROM private_import_evidence')).rows[0].n,2)
+  } finally {await close(server)}
+}))
+
+test('rehearsal profile cleanup preserves merchant edits and records exact old fixture',async()=>database(async pool=>{
+  await migrate(pool);await seed(pool)
+  assert.equal((await pool.query('SELECT data FROM businesses WHERE id=$1',[fixture.businessId])).rows[0].data.name,'Ah Bakes')
+  const original=JSON.parse(await readFile(new URL('../../../agamennon-codex/contracts/fixtures/business.json',import.meta.url),'utf8'))
+  const products=(await pool.query('SELECT * FROM products')).rows
+  await pool.query('UPDATE businesses SET data=$2 WHERE id=$1',[fixture.businessId,{...original,name:'Merchant changed name'}])
+  assert.equal((await cleanRehearsalProfile(pool)).changed,false)
+  await pool.query('UPDATE businesses SET data=$2 WHERE id=$1',[fixture.businessId,original])
+  assert.deepEqual(await cleanRehearsalProfile(pool),{changed:true,revision:2})
+  assert.deepEqual((await pool.query('SELECT data FROM rehearsal_profile_history')).rows[0].data,original)
+  assert.equal((await cleanRehearsalProfile(pool)).changed,false)
+  assert.deepEqual((await pool.query('SELECT * FROM products')).rows,products)
+}))
+
 test('allocated SQL matches T2; clean and 001 upgrade preserve records and migration checksums',async()=>{
   assert.equal(await readFile(new URL('../migrations/002_catalogue_approvals.sql',import.meta.url),'utf8'),await readFile(new URL('../../seller-approval/proposals/catalogue-approvals.sql',import.meta.url),'utf8'))
   for(const upgrade of [false,true]) await database(async pool=>{
     if(upgrade) {await migrate(pool,1);await seed(pool)}
     await migrate(pool);await seed(pool);await migrate(pool)
-    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3])
+    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4])
     assert.equal((await pool.query('SELECT data FROM products WHERE id=$1',[fixture.productId])).rows[0].data.price_minor,2800)
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM catalogue_approvals')).rows[0].n,0)
     await pool.query("UPDATE catalogue_migrations SET checksum='altered' WHERE version=2")
