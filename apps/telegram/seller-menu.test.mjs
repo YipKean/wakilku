@@ -4,7 +4,7 @@ import { cataloguePage, SELLER_COMMANDS, SELLER_MENU_KEYBOARD } from "./seller-m
 
 test("seller command menu exposes the supported private seller actions", () => {
   assert.deepEqual(SELLER_COMMANDS.map(({ command }) => command), [
-    "start", "menu", "draft", "catalogue", "reset", "online", "offline",
+    "start", "menu", "draft", "catalogue", "orders", "reset", "online", "offline",
   ]);
   assert.deepEqual(SELLER_MENU_KEYBOARD.inline_keyboard.map((row) => row.map(({ text }) => text)), [
     ["View draft", "View catalogue"], ["Start fresh", "AI settings"],

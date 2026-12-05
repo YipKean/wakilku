@@ -517,6 +517,14 @@ export function createConversation(reviewPrompts = {}) {
       if (pending?.kind === "amount") pending.question = amountQuestion(pending.index);
     }
     if (isRecap(raw)) return summary();
+    const rename = /^rename to (.+)$/iu.exec(raw);
+    if (rename) {
+      if (pending) return respond(pending.question);
+      if (state.options.length !== 1) return respond("Renaming needs a single product in the chat draft.");
+      const name = rename[1].trim();
+      if (!validLabel(name, 120) || isQuestion(raw)) return respond("Send Rename to followed by the exact product name.");
+      return edit(0, { name });
+    }
     const prices = readPrices(raw);
     if (prices.length && hasBundlePrice(raw)) return askBundle(prices.length === 1 ? raw.slice(0, prices[0].start) : "");
     if (prices.length && isOtherPrice(raw)) return clarify(raw);

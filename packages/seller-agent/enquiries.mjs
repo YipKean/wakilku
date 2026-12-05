@@ -168,7 +168,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   process.umask(0o077);
   const catalogue = url && (await import("../buyer-agent/public-http.mjs")).publicCatalogueReader(url, shopId);
-  const receiver = createEnquiryReceiver({ shopId, dbPath, cataloguePath, catalogue });
+  const receiver = createEnquiryReceiver({ shopId, dbPath, cataloguePath, catalogue, pickupSecret: process.env.WAKILKU_PICKUP_SECRET });
   const address = await receiver.listen(Number(portValue));
   process.stdout.write(`Enquiry receiver listening on 127.0.0.1:${address.port}\n`);
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, async () => {

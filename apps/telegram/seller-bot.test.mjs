@@ -1,9 +1,14 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSellerBot, parseSellerId } from "./seller-bot.mjs";
 import { createProvider } from "../../packages/seller-agent/openai.mjs";
+import { openEnquiryDatabase, openSellerInbox } from "../../packages/seller-agent/enquiry-inbox.mjs";
 
 const token = `123456:${"x".repeat(32)}`;
 const sellerId = 7654321;
@@ -67,6 +72,39 @@ test("configuration requires a valid bot token and positive numeric seller id", 
     assert.throws(() => parseSellerId(value), /invalid_configuration/);
   assert.throws(() => createSellerBot({ token: "bad", sellerId }), /invalid_configuration/);
   assert.throws(() => createSellerBot({ token, sellerId: 0 }), /invalid_configuration/);
+});
+
+test("only the mapped private seller can page through their shop's durable enquiry receipts", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "wakilku-telegram-inbox-"));
+  const path = join(dir, "inbox.sqlite");
+  const db = openEnquiryDatabase(path);
+  const insert = db.prepare("INSERT INTO product_enquiries VALUES (?, ?, ?, ?, ?, ?)");
+  const businessId = randomUUID(), mine = randomUUID(), other = randomUUID();
+  for (let i = 0; i < 11; i++) insert.run(randomUUID(), businessId, mine, "x", "availability", new Date(i).toISOString());
+  insert.run(randomUUID(), randomUUID(), other, "x", "pickup", new Date().toISOString());
+  db.close();
+  const inbox = openSellerInbox(path);
+  t.after(() => { inbox.close(); rmSync(dir, { recursive: true }); });
+  const api = fakeApi();
+  let reads = 0;
+  const bot = createSellerBot({ token, sellerId, fetchImpl: api.fetchImpl,
+    readEnquiries(before) { reads++; return inbox.list({ businessId }, before); },
+  });
+  await bot.handleUpdate(update(1, privateMessage(1, "/enquiries", { from: { id: sellerId + 1, is_bot: false } })));
+  await bot.handleUpdate(update(2, privateMessage(2, "/enquiries", { chat: { id: sellerId, type: "group" } })));
+  assert.equal(reads, 0);
+  assert.equal(api.calls.length, 0);
+  await bot.handleUpdate(update(3, privateMessage(3, "/enquiries")));
+  const first = api.calls.at(-1).body.text;
+  assert.equal(first.split(mine).length - 1, 10);
+  assert.ok(!first.includes(other));
+  assert.ok(first.length <= 4096);
+  const next = first.match(/\/enquiries [\da-f-]+$/)[0];
+  await bot.handleUpdate(update(4, privateMessage(4, next)));
+  assert.match(api.calls.at(-1).body.text, new RegExp(mine));
+  assert.doesNotMatch(api.calls.at(-1).body.text, /Next page/);
+  await bot.handleUpdate(update(5, privateMessage(5, "/enquiries invalid")));
+  assert.equal(reads, 2);
 });
 
 test("the private seller bot holds credentials locally and distinguishes a block from an outage", async () => {
@@ -397,6 +435,30 @@ test("offline voice is not downloaded and malformed Telegram file paths fail clo
     api.calls.filter((call) => call.path === "sendMessage").at(-1).body.text,
     /could not be transcribed safely/,
   );
+});
+
+test("only a write-connected seller gets catalogue review commands in their private command picker", async () => {
+  for (const catalogue of [null, {}]) {
+    const calls = [];
+    const fetchImpl = async (url, { body }) => {
+      const method = new URL(url).pathname.split("/").at(-1);
+      calls.push({ method, ...JSON.parse(body) });
+      return ok(method === "getUpdates" ? [] : true);
+    };
+    const bot = createSellerBot({ token, sellerId, catalogue, readCatalogue: async () => "", fetchImpl });
+    await bot.start({ signal: AbortSignal.abort() });
+    const registration = calls.find(call => call.method === "setMyCommands");
+    assert.deepEqual(registration.scope, { type: "chat", chat_id: sellerId });
+    for (const action of ["publish", "withdraw"])
+      assert.equal(registration.commands.some(entry => entry.command === action), Boolean(catalogue));
+  }
+});
+
+test("a typed publish command explains when the catalogue is disconnected", async () => {
+  const api = fakeApi();
+  const bot = createSellerBot({ token, sellerId, fetchImpl: api.fetchImpl });
+  await bot.handleUpdate(update(1, privateMessage(1, "/publish")));
+  assert.match(api.calls.at(-1).body.text, /require a connected seller catalogue/);
 });
 
 test("startup skips backlog with offsets and never deletes the webhook", async () => {
