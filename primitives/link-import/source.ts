@@ -113,18 +113,15 @@ export function collectGaps(draft: Draft) {
   })
 }
 
+export function isLinkOnly(url: URL): boolean {
+  return orderingUrl(url) || socialUrl(url) ||
+    ['linktr.ee', 'linktree.com'].some(domain => matches(url.hostname, domain))
+}
+
 export function linkOnly(url: URL): ImportResult | undefined {
+  if (!isLinkOnly(url)) return
   const order = orderingUrl(url)
   const social = socialUrl(url)
-  if (
-    !order &&
-    !social &&
-    ![
-      'linktr.ee',
-      'linktree.com'
-    ].some((domain) => matches(url.hostname, domain))
-  )
-    return
   const draft = emptyDraft(url)
   if (order || social)
     (order ? draft.orderingDestinations : draft.socialDestinations).push({

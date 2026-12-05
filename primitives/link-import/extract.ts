@@ -1,14 +1,16 @@
 import { load } from 'cheerio'
-import { LosslessNumber, parse } from 'lossless-json'
+import { LosslessNumber, parse, stringify } from 'lossless-json'
 import {
   publicUrl,
   orderingUrl,
   socialUrl,
   emptyDraft,
   collectGaps,
-  linkOnly
+  linkOnly,
+  isLinkOnly
 } from './source.js'
 import type { ImportResult, ProductCandidate, Sourced } from './source.js'
+import { checkItem, maxItemLength, screenExternal, type ExternalScreen } from './screen.js'
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -44,14 +46,106 @@ function sen(raw: unknown): number | undefined {
   return Number.isSafeInteger(amount) ? amount : undefined
 }
 
-export function extractDraft(html: string, sourceUrl: string): ImportResult {
+const productFields = ['@type', 'name', 'description', 'image', 'url', 'contentUrl', 'offers',
+  'price', 'priceCurrency', 'priceSpecification', 'referenceQuantity', 'value', 'unitText', 'availability']
+
+// Keep only inputs consumed by the static extractor plus the public product description.
+// The extractor receives this projection, so discarded markup cannot re-enter a draft.
+function pageInputs(html: string, url: URL) {
+  const document = load(html)
+  const sameAs: string[] = []
+  const products: string[] = []
+  let malformed = false
+  const base = publicUrl(document('base[href]').first().attr('href') ?? '', url) ?? url
+  for (const script of document('script[type="application/ld+json" i]').toArray()) {
+    let data: unknown
+    try {
+      data = parse(document(script).text())
+    } catch {
+      malformed = true
+      continue
+    }
+    const pending = [data]
+    while (pending.length) {
+      const node = pending.pop()
+      if (!record(node) && !Array.isArray(node)) continue
+      if (record(node) && hasType(node, 'Product')) {
+        if (products.length === 24) return
+        const text = stringify(node, productFields)!
+        if (text.length > maxItemLength) return
+        products.push(text)
+      }
+      if (record(node) && ['Organization', 'LocalBusiness', 'Store', 'Bakery', 'Restaurant']
+        .some(type => hasType(node, type))) {
+        for (const value of [node.sameAs].flat()) {
+          const target = typeof value === 'string' && publicUrl(value, base)
+          if (target && (socialUrl(target) || orderingUrl(target))) sameAs.push(target.href)
+        }
+      }
+      const children = Object.values(node)
+      for (let index = children.length - 1; index >= 0; index--) {
+        if (children[index] && typeof children[index] === 'object') pending.push(children[index])
+      }
+    }
+  }
+
+  document('script,style,template,noscript').remove()
+  const page = load('', {}, false)
+  let markupLength = 0
+  const selectors = ['title', 'h1', 'h2', 'h3', 'meta[property="og:site_name"]', 'meta[property="og:title"]',
+    'meta[name="description"]', 'meta[property="og:description"]', 'link[rel~="me"][href]', 'a[href]']
+  for (const element of document(selectors.join(',')).toArray()) {
+    const original = document(element)
+    const tag = original.prop('tagName')!.toLowerCase()
+    const copy = page('<' + tag + '>')
+    if (tag === 'a' || tag === 'link') {
+      const target = publicUrl(original.attr('href')!, base)
+      if (!target || !(target.origin === url.origin || orderingUrl(target) || socialUrl(target))) continue
+      copy.attr('href', target.href)
+      if (tag === 'link') copy.attr('rel', 'me')
+    }
+    if (tag === 'meta') {
+      for (const field of ['property', 'name', 'content']) {
+        const value = original.attr(field)
+        if (value !== undefined) copy.attr(field, value)
+      }
+    } else if (tag !== 'link') {
+      copy.text(original.text() || original.attr('aria-label') || '')
+    }
+    const region = tag === 'a' && original.closest('nav,header,footer').prop('tagName')?.toLowerCase()
+    const fragment = region ? page('<' + region + '>').append(copy) : copy
+    markupLength += fragment.toString().length
+    if (markupLength > maxItemLength) return
+    page.root().append(fragment)
+  }
+  return { page, base, sameAs, products, malformed }
+}
+
+export async function extractDraft(html: string, sourceUrl: string, screen: ExternalScreen = screenExternal): Promise<ImportResult> {
   const url = publicUrl(sourceUrl)
   if (!url) return { status: 'failed', reason: 'unsafe_url' }
-  const restricted = linkOnly(url)
-  if (restricted) return restricted
+  if (isLinkOnly(url)) {
+    const route = await checkItem(url.href, screen)
+    return route === 'continue_untrusted' ? linkOnly(url)! : stopped(route)
+  }
+  if (Buffer.byteLength(html) > 1_048_576) return { status: 'failed', reason: 'body_limit' }
+  const inputs = pageInputs(html, url)
+  if (!inputs) return stopped('hold')
+  const { page, base, sameAs, products } = inputs
+  const shared = JSON.stringify({ source_url: url.href, base_url: base.href, markup: page.html(), sameAs })
+  for (const item of [shared, ...products]) {
+    const route = await checkItem(item, screen)
+    if (route !== 'continue_untrusted') return stopped(route)
+  }
+  return extractClearedPage(url, inputs)
+}
+
+function stopped(route: 'hold' | 'block'): ImportResult {
+  return { status: 'failed', reason: route === 'block' ? 'import_blocked' : 'import_held' }
+}
+
+function extractClearedPage(url: URL, { page: $, base, products, sameAs, malformed }: NonNullable<ReturnType<typeof pageInputs>>): ImportResult {
   const draft = emptyDraft(url)
-  const $ = load(html)
-  const base = publicUrl($('base[href]').first().attr('href') ?? '', url) ?? url
   const destinations = new Set<string>()
   function sourced<T>(
     value: T,
@@ -145,35 +239,9 @@ export function extractDraft(html: string, sourceUrl: string): ImportResult {
       warn('Multiple or unsupported offers require review')
     draft.products.push(item)
   }
-  $('script[type="application/ld+json" i]').each((_, script) => {
-    let data: unknown
-    try {
-      data = parse($(script).text())
-    } catch {
-      warn('Malformed JSON-LD skipped')
-      return
-    }
-    const pending = [data]
-    while (pending.length) {
-      const node = pending.pop()
-      if (record(node) && hasType(node, 'Product')) product(node)
-      if (record(node) && ['Organization', 'LocalBusiness', 'Store', 'Bakery', 'Restaurant']
-        .some((type) => hasType(node, type))) {
-        for (const value of [node.sameAs].flat())
-          destination(value, 'json-ld', 'Business.sameAs')
-      }
-      const children = Array.isArray(node)
-        ? node
-        : record(node)
-          ? Object.values(node)
-          : []
-      for (let i = children.length - 1; i >= 0; i--) {
-        if (children[i] && typeof children[i] === 'object')
-          pending.push(children[i])
-      }
-    }
-  })
-  $('script,style,template,noscript').remove()
+  if (malformed) warn('Malformed JSON-LD skipped')
+  for (const text of products) product(parse(text) as Record<string, unknown>)
+  for (const value of sameAs) destination(value, 'json-ld', 'Business.sameAs')
   for (const [key, selectors] of [
     [
       'businessName',

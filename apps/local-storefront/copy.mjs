@@ -147,6 +147,10 @@ const copy = {
     "Sediakan draf daripada pautan|Create draft from link|从链接生成草稿|இணைப்பிலிருந்து வரைவை உருவாக்கு",
   imported:
     "Draf disimpan daripada salinan Ah Bakes. Semak saiz pek dan ketersediaan yang dikekalkan.|Draft saved from the Ah Bakes snapshot. Check the retained pack size and availability.|已从 Ah Bakes 页面快照保存草稿。请核对沿用的包装规格和供货状态。|Ah Bakes பக்க நகலிலிருந்து வரைவு சேமிக்கப்பட்டது. ஏற்கெனவே உள்ள பொட்டல அளவையும் இருப்பையும் சரிபாருங்கள்.",
+  import_held:
+    "Import ditangguhkan. Cuba lagi nanti atau masukkan butiran dalam draf semasa.|Import paused. Try again later or enter the details in your current draft.|导入已暂停。可以稍后再试，也可以打开当前草稿手动填写。|இறக்குமதி இடைநிறுத்தப்பட்டது. பிறகு மீண்டும் முயலவும் அல்லது தற்போதைய வரைவில் விவரங்களை உள்ளிடவும்.",
+  import_blocked:
+    "Sumber ini disekat. Buka draf semasa dan masukkan butiran produk sendiri.|This source was blocked. Open your current draft to enter the product details yourself.|此来源已被拦截。请打开当前草稿，手动填写商品信息。|இந்த மூலம் தடுக்கப்பட்டது. தற்போதைய வரைவைத் திறந்து பொருளின் விவரங்களை உள்ளிடவும்.",
   unsupported_source:
     "Pautan ini belum disokong. Pilih “Buka draf sedia ada”.|This link is unsupported. Choose “Open current draft”.|暂不支持此链接，请选择“打开当前草稿”。|இந்த இணைப்பு ஆதரிக்கப்படவில்லை. “தற்போதைய வரைவைத் திற” என்பதைத் தேர்ந்தெடுங்கள்.",
   revision_conflict:

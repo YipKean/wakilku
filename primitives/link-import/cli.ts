@@ -13,7 +13,7 @@ if (args.length === 1) {
   args[2] === '--source'
 ) {
   try {
-    result = extractDraft(await readFile(args[1], 'utf8'), args[3])
+    result = await extractDraft(await readFile(args[1], 'utf8'), args[3])
   } catch {
     result = { status: 'failed', reason: 'local_input_error' }
   }

@@ -2,8 +2,9 @@ import http from 'node:http'
 import https from 'node:https'
 import dns from 'node:dns'
 import { extractDraft } from './extract.js'
-import { collectGaps, linkOnly, publicIPv4, publicUrl } from './source.js'
+import { collectGaps, isLinkOnly, publicIPv4, publicUrl } from './source.js'
 import type { ImportResult } from './source.js'
+import { screenExternal, type ExternalScreen } from './screen.js'
 
 const maxBytes = 1_048_576
 const redirectCodes = [301, 302, 303, 307, 308]
@@ -37,15 +38,14 @@ function request(url: URL, signal: AbortSignal): Promise<http.IncomingMessage> {
   })
 }
 
-async function importPage(raw: string, signal: AbortSignal, origin?: string): Promise<ImportResult> {
+async function importPage(raw: string, signal: AbortSignal, screen: ExternalScreen, origin?: string): Promise<ImportResult> {
   let url = publicUrl(raw)
   try {
     for (let redirects = 0; ; redirects++) {
       if (!url) return { status: 'failed', reason: 'unsafe_url' }
       if (origin && url.origin !== origin)
         return { status: 'failed', reason: 'cross_origin_redirect' }
-      const restricted = linkOnly(url)
-      if (restricted) return restricted
+      if (isLinkOnly(url)) return extractDraft('', url.href, screen)
       const response = await request(url, signal)
       try {
         const status = response.statusCode ?? 0
@@ -76,7 +76,7 @@ async function importPage(raw: string, signal: AbortSignal, origin?: string): Pr
           if (size > maxBytes) return { status: 'failed', reason: 'body_limit' }
           chunks.push(chunk)
         }
-        return extractDraft(Buffer.concat(chunks).toString('utf8'), url.href)
+        return extractDraft(Buffer.concat(chunks).toString('utf8'), url.href, screen)
       } finally {
         response.destroy()
       }
@@ -91,9 +91,9 @@ async function importPage(raw: string, signal: AbortSignal, origin?: string): Pr
   }
 }
 
-export async function importUrl(raw: string): Promise<ImportResult> {
+export async function importUrl(raw: string, screen: ExternalScreen = screenExternal): Promise<ImportResult> {
   const signal = AbortSignal.timeout(8000)
-  const result = await importPage(raw, signal)
+  const result = await importPage(raw, signal, screen)
   if (result.status === 'failed' || (result.status === 'needs_input' && result.reason === 'link_only'))
     return result
   const draft = result.draft
@@ -105,7 +105,7 @@ export async function importUrl(raw: string): Promise<ImportResult> {
   for (const page of pages) {
     if (visited.has(page.value.url)) continue
     visited.add(page.value.url)
-    const child = await importPage(page.value.url, signal, origin)
+    const child = await importPage(page.value.url, signal, screen, origin)
     if (child.status === 'failed') {
       draft.warnings.push(`Discovery page unavailable: ${page.value.url} (${child.reason})`)
       continue

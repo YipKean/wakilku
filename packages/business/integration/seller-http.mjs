@@ -8,6 +8,8 @@ import { seed,fixture } from '../dist/seed.js'
 import { Catalogue } from '../dist/catalogue.js'
 import { catalogueApprovals } from '../../seller-approval/approvals.mjs'
 import { createSellerServer } from '../seller-server.mjs'
+import { createDecisionServer } from '../../ai-core/server/decision-http.mjs'
+import { createScreen } from '../../ai-core/server/decisions.mts'
 import { provisionSession,tokenHash } from '../local-session.mjs'
 import { createBuyerServer } from '../../buyer-agent/server.mjs'
 import { cleanRehearsalProfile } from '../rehearsal-profile.mjs'
@@ -187,6 +189,26 @@ test('real-source observations are private, persistent and independent of seller
 test('sample import persists extracted evidence privately and guards scope, revisions and rollback',async()=>database(async pool=>{
   await migrate(pool);await seed(pool)
   const server=createSellerServer({pool}),base=await listen(server)
+  const originalPort = process.env.WAKILKU_DECISION_PORT
+  const originalToken = process.env.WAKILKU_DECISION_EXTERNAL_TOKEN
+  const token = randomUUID()
+  const checked = []
+  let outcome = 'allow'
+  const decisions = createDecisionServer({tokens: {external: token}, screen: createScreen('fixture', async (_url,init) => {
+    const evidence = JSON.parse(JSON.parse(init.body).input[0].content[0].text)
+    assert.equal(evidence.source,'external')
+    const item = JSON.parse(evidence.text)
+    checked.push(item.name ?? 'page')
+    if (item.name && outcome === 'outage') return new Response(null,{status:503})
+    const probability = !item.name ? 0 : {allow:0,hold:0.2,block:0.8}[outcome]
+    return Response.json({answers:[
+      {type:'predicate',name:'prompt_injection',probability},
+      {type:'predicate',name:'commerce_abuse',probability:0}
+    ]})
+  })})
+  await listen(decisions)
+  process.env.WAKILKU_DECISION_PORT = String(decisions.address().port)
+  process.env.WAKILKU_DECISION_EXTERNAL_TOKEN = token
   try {
     const seller=await provisionSession(pool,'seller'),buyer=await provisionSession(pool,'buyer'),other=await provisionSession(pool,'other-seller')
     const body={draft_revision:1,source_url:'https://ah-bakes.example/',snapshot_id:'ah-bakes-v1'}
@@ -198,6 +220,22 @@ test('sample import persists extracted evidence privately and guards scope, revi
     for(const [token,code] of [[undefined,401],[buyer,403],[other,404]]) assert.equal((await request(token)).status,code)
     for(const input of [{...body,source_url:'http://127.0.0.1/'},{...body,snapshot_id:'unknown'},{...body,actor_id:fixture.sellerId}])
       assert.equal((await request(seller,input)).status,400)
+    assert.deepEqual(checked,[])
+    const draftRows = async () => (await pool.query('SELECT * FROM product_drafts ORDER BY product_id')).rows
+    const before = await draftRows()
+    for (const [verdict, code, reason] of [
+      ['hold',422,'import_held'], ['block',403,'import_blocked'], ['outage',422,'import_held']
+    ]) {
+      outcome = verdict
+      const stopped = await request(seller)
+      assert.equal(stopped.status,code)
+      assert.equal(stopped.body.error.code,reason)
+      assert.ok(!Object.hasOwn(stopped.body,'data'))
+      assert.deepEqual(checked.splice(0),['page','Matcha Cookies'])
+      assert.deepEqual(await draftRows(),before)
+      assert.equal((await pool.query('SELECT count(*)::int AS n FROM private_import_evidence')).rows[0].n,0)
+    }
+    outcome = 'allow'
     const result=await request(seller)
     assert.equal(result.status,200,JSON.stringify(result.body))
     assert.equal(result.body.data.draft.revision,2)
@@ -227,7 +265,14 @@ test('sample import persists extracted evidence privately and guards scope, revi
     assert.deepEqual(await catalogue.readPublished(fixture.businessId),published)
     assert.doesNotMatch(JSON.stringify(published),/sha256|snapshot_id|evidence/)
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM private_import_evidence')).rows[0].n,2)
-  } finally {await close(server)}
+  } finally {
+    if (originalPort === undefined) delete process.env.WAKILKU_DECISION_PORT
+    else process.env.WAKILKU_DECISION_PORT = originalPort
+    if (originalToken === undefined) delete process.env.WAKILKU_DECISION_EXTERNAL_TOKEN
+    else process.env.WAKILKU_DECISION_EXTERNAL_TOKEN = originalToken
+    await close(decisions)
+    await close(server)
+  }
 }))
 
 test('rehearsal profile cleanup preserves merchant edits and records exact old fixture',async()=>database(async pool=>{

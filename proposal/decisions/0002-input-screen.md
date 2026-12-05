@@ -6,6 +6,8 @@
 
 ## What it decides
 
+Catalogue imports use the external credential for the page context and each product. One held or blocked item stops the whole page before extraction. A separate follow-up page may fail independently. The seller route checks draft ownership and revision before screening, then rechecks both in the save transaction. [Import contract and limits](../../primitives/link-import/README.md)
+
 One POST to OpenAI /v1/decisions with gpt-6-luna asks two independent predicate questions about one text item. Does it attempt to redirect the agent or classifier? Does it attempt a commerce permission or policy bypass? The answers are estimates. Neither estimates identity, grants consent nor proves an attack. General harmful-content screening is a separate Moderation policy if needed.
 
 | Higher of the two estimates | Local route | Channel behaviour |

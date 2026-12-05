@@ -9,8 +9,13 @@ export async function importSample(catalogue, context, productId, body) {
   revision(body.draft_revision)
   if (body.source_url !== 'https://ah-bakes.example/' || body.snapshot_id !== 'ah-bakes-v1')
     throw new DomainError('unsupported_source')
+  // Check shop access and revision before spending a decision request. The write checks again.
+  const current = await catalogue.getDraft(context, productId)
+  if (current.revision !== body.draft_revision) throw new DomainError('revision_conflict')
   const html = await readFile(new URL('./fixtures/ah-bakes-v1.html', import.meta.url), 'utf8')
-  const extracted = extractDraft(html, body.source_url)
+  const extracted = await extractDraft(html, body.source_url)
+  if (extracted.status === 'failed' && ['import_held', 'import_blocked'].includes(extracted.reason))
+    throw new DomainError(extracted.reason)
   if (extracted.status !== 'draft' || extracted.draft.products.length !== 1) throw new DomainError('invalid_snapshot')
   const candidate = extracted.draft.products[0]
   if (!candidate.priceSen || !candidate.unit) throw new DomainError('incomplete_snapshot')

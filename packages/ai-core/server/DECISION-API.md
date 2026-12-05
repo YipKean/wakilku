@@ -1,6 +1,6 @@
 # WakilKu Decision API
 
-Call `POST /v1/decisions` before sending an untrusted text item to an agent or extractor. The web and Telegram seller demos use the same screen directly in their online turns. Other local services can call it over HTTP.
+Call `POST /v1/decisions` before sending an untrusted text item to an agent or extractor. The web and Telegram seller demos use the same screen directly in their online turns. The catalogue importer calls it over HTTP with the external credential before extracting each page. [Import setup](../../../primitives/link-import/README.md)
 
 ## Run locally
 

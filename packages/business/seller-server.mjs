@@ -29,7 +29,8 @@ function status(error) {
   if(error instanceof RequestError) return error.status
   if(error instanceof SessionError) return error.message==='forbidden'?403:401
   if(error instanceof DomainError) {
-    if(error.message==='forbidden') return 403
+    if(['forbidden','import_blocked'].includes(error.message)) return 403
+    if(error.message==='import_held') return 422
     if(error.message==='not_found') return 404
     if(['revision_conflict','idempotency_conflict','invalid_or_expired_approval','withdraw_before_publish','not_published'].includes(error.message)) return 409
     return 400

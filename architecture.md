@@ -16,7 +16,7 @@ The [buyer plugin](packages/buyer-agent/README.md) serves search and simulated c
 | [Telegram](apps/telegram/) | Opt-in private seller bot and separate offline commerce transport tests. |
 | [packages/ai-core/server](packages/ai-core/server/) | Shared input screen for online seller turns, [loopback Decision API](packages/ai-core/server/DECISION-API.md) for service callers, scoped mock tool runner and simulated transactional approval. |
 | [Live text mock](packages/ai-core/live/README.md) | Browser-safe client and [in-process gateway](apps/live-gateway/mock.mts) for T1 onboarding, T2 seller and T3 buyer. No tools, media or network access. |
-| [primitives/link-import](primitives/link-import/README.md) | Isolated URL-to-review-draft experiment with sourced fields, ordering and social links, bounded fetching, and offline tests. Not yet wired into C7 or the application. |
+| [primitives/link-import](primitives/link-import/README.md) | The CLI and seller snapshot route share a static extractor. It screens the page context and each product through the Decision API before forming a review draft. The CLI also supports bounded URL fetching. |
 
 ## Planned application boundaries
 
