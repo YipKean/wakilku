@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="2232" viewBox="0 0 1010 2232" role="img" aria-label="Current architecture"><rect width="100%" height="100%" fill="#faf7ef"/><text x="32" y="38" font-family="sans-serif" font-size="16" text-anchor="start" fill="#153f39">WakilKu   /   5 December 2026   /   main 9c26aeb</text>
+<text x="32" y="100" font-family="Georgia,serif" font-size="47" text-anchor="start" fill="#153f39">Current architecture</text>
+<text x="32" y="140" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Local services and isolated prototypes at main 9c26aeb.</text>
+<text x="32" y="209" font-family="sans-serif" font-size="15" text-anchor="start" fill="#153f39">T3 · Public reads</text>
+<text x="32" y="249" font-family="Georgia,serif" font-size="32" text-anchor="start" fill="#153f39">Buyer demo</text>
+<text x="32" y="281" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Node serves Streamable HTTP at 127.0.0.1:8787/mcp. The default reads fictional fixtures or rehearsal JSON.</text>
+<text x="32" y="306" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">WAKILKU_CATALOGUE_FILE selects a reviewed export. WAKILKU_CATALOGUE_MODE=postgres selects T1 current reads</text>
+<text x="32" y="331" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">scoped by WAKILKU_BUSINESS_ID. A presentation dot needs a reachable HTTPS endpoint or tunnel, plugin</text>
+<text x="32" y="356" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">registration and a successful workspace invocation.</text>
+<rect x="32" y="381" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="415" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Presentation dot</text>
+<rect x="676" y="381" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="415" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T3 MCP endpoint</text>
+<text x="505" y="398" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Invoke through workspace</text>
+<text x="505" y="417" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Unconnected</text>
+<path d="M350 429H654" stroke="#885026" stroke-width="2" stroke-dasharray="2 4"/><path d="M652 425l8 4-8 4z" fill="#885026"/>
+<rect x="32" y="449" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="483" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Local MCP client</text>
+<rect x="676" y="449" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="483" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T3 MCP endpoint</text>
+<text x="505" y="466" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Discover and invoke tools</text>
+<text x="505" y="485" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Running locally</text>
+<path d="M350 497H654" stroke="#206347" stroke-width="2" stroke-dasharray="none"/><path d="M652 493l8 4-8 4z" fill="#206347"/>
+<rect x="32" y="517" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="551" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T3 MCP endpoint</text>
+<rect x="676" y="517" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="551" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Local JSON catalogue</text>
+<text x="505" y="534" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Read on every call</text>
+<text x="505" y="553" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Running locally</text>
+<path d="M350 565H654" stroke="#206347" stroke-width="2" stroke-dasharray="none"/><path d="M652 561l8 4-8 4z" fill="#206347"/>
+<rect x="32" y="585" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="619" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Published shop + product</text>
+<rect x="676" y="585" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="619" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Buyer card or text</text>
+<text x="505" y="602" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Search, compare, read terms</text>
+<text x="505" y="621" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Running locally</text>
+<path d="M350 633H654" stroke="#206347" stroke-width="2" stroke-dasharray="none"/><path d="M652 629l8 4-8 4z" fill="#206347"/>
+<rect x="32" y="653" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="687" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Explicit buyer request</text>
+<rect x="676" y="653" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="687" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Simulated contact link</text>
+<text x="505" y="670" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Match channel and recheck</text>
+<text x="505" y="689" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Running locally</text>
+<path d="M350 701H654" stroke="#206347" stroke-width="2" stroke-dasharray="none"/><path d="M652 697l8 4-8 4z" fill="#206347"/>
+<text x="32" y="730" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">packages/buyer-agent/README.md</text>
+<text x="32" y="750" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">packages/buyer-agent/mcp.json</text>
+<text x="32" y="770" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">packages/buyer-agent/integration/postgres.mjs</text>
+<text x="32" y="790" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/decisions/0003-dot-demo.md</text>
+<text x="32" y="845" font-family="sans-serif" font-size="15" text-anchor="start" fill="#153f39">T1 import · T2 screening</text>
+<text x="32" y="885" font-family="Georgia,serif" font-size="32" text-anchor="start" fill="#153f39">Seller inputs</text>
+<text x="32" y="917" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">The importer produces sourced candidates and missing fields. Its separate SQLite sample preserves an</text>
+<text x="32" y="942" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">approved RM28 box of ten beside a private RM30 proposal. Screening uses injected scores in offline tests.</text>
+<rect x="32" y="967" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1001" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Seller review specimen</text>
+<rect x="676" y="967" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1001" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Local browser state</text>
+<text x="505" y="984" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Confirm on screen only</text>
+<text x="505" y="1003" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Offline-tested</text>
+<path d="M350 1015H654" stroke="#285d78" stroke-width="2" stroke-dasharray="8 3"/><path d="M652 1011l8 4-8 4z" fill="#285d78"/>
+<rect x="32" y="1035" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1069" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Static HTML fixture</text>
+<rect x="676" y="1035" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1069" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Private candidate draft</text>
+<text x="505" y="1052" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Extract sourced fields</text>
+<text x="505" y="1071" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Offline-tested</text>
+<path d="M350 1083H654" stroke="#285d78" stroke-width="2" stroke-dasharray="8 3"/><path d="M652 1079l8 4-8 4z" fill="#285d78"/>
+<rect x="32" y="1103" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1137" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Private candidate draft</text>
+<rect x="676" y="1103" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1137" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 catalogue draft</text>
+<text x="505" y="1120" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Review in signed-in PWA</text>
+<text x="505" y="1139" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Unconnected</text>
+<path d="M350 1151H654" stroke="#885026" stroke-width="2" stroke-dasharray="2 4"/><path d="M652 1147l8 4-8 4z" fill="#885026"/>
+<rect x="32" y="1171" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1205" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Minimised text fixture</text>
+<rect x="676" y="1171" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1205" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Continue, hold or block</text>
+<text x="505" y="1188" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Route by two predicates</text>
+<text x="505" y="1207" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Offline-tested</text>
+<path d="M350 1219H654" stroke="#285d78" stroke-width="2" stroke-dasharray="8 3"/><path d="M652 1215l8 4-8 4z" fill="#285d78"/>
+<rect x="32" y="1239" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1273" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Channel input</text>
+<rect x="676" y="1239" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1273" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T2 server input gate</text>
+<text x="505" y="1256" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Screen before agent</text>
+<text x="505" y="1275" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Unconnected</text>
+<path d="M350 1287H654" stroke="#885026" stroke-width="2" stroke-dasharray="2 4"/><path d="M652 1283l8 4-8 4z" fill="#885026"/>
+<text x="32" y="1316" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">packages/ui/README.md</text>
+<text x="32" y="1336" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">primitives/link-import/README.md</text>
+<text x="32" y="1356" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">primitives/link-import/sample-db/README.md</text>
+<text x="32" y="1376" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/decisions/0002-input-screen.md</text>
+<text x="32" y="1431" font-family="sans-serif" font-size="15" text-anchor="start" fill="#153f39">T1 · Trusted server and private database</text>
+<text x="32" y="1471" font-family="Georgia,serif" font-size="32" text-anchor="start" fill="#153f39">Durable publication</text>
+<text x="32" y="1503" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Local Node commands supply mock identity. PostgreSQL checks membership, product and draft revisions,</text>
+<text x="32" y="1528" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">content and replay. Only successful writes have durable audit evidence. Compose binds PostgreSQL 17 to</text>
+<text x="32" y="1553" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">127.0.0.1:55439 with a named volume.</text>
+<rect x="32" y="1578" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1612" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Mock seller context</text>
+<rect x="676" y="1578" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1612" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Bound approval challenge</text>
+<text x="505" y="1595" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Prepare exact review</text>
+<text x="505" y="1614" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Offline-tested</text>
+<path d="M350 1626H654" stroke="#285d78" stroke-width="2" stroke-dasharray="8 3"/><path d="M652 1622l8 4-8 4z" fill="#285d78"/>
+<rect x="32" y="1646" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1680" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Catalogue.confirm</text>
+<rect x="676" y="1646" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1680" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">PostgreSQL catalogue</text>
+<text x="505" y="1663" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Commit in one transaction</text>
+<text x="505" y="1682" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Running locally</text>
+<path d="M350 1694H654" stroke="#206347" stroke-width="2" stroke-dasharray="none"/><path d="M652 1690l8 4-8 4z" fill="#206347"/>
+<rect x="32" y="1714" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1748" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Transaction client</text>
+<rect x="676" y="1714" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1748" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Test ApprovalPort</text>
+<text x="505" y="1731" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Consume once on same client</text>
+<text x="505" y="1750" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Offline-tested</text>
+<path d="M350 1762H654" stroke="#285d78" stroke-width="2" stroke-dasharray="8 3"/><path d="M652 1758l8 4-8 4z" fill="#285d78"/>
+<rect x="32" y="1782" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1816" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Publication transaction</text>
+<rect x="676" y="1782" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1816" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Product, audit, retry, outbox</text>
+<text x="505" y="1799" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Persist together</text>
+<text x="505" y="1818" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Running locally</text>
+<path d="M350 1830H654" stroke="#206347" stroke-width="2" stroke-dasharray="none"/><path d="M652 1826l8 4-8 4z" fill="#206347"/>
+<rect x="32" y="1850" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1884" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Catalogue.readPublished</text>
+<rect x="676" y="1850" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1884" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Public field projection</text>
+<text x="505" y="1867" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Filter shop and product</text>
+<text x="505" y="1886" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Running locally</text>
+<path d="M350 1898H654" stroke="#206347" stroke-width="2" stroke-dasharray="none"/><path d="M652 1894l8 4-8 4z" fill="#206347"/>
+<rect x="32" y="1918" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1952" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Public field projection</text>
+<rect x="676" y="1918" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1952" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T3 search and details</text>
+<text x="505" y="1935" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Pass result in test</text>
+<text x="505" y="1954" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Offline-tested</text>
+<path d="M350 1966H654" stroke="#285d78" stroke-width="2" stroke-dasharray="8 3"/><path d="M652 1962l8 4-8 4z" fill="#285d78"/>
+<rect x="32" y="1986" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2020" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T3 PostgreSQL mode</text>
+<rect x="676" y="1986" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2020" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Catalogue.readPublished</text>
+<text x="505" y="2003" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Query as view-only role</text>
+<text x="505" y="2022" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Running locally</text>
+<path d="M350 2034H654" stroke="#206347" stroke-width="2" stroke-dasharray="none"/><path d="M652 2030l8 4-8 4z" fill="#206347"/>
+<rect x="32" y="2054" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2088" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Stored outbox events</text>
+<rect x="676" y="2054" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2088" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T2 marketing / T3 discovery</text>
+<text x="505" y="2071" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Dispatch per consumer</text>
+<text x="505" y="2090" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Unconnected</text>
+<path d="M350 2102H654" stroke="#885026" stroke-width="2" stroke-dasharray="2 4"/><path d="M652 2098l8 4-8 4z" fill="#885026"/>
+<text x="32" y="2131" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">packages/business/README.md</text>
+<text x="32" y="2151" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">packages/business/compose.yaml</text>
+<text x="32" y="2171" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">packages/business/EVIDENCE.md</text>
+<text x="32" y="2191" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/decisions/0006-postgres-catalogue-candidate.md</text></svg>

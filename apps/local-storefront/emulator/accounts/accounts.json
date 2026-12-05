@@ -1,0 +1,18 @@
+{
+  "users": [
+    {
+      "localId": "wakilku-demo-seller",
+      "email": "seller@ah-bakes.example",
+      "emailVerified": true,
+      "displayName": "Ah Bakes Seller",
+      "providerUserInfo": [
+        {
+          "providerId": "google.com",
+          "rawId": "wakilku-demo-seller",
+          "displayName": "Ah Bakes Seller",
+          "email": "seller@ah-bakes.example"
+        }
+      ]
+    }
+  ]
+}

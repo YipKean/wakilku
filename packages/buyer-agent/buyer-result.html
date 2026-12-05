@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en-MY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WakilKu buyer result</title>
+  <style>
+    :root { color-scheme: light dark; font: 15px/1.45 "DM Sans", system-ui, sans-serif; --ink: light-dark(#153f39,#edf4e9); --muted: light-dark(#52675e,#b5c6bb); --line: light-dark(#d2dcd3,#41584d); }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); }
+    main { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); gap: 10px; }
+    article,.notice { border: 1px solid var(--line); border-radius: 14px; background: light-dark(#fffdf7,#1d2a23); overflow-wrap: anywhere; overflow: hidden; }
+    figure { margin: 0; position: relative; }
+    .photo img { width: 100%; height: clamp(130px,28vw,205px); object-fit: cover; display: block; }
+    figcaption { position: absolute; right: 10px; bottom: 8px; padding: 2px 7px; border-radius: 5px; color: #253a30; background: #fff9eb; font-size: 12px; }
+    .brand { background: light-dark(#ecf0e2,#293b2e); padding: 12px 16px; display: flex; align-items: center; gap: 8px; font-size: .9rem; font-weight: 650; }
+    .brand img { display: block; width: 30px; height: 30px; border-radius: 7px; }
+    .body,.notice { padding: 14px 16px; }
+    h2,p { margin: 0; }
+    h2 { font-size: 1.17rem; line-height: 1.25; letter-spacing: -.025em; }
+    .seller { margin-top: 4px; color: var(--muted); font-size: .9rem; }
+    .terms { margin-top: 9px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .notice { grid-column: 1 / -1; white-space: pre-line; }
+    details { margin-top: 12px; border-top: 1px solid var(--line); }
+    summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 600; }
+    form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    label { display: grid; gap: 3px; min-width: 0; color: var(--muted); font-size: .85rem; }
+    input,select,button { min-width: 0; width: 100%; min-height: 44px; border-radius: 7px; padding: 6px 9px; border: 1px solid var(--line); font: inherit; }
+    button { cursor: pointer; background: #153f39; color: #fff; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    button:disabled { opacity: .65; }
+    .feedback { grid-column: 1 / -1; }
+    .choice,.routes { margin-top: 12px; }
+    .choice p:empty { display:none; }
+    .routes { display: grid; gap: 6px; }
+    .routes a { color: var(--ink); font-weight: 600; padding: 9px 0; }
+    .routes small { color: var(--muted); font-weight: 400; }
+    .choice p { margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <main id="result" aria-label="WakilKu buyer result" aria-live="polite"><p class="notice">Loading the result…</p></main>
+  <script>
+    const result = document.getElementById("result");
+    function line(tag, className, text) {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    }
+
+    const imageSources = {
+      brand: "__BRAND_ICON__",
+      matcha: "__MATCHA_ART__",
+    };
+    let canCallTools = false, canOpenLinks = false, sequence = 0;
+    const calls = new Map();
+    function hostRequest(method, params) {
+      const id = ++sequence;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => { calls.delete(id); reject(Error("Timeout")); }, 12000);
+        calls.set(id, reply => {
+          clearTimeout(timer);
+          if (reply.error) reject(Error("Host rejected request"));
+          else resolve(reply.result);
+        });
+        send({ id, method, params });
+      });
+    }
+    function callTool(name, args) {
+      return canCallTools ? hostRequest("tools/call", { name, arguments: args }) : window.openai.callTool(name, args);
+    }
+
+    function calculator(item, article) {
+      const details = document.createElement("details");
+      const form = document.createElement("form");
+      const request = item.request ?? {};
+      function input(title, tag) {
+        const label = line("label", "", title);
+        const control = document.createElement(tag);
+        label.append(control);
+        form.append(label);
+        return control;
+      }
+      const count = input("Quantity", "input");
+      Object.assign(count, { type: "number", min: "1", max: "1000000", step: "1", required: true, value: request.quantity ?? 1 });
+      const unit = input("Count as", "select");
+      unit.append(new Option("Packs","packs"), new Option("Pieces","pieces"));
+      unit.value = request.quantity_unit ?? "packs";
+      const cap = input(request.strict_budget ? "Stay under (RM)" : "Budget in RM (optional)", "input");
+      cap.inputMode = "decimal";
+      if (Number.isSafeInteger(request.budget_sen)) cap.value = (request.budget_sen / 100).toFixed(2);
+      const submit = line("button", "", "Check total");
+      submit.type = "submit";
+      const feedback = line("p", "feedback", "");
+      feedback.setAttribute("role", "status");
+      form.append(submit, feedback);
+      form.addEventListener("input", () => { feedback.textContent = ""; });
+      form.onsubmit = async event => {
+        event.preventDefault();
+        if (submit.disabled || !form.reportValidity()) return;
+        const args = { product_id: item.product_id, quantity: Number(count.value), quantity_unit: unit.value };
+        if (cap.value.trim()) {
+          const match = /^(\d{1,14})(?:\.(\d{1,2}))?$/.exec(cap.value.trim());
+          const cents = match ? Number(match[1] + (match[2] ?? "").padEnd(2,"0")) : NaN;
+          if (!Number.isSafeInteger(cents)) { feedback.textContent = "Enter an RM amount with up to two decimal places."; return; }
+          args.budget_sen = cents;
+          args.strict_budget = Boolean(request.strict_budget);
+        }
+        for (const control of form.elements) control.disabled = true;
+        feedback.textContent = "Checking the current price…";
+        try {
+          const response = await callTool("recalculate_product_budget",args);
+          if (!form.isConnected) return;
+          const value = response?.structuredContent;
+          if (response.isError || value?.product_id !== item.product_id) throw Error("Unavailable");
+          if (value.status === "unavailable") {
+            article.replaceChildren(line("p","notice","This listing is no longer available."));
+            return;
+          }
+          const text = response.content?.find(block => block.type === "text")?.text;
+          if (value.status !== "published" || !text) throw Error("Missing total");
+          feedback.textContent = text;
+        } catch { feedback.textContent = "Couldn’t refresh the current total. Try again."; }
+        finally { for (const control of form.elements) control.disabled = false; }
+      };
+      details.append(line("summary","","Check my budget"), form);
+      return details;
+    }
+
+    function selectedRoutes(selected, box, status) {
+      const routes = line("div","routes","");
+      const allowedKinds = ["social","website","marketplace","contact","custom"];
+      for (const route of Array.isArray(selected.links) ? selected.links : []) {
+        if (!allowedKinds.includes(route?.kind) || typeof route.label !== "string" || !route.label.trim() || route.label.length > 160 ||
+            typeof route.url !== "string" || route.url.length > 2048 || !route.url.startsWith("https://") || /[\s\\]/.test(route.url)) continue;
+        let url;
+        try { url = new URL(route.url); } catch { continue; }
+        const host = url.hostname.replace(/\.$/,"");
+        if (url.username || url.password || url.port || !host.includes(".") || /^[\d.]+$/.test(host) || host.startsWith("[") ||
+            /\.(?:internal|localhost|local|home|lan|home\.arpa)$/i.test(host)) continue;
+        if (route.simulated) {
+          routes.append(line("p","seller",route.label + " · Demo placeholder"));
+          continue;
+        }
+        const link = line("a","",route.label);
+        Object.assign(link, { href: url.href, target: "_blank", rel: "noopener noreferrer" });
+        link.onclick = async event => {
+          if (!canOpenLinks && typeof window.openai?.openExternal !== "function") return;
+          event.preventDefault();
+          try {
+            const response = canOpenLinks ? await hostRequest("ui/open-link", { url: url.href }) : await window.openai.openExternal({ href: url.href });
+            if (response?.isError) throw Error();
+          } catch { status.textContent = "The chat couldn’t open this seller link."; }
+        };
+        routes.append(link);
+      }
+      if (!routes.children.length) routes.append(line("p","seller","The seller hasn’t published any links."));
+      box.append(routes);
+    }
+
+    function fromProduct(product) {
+      const summary = Number.isSafeInteger(product.price_minor) && product.currency === "MYR"
+        ? "RM" + (product.price_minor / 100).toLocaleString("en-MY") + " per " + product.unit +
+          (product.quantity_per_unit > 1 ? " of " + product.quantity_per_unit : "") : "Price unavailable";
+      return { product_id: product.product_id, name: product.name, seller: [product.seller,product.service_area].filter(Boolean).join(" · "),
+        terms: summary + " · " + String(product.availability ?? "unknown").replaceAll("_"," "), artwork: "brand" };
+    }
+
+    let closeSelected, selectionSequence = 0;
+    function chooseProduct(product, article, body, selected) {
+      const box = line("div","choice","");
+      const button = line("button","","Choose product");
+      button.type = "button";
+      button.setAttribute("aria-label","Choose product: " + product.name);
+      const status = line("p","seller","");
+      status.setAttribute("role","status");
+      const chooseAndAsk = line("button","","Choose & ask about availability");
+      chooseAndAsk.type = "button";
+      const offerCombined = product.can_ask_seller_bot && typeof crypto.randomUUID === "function";
+      const controls = offerCombined ? [button, chooseAndAsk, status] : [button, status];
+      box.append(...controls);
+      const args = { product_id: product.product_id, seen_terms_version: product.terms_version };
+      function changed(value) {
+        if (value?.status === "unavailable" && value.product_id === product.product_id) {
+          article.replaceChildren(line("p","notice","This listing is no longer available."));
+          return true;
+        }
+        if (value?.status !== "review_terms") return false;
+        const fresh = value.products?.find(p => p.product_id === product.product_id && p.status === "published");
+        if (!fresh?.terms_version) throw Error();
+        const current = card(fromProduct(fresh),fresh);
+        current.prepend(line("p","notice","Listing updated. Review the current terms and choose again."));
+        article.replaceWith(current);
+        return true;
+      }
+      function renderSelected(value) {
+        if (value?.status !== "selected" || value.product?.product_id !== args.product_id ||
+            value.product.terms_version !== args.seen_terms_version || value.seller?.business_id !== product.business_id) throw Error();
+        closeSelected?.();
+        chooseAndAsk.remove();
+        button.disabled = true;
+        button.textContent = "Selected";
+        button.setAttribute("aria-label", "Selected: " + product.name);
+        closeSelected = () => {
+          box.replaceChildren(...controls);
+          status.textContent = "";
+          button.disabled = false;
+          chooseAndAsk.disabled = false;
+          button.textContent = "Choose product";
+          button.setAttribute("aria-label", "Choose product: " + product.name);
+        };
+        status.textContent = "Links published by " + value.seller.name;
+        selectedRoutes(value,box,status);
+        if ((canCallTools || typeof window.openai?.callTool === "function") && value.seller_bot?.status === "available" && typeof crypto.randomUUID === "function") {
+          const ask = line("button","","Ask seller bot about availability");
+          ask.type = "button";
+          let requestId;
+          ask.onclick = async () => {
+            if (ask.disabled) return;
+            ask.disabled = true;
+            requestId ??= crypto.randomUUID();
+            status.textContent = "Asking the seller bot…";
+            try {
+              const response = await callTool("contact_seller_bot",{ ...args, request_id: requestId, confirmed: true, topic: "availability" });
+              if (!article.isConnected) return;
+              const reply = response?.structuredContent;
+              if (response?.isError) throw Error();
+              if (changed(reply)) return;
+              if (reply?.product_id !== args.product_id) throw Error();
+              if (reply.status === "acknowledged" && reply.request_id === requestId) {
+                status.textContent = "The seller bot acknowledged your availability enquiry."; return;
+              }
+              if (reply.status === "unconfigured") { status.textContent = "The seller bot is unavailable."; return; }
+              throw Error();
+            } catch {
+              status.textContent = "The seller bot hasn’t confirmed receipt.";
+              ask.disabled = false;
+              ask.textContent = "Retry availability enquiry";
+            }
+          };
+          box.append(ask);
+          return ask.onclick;
+        }
+      }
+      async function choose(askSeller) {
+        if (button.disabled) return;
+        const attempt = ++selectionSequence;
+        button.disabled = true;
+        chooseAndAsk.disabled = true;
+        status.textContent = "Checking seller details…";
+        try {
+          const response = await callTool("select_product",args);
+          if (!article.isConnected) return;
+          if (attempt !== selectionSequence) { button.disabled = chooseAndAsk.disabled = false; status.textContent = ""; return; }
+          const value = response?.structuredContent;
+          if (response?.isError) throw Error();
+          if (changed(value)) return;
+          const sendEnquiry = renderSelected(value);
+          if (askSeller && sendEnquiry) await sendEnquiry();
+        } catch {
+          status.textContent = "Couldn’t load the current seller options. Try again.";
+          button.disabled = false;
+          chooseAndAsk.disabled = false;
+        }
+      }
+      button.onclick = () => choose(false);
+      chooseAndAsk.onclick = () => choose(true);
+      if (selected) {
+        try { renderSelected(selected); }
+        catch { return; }
+      }
+      body.append(box);
+    }
+
+    function card(item,product,selected) {
+      const row = document.createElement("article");
+      const image = document.createElement("img");
+      const figure = document.createElement("figure");
+      if (item.artwork === "photo" && typeof item.photo === "string" &&
+          /^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(item.photo)) {
+        figure.className = "photo";
+        image.src = item.photo;
+        image.alt = String(item.name);
+        figure.append(image);
+      } else if (item.artwork === "matcha") {
+        figure.className = "photo";
+        image.src = imageSources.matcha;
+        image.alt = "Illustration of green matcha cookies on baking paper";
+        figure.append(image, line("figcaption","","Product illustration"));
+      } else {
+        figure.className = "brand";
+        image.src = imageSources.brand;
+        image.alt = "";
+        figure.append(image, line("span","","WakilKu"));
+      }
+      const body = line("div","body","");
+      body.append(line("h2","",item.name));
+      if (item.seller) body.append(line("p","seller",item.seller));
+      body.append(line("p","terms",item.terms));
+      const interactive = canCallTools || typeof window.openai?.callTool === "function";
+      if (product?.terms_version && (selected || interactive)) chooseProduct(product,row,body,selected);
+      if (item.product_id && interactive) body.append(calculator(item,row));
+      row.append(figure,body);
+      return row;
+    }
+
+    function show(toolResult) {
+      clearTimeout(loadingTimer);
+      closeSelected = undefined;
+      selectionSequence++;
+      const selection = !toolResult?.isError && toolResult?.structuredContent;
+      if (selection?.status === "selected" && selection.product?.status === "published") {
+        result.replaceChildren(card(fromProduct(selection.product),selection.product,selection));
+        return;
+      }
+      if (selection?.status === "review_terms" && selection.products?.[0]?.status === "published") {
+        const fresh = selection.products[0];
+        result.replaceChildren(line("p","notice","Listing updated. Review the current terms and choose again."),card(fromProduct(fresh),fresh));
+        return;
+      }
+      const display = toolResult?._meta?.["wakilku/display"];
+      const items = !toolResult?.isError && Array.isArray(display?.items) ? display.items : [];
+      const rows = items.slice(0,3).map(item => card(item,toolResult?.structuredContent?.products?.find(p => p.product_id === item.product_id)));
+      if (!rows.length) {
+        const text = toolResult?.content?.find(block => block.type === "text")?.text;
+        rows.push(line("p", "notice", text || display?.text || "The result is unavailable."));
+      } else if (toolResult.structuredContent?.products?.some(p => p.status === "unavailable")) {
+        rows.push(line("p", "notice", "Some listings are no longer available."));
+      }
+      result.replaceChildren(...rows);
+    }
+
+    const loadingTimer = setTimeout(() => {
+      result.replaceChildren(line("p", "notice", "Waiting for the result from chat."));
+    }, 12000);
+    const version = "2026-01-26";
+    let hostOrigin;
+    function send(message) {
+      if (parent === window) return;
+      parent.postMessage({ jsonrpc: "2.0", ...message }, hostOrigin && hostOrigin !== "null" ? hostOrigin : "*");
+    }
+    function theme(value) {
+      if (value === "dark" || value === "light") document.documentElement.style.colorScheme = value;
+    }
+    function reportSize() {
+      if (hostOrigin !== undefined) send({ method: "ui/notifications/size-changed", params: { height: Math.ceil(result.getBoundingClientRect().height) } });
+    }
+    window.addEventListener("message", event => {
+      if (parent === window || event.source !== parent || event.data?.jsonrpc !== "2.0") return;
+      const message = event.data;
+      if (hostOrigin === undefined) {
+        if (message.id !== "init" || message.result?.protocolVersion !== version) return;
+        hostOrigin = event.origin;
+        canCallTools = Boolean(message.result.hostCapabilities?.serverTools);
+        canOpenLinks = Boolean(message.result.hostCapabilities?.openLinks);
+        theme(message.result.hostContext?.theme);
+        send({ method: "ui/notifications/initialized", params: {} });
+        reportSize();
+        return;
+      }
+      if (event.origin !== hostOrigin) return;
+      if (!message.method && calls.has(message.id)) {
+        const done = calls.get(message.id); calls.delete(message.id); done(message); return;
+      }
+      if (message.method === "ui/notifications/tool-result") show(message.params);
+      if (message.method === "ui/notifications/tool-cancelled") show({ content: [{ type: "text", text: "Lookup cancelled." }] });
+      if (message.method === "ui/notifications/host-context-changed") theme(message.params?.theme);
+      if (message.method === "ui/resource-teardown") send({ id: message.id, result: {} });
+    });
+    new ResizeObserver(reportSize).observe(result);
+    send({ id: "init", method: "ui/initialize", params: {
+      appInfo: { name: "wakilku-buyer-result", version: "1.0.0" }, appCapabilities: { availableDisplayModes: ["inline"] }, protocolVersion: version,
+    } });
+
+    // ChatGPT hosts may deliver the same tool output through their globals bridge.
+    function showGlobals(globals) {
+      const metadata = globals?.toolResponseMetadata;
+      const nested = metadata?.mcp_tool_result ?? metadata?.call_tool_result;
+      if (nested?.structuredContent || nested?._meta?.["wakilku/display"]) show(nested);
+      else if (globals?.toolOutput || metadata?.["wakilku/display"]) show({ _meta: metadata, structuredContent: globals?.toolOutput });
+      theme(globals?.theme);
+    }
+    window.addEventListener("openai:set_globals", event => showGlobals(event.detail?.globals));
+    showGlobals(window.openai);
+  </script>
+</body>
+</html>

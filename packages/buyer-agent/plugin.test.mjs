@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import sharp from "sharp";
 import { once } from "node:events";
 import test from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -9,7 +10,8 @@ import { createBuyerServer } from "./server.mjs";
 const lookup = { query: "biskut", area: "Puchong", max_price_sen: 3000 };
 const data = await seedCatalogue();
 const product_id = data.products[0].id;
-const contact = { product_id, channel: "instagram", buyer_request: "Instagram kedai ni?" };
+const [seen] = search(data, lookup);
+const contact = { product_id, seen_terms_version: seen.terms_version, channel: "instagram", buyer_request: "Instagram kedai ni?" };
 
 test("Malay search respects price, location and public projections", () => {
   const [product] = search(data, lookup);
@@ -58,10 +60,63 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   await client.connect(new StreamableHTTPClientTransport(endpoint));
   t.after(() => client.close());
   const tools = (await client.listTools()).tools;
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ["get_product_details", "get_seller_contact", "get_seller_profile", "search_products"]);
-  assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["check_product_budget", "contact_seller_bot", "get_product_details", "get_seller_contact", "get_seller_profile", "recalculate_product_budget", "search_products", "select_product"]);
+  for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, tool.name !== "contact_seller_bot");
+  const uri = "ui://wakilku/buyer-result-v3.html";
+  for (const tool of tools) {
+    if (["search_products", "get_product_details", "check_product_budget", "select_product"].includes(tool.name)) {
+      assert.equal(tool._meta.ui.resourceUri, uri);
+      assert.equal(tool._meta["openai/outputTemplate"], uri);
+    } else {
+      assert.equal(tool._meta?.ui?.resourceUri, undefined);
+    }
+  }
+  const { resources } = await client.listResources();
+  assert.ok(resources.some(r => r.uri === uri && r.mimeType === "text/html;profile=mcp-app"));
+  const [widget] = (await client.readResource({ uri })).contents;
+  assert.equal(widget.uri, uri);
+  assert.equal(widget.mimeType, "text/html;profile=mcp-app");
+  assert.match(widget.text, /<!doctype html>/i);
+  assert.doesNotMatch(widget.text, /<a\b/i);
+  assert.deepEqual(tools.find(t => t.name === "recalculate_product_budget")._meta.ui.visibility, ["app"]);
+  for (const route of ["/demo", "/demo/cards", "/demo/products", "/demo/budget"]) {
+    assert.equal((await fetch(new URL(route, endpoint))).status, 404);
+  }
   const call = (name, args) => client.callTool({ name, arguments: args });
-  assert.equal((await call("search_products", lookup)).structuredContent.products[0].product_id, product_id);
+  const searchResult = await call("search_products", lookup);
+  assert.equal(searchResult.structuredContent.products[0].product_id, product_id);
+  assert.equal(searchResult.content[0].text, "Matcha Cookies from Ah Bakes (fictional) — RM28 per box of 10. Made to order.\nReply “choose 1” for the shop links.");
+  assert.deepEqual(searchResult._meta["wakilku/display"].items, [{
+    name: "Matcha Cookies", seller: "Ah Bakes (fictional) · Puchong, Selangor", terms: "RM28 per box of 10. Made to order.", product_id, artwork: "matcha",
+  }]);
+  async function picture(reply) {
+    const images = reply.content.filter(block => block.type === "image");
+    assert.equal(images.length, 1);
+    assert.equal(images[0].mimeType, "image/jpeg");
+    const bytes = Buffer.from(images[0].data, "base64");
+    assert.ok(bytes.length < 160000);
+    const decoded = await sharp(bytes).metadata();
+    assert.deepEqual([decoded.format, decoded.width, decoded.height], ["jpeg", 840, 364]);
+    return images[0].data;
+  }
+  async function fileOf(reply) {
+    const file = reply.content.find(block => block.type === "resource_link");
+    assert.equal(file.name, "product-card.jpg");
+    assert.equal(file.mimeType, "image/jpeg");
+    const read = (await client.readResource({ uri: file.uri })).contents[0];
+    assert.deepEqual([read.uri, read.mimeType], [file.uri, file.mimeType]);
+    assert.equal(read.blob, reply.content.find(block => block.type === "image").data);
+    assert.equal(Buffer.from(read.blob, "base64").length, file.size);
+    return file.uri;
+  }
+  const searchFile = await fileOf(searchResult);
+  const originalImage = await picture(searchResult);
+  snapshot.products[0].price_minor = 2700;
+  await assert.rejects(client.readResource({ uri: searchFile }), /unavailable/i);
+  const repriced = await call("get_product_details", { product_ids: [product_id] });
+  assert.match(repriced.content[0].text, /RM27 per box/);
+  assert.notEqual(await picture(repriced), originalImage);
+  snapshot.products[0].price_minor = 2800;
   assert.equal((await call("get_seller_contact", contact)).structuredContent.status, "available");
   assert.equal((await call("search_products", { query: "cookies", max_price_sen: -1 })).isError, true);
   const browse = (await call("search_products", { business_id: snapshot.businesses[0].id, availability: "in_stock" })).structuredContent.products;
@@ -69,12 +124,33 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   assert.ok(browse.every(p => p.availability === "in_stock"));
   const details = (await call("get_product_details", { product_ids: browse.slice(0, 2).map(p => p.product_id) })).structuredContent.products;
   assert.deepEqual(details.map(p => p.name), browse.slice(0, 2).map(p => p.name));
+  const budget = await call("check_product_budget", { product_id, quantity: 12, quantity_unit: "pieces", budget_sen: 5000 });
+  assert.equal(budget.structuredContent.subtotal_sen, 5600);
+  const budgetFile = await fileOf(budget);
+  assert.equal(budget.content[0].text, "2 packs (20 pieces) cost RM56 before delivery. That’s RM6 over budget.");
+  const [budgetItem] = budget._meta["wakilku/display"].items;
+  assert.deepEqual([budgetItem.name, budgetItem.terms, budgetItem.artwork], ["Matcha Cookies", budget.content[0].text, "matcha"]);
+  assert.equal(budgetItem.request.budget_sen, 5000);
+  assert.notEqual(await picture(budget), originalImage);
+  const refresh = await call("recalculate_product_budget", { product_id, quantity: 3, quantity_unit: "packs" });
+  assert.equal(refresh.structuredContent.subtotal_sen, 8400);
+  assert.deepEqual(refresh.content.map(block => block.type), ["text"]);
+  const generic = await call("get_product_details", { product_ids: [browse[0].product_id] });
+  assert.equal(generic._meta["wakilku/display"].items[0].artwork, "brand");
+  await picture(generic);
+  assert.doesNotMatch(JSON.stringify(budget), /https?:|card_url|budget_request/);
   const profile = (await call("get_seller_profile", { business_id: browse[0].business_id })).structuredContent;
   assert.equal(profile.delivery_terms, null);
   assert.equal(profile.service_area, "Puchong, Selangor");
   assert.ok(client.getServerVersion().icons[0].src.startsWith("data:image/png;base64,"));
   snapshot.products[0].status = "unpublished";
-  assert.deepEqual((await call("search_products", lookup)).structuredContent.products, []);
+  await assert.rejects(client.readResource({ uri: budgetFile }), /unavailable/i);
+  const withdrawn = await call("search_products", lookup);
+  assert.deepEqual(withdrawn.structuredContent.products, []);
+  assert.equal(withdrawn.content.some(block => block.type === "image"), false);
+  assert.equal((await call("get_product_details", { product_ids: [product_id] })).content.some(block => block.type === "image"), false);
+  assert.equal((await call("check_product_budget", { product_id, quantity: 1, quantity_unit: "packs" })).content.some(block => block.type === "image"), false);
+  assert.deepEqual(withdrawn._meta["wakilku/display"], { text: "No products match those filters.", items: [] });
   assert.equal((await call("get_seller_contact", contact)).structuredContent.status, "unavailable");
   unavailable = true;
   const failure = await call("search_products", lookup);

@@ -1,0 +1,202 @@
+[
+  {
+    "dataset_id": "amazin-graze",
+    "observation": {
+      "storefront_name": "Amazin' Graze Malaysia",
+      "storefront_url": "https://www.amazingraze.com.my/",
+      "locality_as_listed": null,
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Gingerbread Granola 250g",
+          "source_url": "https://www.amazingraze.com.my/collections/best-seller/products/amazin-graze-gingerbread-granola-250g",
+          "source_unit": "Single pack (250g)",
+          "price_minor": 2061
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "bean-shipper",
+    "observation": {
+      "storefront_name": "Bean Shipper",
+      "storefront_url": "https://beanshipper.com/",
+      "locality_as_listed": "Kuala Lumpur",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Shipper Blend",
+          "source_url": "https://beanshipper.com/products/shipper-blend",
+          "source_unit": "300g",
+          "price_minor": 3900
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "boh-tea",
+    "observation": {
+      "storefront_name": "BOH Tea",
+      "storefront_url": "https://shop.bohtea.com/",
+      "locality_as_listed": null,
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "BOH Cameronian Gold Blend Tea Leaves (150g)",
+          "source_url": "https://shop.bohtea.com/product/cameronian-gold-blend-tea-leaves/",
+          "source_unit": "150g",
+          "price_minor": 1550
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "cloud-catcher",
+    "observation": {
+      "storefront_name": "Cloud Catcher Roastery",
+      "storefront_url": "https://shop.cloudcatcher.asia/",
+      "locality_as_listed": null,
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Ruby Christmas Espresso Blend",
+          "source_url": "https://shop.cloudcatcher.asia/products/rubychristmasblend",
+          "source_unit": "250g",
+          "price_minor": 8500
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "eat-cake-today",
+    "observation": {
+      "storefront_name": "Eat Cake Today",
+      "storefront_url": "https://www.eatcaketoday.com/",
+      "locality_as_listed": null,
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Ondeh-Ondeh Pandan Cake 6\"",
+          "source_url": "https://www.eatcaketoday.com/collections/next-day-delivery-cakes/products/ondeh-ondeh-pandan-cake-7",
+          "source_unit": "6\" cake",
+          "price_minor": 11500
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "inside-scoop",
+    "observation": {
+      "storefront_name": "Inside Scoop",
+      "storefront_url": "https://insidescoop.com.my/",
+      "locality_as_listed": null,
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Vanilla Bean (473ml)",
+          "source_url": "https://insidescoop.com.my/products/vanilla-bean-473ml",
+          "source_unit": "473ml",
+          "price_minor": 3650
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "komugi",
+    "observation": {
+      "storefront_name": "Komugi",
+      "storefront_url": "https://www.komugi.com.my/",
+      "locality_as_listed": null,
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Black Forest",
+          "source_url": "https://www.komugi.com.my/collections/whole-cake/products/black-forest",
+          "source_unit": "Whole cake",
+          "price_minor": 7900
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "love18chocolate",
+    "observation": {
+      "storefront_name": "Love18chocolate",
+      "storefront_url": "https://www.love18chocolate.com/",
+      "locality_as_listed": null,
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Milk chocolate",
+          "source_url": "https://www.love18chocolate.com/products/milk-chocolates-",
+          "source_unit": "10 pcs (100g)",
+          "price_minor": 2000
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "mykuali",
+    "observation": {
+      "storefront_name": "MyKuali",
+      "storefront_url": "https://www.mykuali.com.my/",
+      "locality_as_listed": "Simpang Ampat, Pulau Pinang",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "White Curry Noodle",
+          "source_url": "https://www.mykuali.com.my/product-page/penang-white-curry-noodle",
+          "source_unit": null,
+          "price_minor": 100
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "zus-coffee",
+    "observation": {
+      "storefront_name": "ZUS Coffee",
+      "storefront_url": "https://shop.zuscoffee.com/",
+      "locality_as_listed": null,
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Drip Bag Coffee - Brazil Santos - 7's",
+          "source_url": "https://shop.zuscoffee.com/products/zus-drip-bag-coffee-brazil-mountain-mogiana-faf-7s",
+          "source_unit": "7 drip bags",
+          "price_minor": 2790
+        }
+      ]
+    }
+  }
+]

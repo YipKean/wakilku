@@ -1,0 +1,38 @@
+{
+  "storefront_name": "Lavaa Homemade Cookies",
+  "storefront_url": "https://lavaahomemadecookies.com/",
+  "locality_as_listed": "Puchong, Selangor",
+  "source_checked_on": "2026-12-05",
+  "evidence_kind": "public_storefront_observation",
+  "wakilku_seller_confirmation": null,
+  "currency": "MYR",
+  "products": [
+    {
+      "name": "Ladoo",
+      "source_url": "https://take.app/lavaahomemadecookies/p/cmfwjama70001ic047ujhw6re",
+      "source_unit": "1 PCS",
+      "price_minor": 120
+    },
+    {
+      "name": "Kastard Semperit",
+      "source_url": "https://take.app/lavaahomemadecookies/p/cmfmvx1ks001mi804ompi9ntb",
+      "source_unit": "1 QTY",
+      "price_minor": 2800
+    },
+    {
+      "name": "Pandan Gula Melaka Cookies",
+      "source_url": "https://take.app/lavaahomemadecookies/p/cmfmw0o6e0005i9049nsupb0j",
+      "source_unit": "1 QTY",
+      "price_minor": 3200
+    },
+    {
+      "name": "Almond London",
+      "source_url": "https://take.app/lavaahomemadecookies/p/cmfmtm1860046i8040xqkq902",
+      "source_unit": "1 QTY",
+      "variants": [
+        { "name": "Almond London Chocolate", "price_minor": 3200 },
+        { "name": "Almond London Matcha", "price_minor": 3500 }
+      ]
+    }
+  ]
+}

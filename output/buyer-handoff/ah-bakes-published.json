@@ -1,0 +1,59 @@
+{
+  "businesses": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Ah Bakes",
+      "slug": "ah-bakes-demo",
+      "links": [
+        {
+          "url": "https://example.com/contact",
+          "kind": "contact",
+          "label": "Contact seller"
+        },
+        {
+          "url": "https://www.instagram.com/bohteamalaysia/",
+          "kind": "social",
+          "label": "BOH Tea · official Instagram"
+        },
+        {
+          "url": "https://shop.bohtea.com/",
+          "kind": "custom",
+          "label": "Tea reference · BOH Tea official shop"
+        }
+      ],
+      "locale": "ms-MY",
+      "status": "published",
+      "revision": 4,
+      "description": "Home bakery",
+      "service_area": "Puchong, Selangor"
+    }
+  ],
+  "products": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Matcha Cookies",
+      "tags": [
+        "matcha",
+        "cookies"
+      ],
+      "unit": "box",
+      "media": [
+        {
+          "type": "image",
+          "asset_id": "00000000-0000-4000-8000-000000000003"
+        }
+      ],
+      "status": "published",
+      "category": "food.bakery.cookies",
+      "currency": "MYR",
+      "revision": 14,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T04:32:39.210Z",
+      "business_id": "00000000-0000-4000-8000-000000000001",
+      "description": "Homemade matcha cookies",
+      "price_minor": 2800,
+      "availability": "made_to_order",
+      "quantity_per_unit": 10
+    }
+  ]
+}

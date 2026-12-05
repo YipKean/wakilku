@@ -1,18 +1,38 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "wakilku",
-  "version": "0.1.0",
-  "description": "Browse published Malaysian seller catalogues, compare products and check fulfilment details.",
+  "version": "0.3.0",
+  "description": "Find local products and compare prices and pack sizes.",
+  "author": {
+    "name": "WakilKu"
+  },
+  "repository": "https://github.com/YipKean/wakilku",
+  "keywords": [
+    "shopping",
+    "Malaysia",
+    "catalogue",
+    "product comparison"
+  ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "WakilKu",
-        "shortDescription": "Find and compare products from Malaysian sellers.",
+        "shortDescription": "Find local products and compare prices and pack sizes.",
+        "longDescription": "Search published products by area and budget. Compare up to three options, then choose one to see its current price, pack size and the seller’s available links.",
         "developerName": "WakilKu",
-        "capabilities": ["Read"],
+        "category": "Shopping",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "brandColor": "#153F39",
         "composerIcon": "./assets/icon-128.png",
-        "logo": "./assets/icon-512.png",
-        "defaultPrompt": ["Browse Ah Bakes around Puchong under RM30.", "Compare the pack sizes of the two cheapest in-stock items."]
+        "logo": "./assets/icon-256.png",
+        "defaultPrompt": [
+          "Ada biskut bawah RM30 dekat Puchong?",
+          "I need 12 matcha cookies for RM50. What fits?",
+          "What can I get from Ah Bakes? Show me up to three choices."
+        ]
       }
     }
   }

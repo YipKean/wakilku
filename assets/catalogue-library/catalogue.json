@@ -1,0 +1,453 @@
+{
+  "businesses": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "slug": "ah-bakes-demo",
+      "name": "Ah Bakes (fictional)",
+      "description": "Demo home bakery",
+      "locale": "ms-MY",
+      "status": "published",
+      "service_area": "Puchong, Selangor",
+      "links": [
+        {
+          "label": "Contact demo seller",
+          "kind": "contact",
+          "url": "https://example.com/contact"
+        },
+        {
+          "label": "Simulated Instagram",
+          "kind": "social",
+          "url": "https://example.com/ah-bakes/instagram"
+        }
+      ],
+      "revision": 1
+    },
+    {
+      "id": "34f6fa6a-6a7f-41b0-9bfe-4f29c08ae5d9",
+      "slug": "dapur-tingkap-demo",
+      "name": "Dapur Tingkap (fictional)",
+      "description": "Pick up chilled kuih boxes on Saturday mornings. Local delivery within Bayan Lepas on Friday afternoons.",
+      "locale": "ms-MY",
+      "status": "published",
+      "service_area": "Bayan Lepas, Pulau Pinang",
+      "links": [],
+      "revision": 1
+    },
+    {
+      "id": "d5f316c4-0942-42f5-bf04-58e2967e54e0",
+      "slug": "lipat-kain-demo",
+      "name": "Lipat Kain (fictional)",
+      "description": "Collect sewn goods in Seksyen 7 by appointment. Delivery covers Shah Alam on Saturdays.",
+      "locale": "ms-MY",
+      "status": "published",
+      "service_area": "Seksyen 7, Shah Alam, Selangor",
+      "links": [],
+      "revision": 1
+    },
+    {
+      "id": "e954201b-4594-4f43-9988-91d7242e38f3",
+      "slug": "kertas-lorong-demo",
+      "name": "Kertas Lorong (fictional)",
+      "description": "Pick up stationery in Taman Pelangi on weekday afternoons. This shop offers pickup only.",
+      "locale": "ms-MY",
+      "status": "published",
+      "service_area": "Taman Pelangi, Johor Bahru, Johor",
+      "links": [],
+      "revision": 1
+    }
+  ],
+  "products": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "business_id": "00000000-0000-4000-8000-000000000001",
+      "name": "Matcha Cookies",
+      "description": "Homemade matcha cookies",
+      "category": "food.bakery.cookies",
+      "price_minor": 2800,
+      "currency": "MYR",
+      "unit": "box",
+      "quantity_per_unit": 10,
+      "media": [
+        {
+          "asset_id": "00000000-0000-4000-8000-000000000003",
+          "type": "image"
+        }
+      ],
+      "tags": [
+        "matcha",
+        "cookies"
+      ],
+      "availability": "made_to_order",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "business_id": "00000000-0000-4000-8000-000000000001",
+      "name": "Dark Chocolate Brownies",
+      "description": "Dark Chocolate Brownies from the fictional rehearsal catalogue.",
+      "category": "food.bakery.brownies",
+      "price_minor": 2400,
+      "currency": "MYR",
+      "unit": "box",
+      "quantity_per_unit": 6,
+      "media": [],
+      "tags": [
+        "brownies"
+      ],
+      "availability": "in_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "business_id": "00000000-0000-4000-8000-000000000001",
+      "name": "Butter Croissants",
+      "description": "Butter Croissants from the fictional rehearsal catalogue.",
+      "category": "food.bakery.croissants",
+      "price_minor": 1800,
+      "currency": "MYR",
+      "unit": "box",
+      "quantity_per_unit": 3,
+      "media": [],
+      "tags": [
+        "croissants"
+      ],
+      "availability": "made_to_order",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "business_id": "00000000-0000-4000-8000-000000000001",
+      "name": "Banana Loaf",
+      "description": "Banana Loaf from the fictional rehearsal catalogue.",
+      "category": "food.bakery.cake",
+      "price_minor": 3200,
+      "currency": "MYR",
+      "unit": "box",
+      "quantity_per_unit": 1,
+      "media": [],
+      "tags": [
+        "cake"
+      ],
+      "availability": "in_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "business_id": "00000000-0000-4000-8000-000000000001",
+      "name": "Pandan Cupcakes",
+      "description": "Pandan Cupcakes from the fictional rehearsal catalogue.",
+      "category": "food.bakery.cupcakes",
+      "price_minor": 3000,
+      "currency": "MYR",
+      "unit": "box",
+      "quantity_per_unit": 6,
+      "media": [],
+      "tags": [
+        "cupcakes"
+      ],
+      "availability": "out_of_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "business_id": "00000000-0000-4000-8000-000000000001",
+      "name": "Almond Biscotti",
+      "description": "Almond Biscotti from the fictional rehearsal catalogue.",
+      "category": "food.bakery.biscotti",
+      "price_minor": 2600,
+      "currency": "MYR",
+      "unit": "box",
+      "quantity_per_unit": 12,
+      "media": [],
+      "tags": [
+        "biscotti"
+      ],
+      "availability": "made_to_order",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "business_id": "00000000-0000-4000-8000-000000000001",
+      "name": "Cinnamon Rolls",
+      "description": "Cinnamon Rolls from the fictional rehearsal catalogue.",
+      "category": "food.bakery.rolls",
+      "price_minor": 2200,
+      "currency": "MYR",
+      "unit": "box",
+      "quantity_per_unit": 4,
+      "media": [],
+      "tags": [
+        "rolls"
+      ],
+      "availability": "in_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "cbc38de1-5c5c-40c6-8136-b6db55a560ae",
+      "business_id": "34f6fa6a-6a7f-41b0-9bfe-4f29c08ae5d9",
+      "name": "Kuih Seri Muka",
+      "description": "Six squares of pandan custard over glutinous rice.",
+      "category": "food.kuih",
+      "price_minor": 960,
+      "currency": "MYR",
+      "unit": "box",
+      "quantity_per_unit": 6,
+      "media": [],
+      "tags": [
+        "kuih",
+        "pandan",
+        "小吃"
+      ],
+      "availability": "in_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "4ba640fc-af83-4f82-ad3e-fcb4ca6c2f12",
+      "business_id": "34f6fa6a-6a7f-41b0-9bfe-4f29c08ae5d9",
+      "name": "Kuih Seri Muka Party Tray",
+      "description": "Twenty-four pandan and glutinous rice squares. Order two days ahead.",
+      "category": "food.kuih",
+      "price_minor": 3480,
+      "currency": "MYR",
+      "unit": "tray",
+      "quantity_per_unit": 24,
+      "media": [],
+      "tags": [
+        "kuih",
+        "pandan",
+        "大盒"
+      ],
+      "availability": "made_to_order",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "76becc3a-34de-468f-b1ac-063211871d1d",
+      "business_id": "34f6fa6a-6a7f-41b0-9bfe-4f29c08ae5d9",
+      "name": "Pulut Inti",
+      "description": "Four banana-leaf parcels of glutinous rice with sweet grated coconut.",
+      "category": "food.kuih",
+      "price_minor": 800,
+      "currency": "MYR",
+      "unit": "pack",
+      "quantity_per_unit": 4,
+      "media": [],
+      "tags": [
+        "kelapa",
+        "coconut",
+        "糯米"
+      ],
+      "availability": "out_of_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "bd6cdd28-15de-4b26-9b8c-7cf93890473d",
+      "business_id": "34f6fa6a-6a7f-41b0-9bfe-4f29c08ae5d9",
+      "name": "Sambal Tumis",
+      "description": "A 180 g jar of slow-cooked chilli and onion sambal.",
+      "category": "food.condiments",
+      "price_minor": 1250,
+      "currency": "MYR",
+      "unit": "jar",
+      "quantity_per_unit": 1,
+      "media": [],
+      "tags": [
+        "cili",
+        "chilli",
+        "辣椒"
+      ],
+      "availability": "in_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "6e95a3a3-6641-4a70-bfa4-98e053e95cc2",
+      "business_id": "d5f316c4-0942-42f5-bf04-58e2967e54e0",
+      "name": "Canvas Tote • Indigo",
+      "description": "One unlined cotton tote, 34 × 38 cm, with shoulder straps.",
+      "category": "retail.bags",
+      "price_minor": 2850,
+      "currency": "MYR",
+      "unit": "bag",
+      "quantity_per_unit": 1,
+      "media": [],
+      "tags": [
+        "beg",
+        "biru",
+        "blue",
+        "帆布袋"
+      ],
+      "availability": "in_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "afbc36d8-c7c7-472a-89b7-330af3872534",
+      "business_id": "d5f316c4-0942-42f5-bf04-58e2967e54e0",
+      "name": "Canvas Tote • Terracotta",
+      "description": "One rust-coloured cotton tote, 34 × 38 cm, sewn to order.",
+      "category": "retail.bags",
+      "price_minor": 3100,
+      "currency": "MYR",
+      "unit": "bag",
+      "quantity_per_unit": 1,
+      "media": [],
+      "tags": [
+        "beg",
+        "jingga",
+        "orange",
+        "帆布袋"
+      ],
+      "availability": "made_to_order",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "66717d36-5b06-4ab3-9979-2fa887becadf",
+      "business_id": "d5f316c4-0942-42f5-bf04-58e2967e54e0",
+      "name": "Batik Zip Pouches",
+      "description": "Two zipped cotton pouches, each 18 × 12 cm. Print placement varies.",
+      "category": "retail.bags",
+      "price_minor": 2450,
+      "currency": "MYR",
+      "unit": "pair",
+      "quantity_per_unit": 2,
+      "media": [],
+      "tags": [
+        "beg",
+        "pouch",
+        "batik",
+        "收纳袋"
+      ],
+      "availability": "in_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "afec504c-8c31-46ce-ab02-dc2374f5cdd4",
+      "business_id": "d5f316c4-0942-42f5-bf04-58e2967e54e0",
+      "name": "Linen Tea Towels",
+      "description": "Two undyed linen towels, each 40 × 60 cm.",
+      "category": "retail.kitchen",
+      "price_minor": 3600,
+      "currency": "MYR",
+      "unit": "pair",
+      "quantity_per_unit": 2,
+      "media": [],
+      "tags": [
+        "kain",
+        "towel",
+        "厨房"
+      ],
+      "availability": "out_of_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "6df86f15-3337-4abc-8c58-b103bed0188a",
+      "business_id": "e954201b-4594-4f43-9988-91d7242e38f3",
+      "name": "A5 Grid Notebook",
+      "description": "One stitched notebook with 64 pages of 5 mm grid paper.",
+      "category": "retail.stationery",
+      "price_minor": 1150,
+      "currency": "MYR",
+      "unit": "book",
+      "quantity_per_unit": 1,
+      "media": [],
+      "tags": [
+        "buku",
+        "grid",
+        "笔记本"
+      ],
+      "availability": "in_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "e23c2ead-7c94-488c-aedf-48a9096b4865",
+      "business_id": "e954201b-4594-4f43-9988-91d7242e38f3",
+      "name": "A6 Pocket Notebooks",
+      "description": "Three plain-paper notebooks with kraft covers, 32 pages each.",
+      "category": "retail.stationery",
+      "price_minor": 1500,
+      "currency": "MYR",
+      "unit": "pack",
+      "quantity_per_unit": 3,
+      "media": [],
+      "tags": [
+        "buku",
+        "kosong",
+        "notebook",
+        "笔记本"
+      ],
+      "availability": "in_stock",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    },
+    {
+      "id": "30888afd-bb6a-44f6-a3eb-554ed3bacf84",
+      "business_id": "e954201b-4594-4f43-9988-91d7242e38f3",
+      "name": "Monogram Note Cards",
+      "description": "Ten folded ivory cards with matching envelopes and a single printed initial.",
+      "category": "retail.stationery",
+      "price_minor": 2600,
+      "currency": "MYR",
+      "unit": "set",
+      "quantity_per_unit": 10,
+      "media": [],
+      "tags": [
+        "kad",
+        "card",
+        "定制"
+      ],
+      "availability": "made_to_order",
+      "status": "published",
+      "revision": 1,
+      "created_at": "2026-12-05T02:00:00Z",
+      "updated_at": "2026-12-05T02:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf7ef;
+  --foreground: #153f39;
+  --primary: #153f39;
+  --primary-foreground: #fffdf8;
+  --card: #fffdf8;
+  --card-foreground: #153f39;
+  --secondary: #ffe7b3;
+  --secondary-foreground: #153f39;
+  --accent: #ffe7b3;
+  --accent-foreground: #153f39;
+  --muted: #efeee5;
+  --muted-foreground: #50645e;
+  --brass: #c99554;
+  --ring: #153f39;
+  --border: #c6d0c6;
+  --input: #73877b;
+  --destructive: #963c31;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-brass: var(--brass);
+  --color-ring: var(--ring);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-destructive: var(--destructive);
+  --font-display: Georgia, serif;
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-normal;
+  }
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+.botanical {
+  height: 1.5rem;
+  background: var(--primary) url("../assets/botanical-repeat.svg") repeat-x
+    center / 80px 48px;
+}
+.review-panel {
+  background: var(--primary);
+  color: var(--secondary);
+}
+[data-slot="button"],
+[data-slot="toggle-group-item"] {
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}

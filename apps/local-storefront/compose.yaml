@@ -1,0 +1,17 @@
+services:
+  storefront-db:
+    image: postgres:17
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: wakilku_storefront
+    ports:
+      - "127.0.0.1::5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "wakilku_storefront"]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+volumes:
+  data:

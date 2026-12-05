@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="2960" viewBox="0 0 1010 2960" role="img" aria-label="Target architecture"><rect width="100%" height="100%" fill="#faf7ef"/><text x="32" y="38" font-family="sans-serif" font-size="16" text-anchor="start" fill="#153f39">WakilKu   /   5 December 2026   /   main 9c26aeb</text>
+<text x="32" y="100" font-family="Georgia,serif" font-size="47" text-anchor="start" fill="#153f39">Target architecture</text>
+<text x="32" y="140" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 owns identity, catalogue and commerce. T2 owns seller tools, transport and marketing. T3 owns buyer</text>
+<text x="32" y="165" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">discovery, referrals and leads.</text>
+<text x="32" y="234" font-family="sans-serif" font-size="15" text-anchor="start" fill="#153f39">Authenticated PWA → private catalogue</text>
+<text x="32" y="274" font-family="Georgia,serif" font-size="32" text-anchor="start" fill="#153f39">Seller setup and approval</text>
+<text x="32" y="306" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 authenticates the seller and scopes the shop. Import requires source authority. Hold or block stops</text>
+<text x="32" y="331" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">processing. The seller reviews exact changes before publication or withdrawal.</text>
+<rect x="32" y="356" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="390" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Seller PWA</text>
+<rect x="676" y="356" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="390" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 authenticated API</text>
+<text x="505" y="373" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Verify session and scope</text>
+<text x="505" y="392" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 404H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 400l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="424" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="458" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Permitted public source</text>
+<rect x="676" y="424" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="458" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 import service</text>
+<text x="505" y="441" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Bound fetch and minimise</text>
+<text x="505" y="460" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 472H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 468l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="492" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="526" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Source or seller text</text>
+<rect x="676" y="492" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="526" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T2 input gate</text>
+<text x="505" y="509" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Screen before processing</text>
+<text x="505" y="528" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 540H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 536l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="560" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="594" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Continued external text</text>
+<rect x="676" y="560" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="594" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Private field candidates</text>
+<text x="505" y="577" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Extract without tools</text>
+<text x="505" y="596" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 608H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 604l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="628" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="662" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Scoped seller tools</text>
+<rect x="676" y="628" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="662" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 private catalogue</text>
+<text x="505" y="645" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Save draft for review</text>
+<text x="505" y="664" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 676H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 672l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="696" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="730" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Seller review card</text>
+<rect x="676" y="696" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="730" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 publication service</text>
+<text x="505" y="713" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Confirm bound revision</text>
+<text x="505" y="732" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 744H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 740l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="764" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="798" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Publication transaction</text>
+<rect x="676" y="764" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="798" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T2 production approval</text>
+<text x="505" y="781" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Consume on same client</text>
+<text x="505" y="800" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Unconnected</text>
+<path d="M350 812H654" stroke="#885026" stroke-width="2" stroke-dasharray="2 4"/><path d="M652 808l8 4-8 4z" fill="#885026"/>
+<text x="32" y="841" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/PROTOCOLS.md</text>
+<text x="32" y="861" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/decisions/0002-input-screen.md</text>
+<text x="32" y="881" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/decisions/0006-postgres-catalogue-candidate.md</text>
+<text x="32" y="936" font-family="sans-serif" font-size="15" text-anchor="start" fill="#153f39">Private writes → public projection</text>
+<text x="32" y="976" font-family="Georgia,serif" font-size="32" text-anchor="start" fill="#153f39">Publication and discovery</text>
+<text x="32" y="1008" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">The worker retries each consumer independently. Each consumer deduplicates event IDs and checks revisions.</text>
+<text x="32" y="1033" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Withdrawal hides public records immediately and invalidates stale index and campaign work.</text>
+<rect x="32" y="1058" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1092" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 publication service</text>
+<rect x="676" y="1058" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1092" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Product, audit, retry, outbox</text>
+<text x="505" y="1075" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Commit approval and writes</text>
+<text x="505" y="1094" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Running locally</text>
+<path d="M350 1106H654" stroke="#206347" stroke-width="2" stroke-dasharray="none"/><path d="M652 1102l8 4-8 4z" fill="#206347"/>
+<rect x="32" y="1126" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1160" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 outbox worker</text>
+<rect x="676" y="1126" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1160" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T2 campaign draft</text>
+<text x="505" y="1143" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Deliver by revision</text>
+<text x="505" y="1162" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 1174H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 1170l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="1194" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1228" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 outbox worker</text>
+<rect x="676" y="1194" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1228" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T3 discovery index</text>
+<text x="505" y="1211" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Update or remove entry</text>
+<text x="505" y="1230" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 1242H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 1238l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="1262" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1296" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T3 index candidates</text>
+<rect x="676" y="1262" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1296" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 public projection</text>
+<text x="505" y="1279" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Recheck current visibility</text>
+<text x="505" y="1298" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 1310H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 1306l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="1330" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1364" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T3 MCP PostgreSQL mode</text>
+<rect x="676" y="1330" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1364" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 public projection</text>
+<text x="505" y="1347" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Recheck on each tool call</text>
+<text x="505" y="1366" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Running locally</text>
+<path d="M350 1378H654" stroke="#206347" stroke-width="2" stroke-dasharray="none"/><path d="M652 1374l8 4-8 4z" fill="#206347"/>
+<rect x="32" y="1398" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1432" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Public PWA profile</text>
+<rect x="676" y="1398" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1432" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 public projection</text>
+<text x="505" y="1415" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Read allowed shop fields</text>
+<text x="505" y="1434" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 1446H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 1442l8 4-8 4z" fill="#68537c"/>
+<text x="32" y="1475" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/PROTOCOLS.md</text>
+<text x="32" y="1495" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/lanes/T3.md</text>
+<text x="32" y="1515" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">packages/business/EVIDENCE.md</text>
+<text x="32" y="1570" font-family="sans-serif" font-size="15" text-anchor="start" fill="#153f39">T2 transport · T3 buyer · T1 commerce</text>
+<text x="32" y="1610" font-family="Georgia,serif" font-size="32" text-anchor="start" fill="#153f39">Telegram commerce and contact</text>
+<text x="32" y="1642" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T2 binds a verified update to a chat, sender and shop. T1 prices in sen and checks ownership, expiry and</text>
+<text x="32" y="1667" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">stock. A payment claim alone leaves payment state unchanged.</text>
+<rect x="32" y="1692" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1726" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Telegram buyer or seller</text>
+<rect x="676" y="1692" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1726" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T2 bot transport</text>
+<text x="505" y="1709" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Verify and deduplicate</text>
+<text x="505" y="1728" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 1740H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 1736l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="1760" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1794" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Final text or transcript</text>
+<rect x="676" y="1760" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1794" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Role-scoped runner</text>
+<text x="505" y="1777" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Screen then allow tools</text>
+<text x="505" y="1796" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 1808H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 1804l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="1828" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1862" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T3 buyer handlers</text>
+<rect x="676" y="1828" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1862" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 private commerce</text>
+<text x="505" y="1845" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Bargain, quote, checkout</text>
+<text x="505" y="1864" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 1876H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 1872l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="1896" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1930" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Seller callback</text>
+<rect x="676" y="1896" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1930" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 commerce decision</text>
+<text x="505" y="1913" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Verify scoped exception</text>
+<text x="505" y="1932" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 1944H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 1940l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="1964" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="1998" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Explicit buyer request</text>
+<rect x="676" y="1964" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="1998" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Requested public link</text>
+<text x="505" y="1981" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Recheck at tool and render</text>
+<text x="505" y="2000" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 2012H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 2008l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="2032" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2066" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Observed link activation</text>
+<rect x="676" y="2032" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2066" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T3 referral record</text>
+<text x="505" y="2049" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Record anonymous referral</text>
+<text x="505" y="2068" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 2080H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 2076l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="2100" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2134" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Separate buyer consent</text>
+<rect x="676" y="2100" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2134" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Revocable T3 lead</text>
+<text x="505" y="2117" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Permit identity sharing</text>
+<text x="505" y="2136" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 2148H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 2144l8 4-8 4z" fill="#68537c"/>
+<text x="32" y="2177" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/decisions/0001-channels.md</text>
+<text x="32" y="2197" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/PROTOCOLS.md</text>
+<text x="32" y="2217" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/lanes/T3.md</text>
+<text x="32" y="2272" font-family="sans-serif" font-size="15" text-anchor="start" fill="#153f39">T2 gateway and marketing · T1 integrations</text>
+<text x="32" y="2312" font-family="Georgia,serif" font-size="32" text-anchor="start" fill="#153f39">Live and campaign execution</text>
+<text x="32" y="2344" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">The PWA requests microphone or camera permission and can fall back to text. An interrupted turn loses tool</text>
+<text x="32" y="2369" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">authority. Campaign edits and source changes require fresh review.</text>
+<rect x="32" y="2394" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2428" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">PWA Live client</text>
+<rect x="676" y="2394" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2428" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T2 WSS gateway</text>
+<text x="505" y="2411" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Exchange one-use ticket</text>
+<text x="505" y="2430" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 2442H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 2438l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="2462" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2496" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Final transcript or OCR</text>
+<rect x="676" y="2462" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2496" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Shared role-scoped runner</text>
+<text x="505" y="2479" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Screen current turn</text>
+<text x="505" y="2498" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 2510H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 2506l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="2530" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2564" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Live review card</text>
+<rect x="676" y="2530" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2564" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 authenticated API</text>
+<text x="505" y="2547" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Confirm via scoped REST</text>
+<text x="505" y="2566" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 2578H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 2574l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="2598" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2632" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T2 campaign draft</text>
+<rect x="676" y="2598" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2632" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Reviewed campaign</text>
+<text x="505" y="2615" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Approve content and channel</text>
+<text x="505" y="2634" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 2646H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 2642l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="2666" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2700" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Reviewed campaign</text>
+<rect x="676" y="2666" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2700" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Seller download</text>
+<text x="505" y="2683" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Export for manual use</text>
+<text x="505" y="2702" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 2714H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 2710l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="2734" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2768" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Approved campaign job</text>
+<rect x="676" y="2734" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2768" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">T1 eligible connector</text>
+<text x="505" y="2751" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Check scope and revision</text>
+<text x="505" y="2770" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 2782H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 2778l8 4-8 4z" fill="#68537c"/>
+<rect x="32" y="2802" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="44" y="2836" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Provider confirmation</text>
+<rect x="676" y="2802" width="302" height="56" rx="7" fill="#edf2e9" stroke="#cbd7cb"/>
+<text x="688" y="2836" font-family="sans-serif" font-size="17" text-anchor="start" fill="#153f39">Campaign post status</text>
+<text x="505" y="2819" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#153f39">Record verified outcome</text>
+<text x="505" y="2838" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#153f39">Proposed</text>
+<path d="M350 2850H654" stroke="#68537c" stroke-width="2" stroke-dasharray="8 4 2 4"/><path d="M652 2846l8 4-8 4z" fill="#68537c"/>
+<text x="32" y="2879" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/PROTOCOLS.md</text>
+<text x="32" y="2899" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/lanes/T1.md</text>
+<text x="32" y="2919" font-family="sans-serif" font-size="14" text-anchor="start" fill="#153f39">proposal/lanes/T2.md</text></svg>

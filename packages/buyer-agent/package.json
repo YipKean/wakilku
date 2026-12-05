@@ -1,17 +1,19 @@
 {
   "name": "@wakilku/buyer-plugin",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "^22.13.0 || >=23.4.0"
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "verify:demo": "node integration/demo-rehearsal.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   }
 }

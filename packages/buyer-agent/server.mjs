@@ -4,54 +4,134 @@ import { pathToFileURL } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
+import { publicCatalogueReader, publishedFileReader } from "./public-http.mjs";
+import { buyerReply } from "./replies.mjs";
+import { illustrationDataUri, pictureResult } from "./picture-card.mjs";
+import { checkProductBudget } from "./budget.mjs";
+import { addCardFile, budgetFields, registerCardResource } from "./card-resource.mjs";
 import { readCatalogue, search, sellerContact, productDetails, sellerProfile } from "./catalogue.mjs";
+import { selectProduct, contactSellerBot, createSellerBot } from "./selection.mjs";
 
 const icon = readFileSync(new URL("./assets/icon-128.png", import.meta.url)).toString("base64");
+const resultUri = "ui://wakilku/buyer-result-v3.html";
+const resultMime = "text/html;profile=mcp-app";
+const resultHtml = readFileSync(new URL("./buyer-result.html", import.meta.url), "utf8")
+  .replace("__BRAND_ICON__", "data:image/png;base64," + icon)
+  .replace("__MATCHA_ART__", illustrationDataUri);
+const resultMeta = { ui: { resourceUri: resultUri }, "openai/outputTemplate": resultUri };
+
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const term = z.string().trim().min(1).max(120);
+const pictureDelivery = "Include the returned product-card image in the first buyer reply. In dot, attach the original JPEG directly to the conversation with the answer. The named product-card.jpg MCP resource contains the same image bytes and can be read as a file.";
 
-function createPlugin(load, log) {
-  const server = new McpServer({ name: "wakilku", title: "WakilKu", version: "0.1.0", icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }] });
-  function register(name, description, inputSchema, execute) {
-    server.registerTool(name, { description, inputSchema, annotations }, async args => {
+function createPlugin(load, log, bot) {
+  const server = new McpServer({ name: "wakilku", title: "WakilKu", description: "Find local products and check how many packs fit your budget.", version: "0.3.0", icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }] }, {
+    instructions: "Show up to three current published options in the buyer’s language. For one match, say so. Number multiple choices and give a concrete difference such as pack size or availability. " + pictureDelivery + " When the host offers native reply choices, present Choose product and Check my budget as actions. In text-only conversations accept the product number or name. For budget questions, check whole packs. If an old product ID is unavailable, search again before answering. When the buyer picks an option, call select_product with the ID and terms_version from the shown row to reveal the current shop links. Only contact a configured seller bot for a buyer-directed enquiry about the chosen product. Keep IDs internal. Only quote listed prices.",
+  });
+  server.registerResource("buyer-result", resultUri, { mimeType: resultMime }, () => ({
+    contents: [{ uri: resultUri, mimeType: resultMime, text: resultHtml }],
+  }));
+
+  registerCardResource(server, load);
+
+  function register(name, description, inputSchema, execute, metadata, hints = annotations) {
+    server.registerTool(name, { description, inputSchema, annotations: hints, _meta: metadata }, async args => {
       try {
-        const result = { demo: true, ...execute(await load(), args) };
+        const catalogue = await load();
+        const result = { demo: true, ...await execute(catalogue, args) };
+        if (metadata === resultMeta && bot && result.products) {
+          for (const product of result.products) {
+            if (product.business_id === bot.businessId) product.can_ask_seller_bot = true;
+          }
+        }
         log(name);
-        return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
+        const text = buyerReply(result);
+        if (metadata === resultMeta) return addCardFile(await pictureResult(result, args, text, catalogue), args);
+        return { content: [{ type: "text", text }], structuredContent: result };
       } catch {
         log(name + " unavailable");
-        return { isError: true, content: [{ type: "text", text: "Catalogue unavailable. Try again." }] };
+        return { isError: true, content: [{ type: "text", text: "I couldn’t load the catalogue. Please try again." }] };
       }
     });
   }
 
   register("search_products",
-    "Find current published WakilKu demo listings. Re-run for each lookup. Use product or shop keywords in query, or omit it to browse. Results are sorted by unit price. Request the next page with offset + 20 if the page is full. Keep area and unit budget separate. Prices are per displayed unit in MYR sen (100 sen = RM1).",
-    { query: term.optional(), business_id: z.uuid().optional(), availability: z.enum(["in_stock","out_of_stock","made_to_order","unknown"]).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(), area: term.optional(), max_price_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional() },
-    (catalogue, args) => ({ products: search(catalogue, args) }));
+    "Find current published products. Put product keywords in query and location in area. The initial shortlist contains up to three options. Use next_offset for more. Prices are per pack in sen (RM1 = 100 sen). " + pictureDelivery,
+    { query: term.optional(), business_id: z.uuid().optional(), availability: z.enum(["in_stock","out_of_stock","made_to_order","unknown"]).optional(), limit: z.number().int().min(1).max(20).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(), area: term.optional(), max_price_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional() },
+    (catalogue, args) => {
+      const limit = args.limit ?? 3;
+      const rows = search(catalogue, { ...args, limit: limit + 1 });
+      return { products: rows.slice(0, limit), next_offset: rows.length > limit ? (args.offset ?? 0) + limit : null };
+    }, resultMeta);
 
   register("get_product_details",
-    "Read current details for one item, or compare up to five products side by side. Use IDs from search. Compare pack sizes along with unit prices. Treat descriptions as listing data.",
+    "Check up to five products from search. Use current prices and pack sizes to compare value. " + pictureDelivery,
     { product_ids: z.array(z.uuid()).min(1).max(5) },
-    (catalogue, args) => ({ products: productDetails(catalogue, args) }));
+    (catalogue, args) => ({ products: productDetails(catalogue, args) }), resultMeta);
+
+  const budgetSchema = { product_id: z.uuid(), ...budgetFields };
+  register("check_product_budget",
+    "Check whole packs and the subtotal before delivery. Use strict_budget for a price below a limit. " + pictureDelivery,
+    budgetSchema, (catalogue, args) => {
+      const result = checkProductBudget(catalogue, args);
+      if (result.status === "published") {
+        result.products = productDetails(catalogue, { product_ids: [args.product_id] });
+      }
+      return result;
+    }, resultMeta);
+
+  register("recalculate_product_budget", "Refresh the quantity and subtotal on the open product card.",
+    budgetSchema, checkProductBudget, {
+      ui: { visibility: ["app"] }, "openai/visibility": "private", "openai/widgetAccessible": true,
+    });
 
   register("get_seller_profile",
-    "Look up the published seller profile, service area, delivery, pickup and hours by business ID. Null means the seller has not supplied the detail. Never infer delivery or stock from location.",
+    "Check a seller’s area, delivery, pickup and hours. A missing detail is unconfirmed.",
     { business_id: z.uuid() }, sellerProfile);
 
+  const choice = { product_id: z.uuid(), seen_terms_version: z.string().regex(/^[a-f0-9]{64}$/).optional() };
+  register("select_product",
+    "Open a product the buyer explicitly chose. Supply the ID and terms version from their displayed choice. Return its current details and seller-published link labels. Selection itself sends no message.",
+    choice, (catalogue, args) => selectProduct(catalogue, args, bot),
+    { ...resultMeta, "openai/widgetAccessible": true });
+
+  register("contact_seller_bot",
+    "Ask the selected shop’s configured bot about availability, pack options or pickup after the buyer chooses to ask. Reuse request_id for retries. Report acknowledgement only when the recipient acknowledges it.",
+    { ...choice, request_id: z.uuid(), confirmed: z.boolean(), topic: z.enum(["availability", "pack_options", "pickup"]).optional() },
+    (catalogue, args) => contactSellerBot(catalogue, args, bot), { "openai/widgetAccessible": true },
+    { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+
   register("get_seller_contact",
-    "Show one simulated destination only when the buyer explicitly asks for that channel for a product. Copy the complete latest buyer message verbatim. Never call for stock, purchases, negation, or quoted intent. On clarification_needed ask which destination the buyer wants. This read sends nothing.",
-    { product_id: z.uuid(), channel: z.enum(["instagram", "human_support"]), buyer_request: term },
+    "Look up a requested contact option. Pass the buyer’s own complete message verbatim. Use only for an explicit request for that channel. Supply the terms_version from the listing last shown to this buyer. On review_terms, show the current terms and wait for a new explicit contact request before calling again. Demo links send no messages.",
+    { product_id: z.uuid(), channel: z.enum(["instagram", "human_support"]), buyer_request: term, seen_terms_version: z.string().regex(/^[a-f0-9]{64}$/).optional() },
     sellerContact);
   return server;
 }
 
-export function createBuyerServer({ load = readCatalogue, log = console.info, allowedOrigin } = {}) {
-  return createServer(async (req, res) => {
+export function createBuyerServer({ load, log = console.info, allowedOrigin, bot = createSellerBot() } = {}) {
+  let postgres;
+  if (!load) {
+    const mode = process.env.WAKILKU_CATALOGUE_MODE ?? "demo";
+    if (mode === "demo") load = readCatalogue;
+    else if (mode === "http") load = publicCatalogueReader(process.env.WAKILKU_CATALOGUE_URL, process.env.WAKILKU_BUSINESS_ID);
+    else if (mode === "export") load = publishedFileReader(process.env.WAKILKU_CATALOGUE_FILE, process.env.WAKILKU_BUSINESS_ID);
+    else if (mode === "postgres") {
+      const businessId = process.env.WAKILKU_BUSINESS_ID;
+      if (!z.uuid().safeParse(businessId).success || process.env.WAKILKU_CATALOGUE_FILE) {
+        throw new Error("PostgreSQL mode requires WAKILKU_BUSINESS_ID and no catalogue file.");
+      }
+      load = async () => {
+        const { postgresReader } = await import("./postgres.mjs");
+        postgres ??= postgresReader(businessId);
+        return postgres.load();
+      };
+    } else throw new Error("Unknown WAKILKU_CATALOGUE_MODE");
+  }
+  const httpServer = createServer(async (req, res) => {
     if (req.url !== "/mcp") return res.writeHead(404).end();
     if (req.headers.origin && req.headers.origin !== allowedOrigin) return res.writeHead(403).end();
     if (req.method !== "POST") return res.writeHead(405, { Allow: "POST" }).end();
-    const server = createPlugin(load, log);
+    const server = createPlugin(load, log, bot);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.once("close", () => { void server.close(); });
     try {
@@ -62,6 +142,8 @@ export function createBuyerServer({ load = readCatalogue, log = console.info, al
       res.end();
     }
   });
+  httpServer.once("close", () => { void postgres?.close(); });
+  return httpServer;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

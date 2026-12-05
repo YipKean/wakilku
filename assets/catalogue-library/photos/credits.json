@@ -1,0 +1,62 @@
+[
+  {
+    "id": "mamee-monster",
+    "brand": "Mamee",
+    "subject": "Monster snack packets at a Wan Chai market",
+    "path": "photos/mamee-monster.jpg",
+    "alt": "Yellow Mamee Monster packets fill an open carton beside other packaged snacks.",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:HK_WC_Wan_Chai_%E7%81%A3%E4%BB%94%E9%81%93_Wan_Chai_Road_market_shop_%E6%98%93%E8%B3%BC_Market_Point_food_MaMee_brand_Monster_June_2022_Px3_03.jpg",
+    "author": "CHOADAICHONG MinuddR",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "changes": "Resized to 1400 pixels on the long edge and re-encoded as JPEG."
+  },
+  {
+    "id": "oldtown-white-coffee",
+    "brand": "OldTown White Coffee",
+    "subject": "Boxed instant white coffee on a Hong Kong supermarket shelf",
+    "path": "photos/oldtown-white-coffee.jpg",
+    "alt": "Two shelves hold OldTown White Coffee boxes with brown tops and different coloured bands.",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AHK_SW_Sheung_Wan_Wellome_Supermarket_goods_OldTown_White_Coffee_March_2021_SS2.jpg",
+    "author": "Liuoc Dimwgha Mimdra",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "changes": "Resized to 1400 pixels on the long edge and re-encoded as JPEG."
+  },
+  {
+    "id": "royal-selangor-teapot",
+    "brand": "Royal Selangor",
+    "subject": "Pewter teapot at the Royal Selangor Visitor Centre",
+    "path": "photos/royal-selangor-teapot.jpg",
+    "alt": "A polished round pewter teapot sits in front of a wooden display label.",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AMY_Malaysian_pewter_KL_Royal_Selangor_Visitor_Centre_demo_product_Teapot_Oct-2014.jpg",
+    "author": "Cimdingaoawoo",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "changes": "Original file, unchanged."
+  },
+  {
+    "id": "boh-tea-estate",
+    "brand": "BOH",
+    "subject": "Tea estate in the Cameron Highlands",
+    "path": "photos/boh-tea-estate.jpg",
+    "alt": "Rows of tea bushes climb a green hillside toward a building framed by tree branches.",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:BOH_tea_estate,_Cameron_Highlands,_Malaysia.jpg",
+    "author": "© Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "changes": "Resized to 1400 pixels on the long edge and re-encoded as JPEG."
+  },
+  {
+    "id": "beryls-chocolate-story",
+    "brand": "Beryl’s",
+    "subject": "Beryl’s Chocolate Story at Kwai Chai Hong",
+    "path": "photos/beryls-chocolate-story.jpg",
+    "alt": "The Beryl’s Chocolate Story sign hangs above a doorway partly screened by palms.",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ABeryl%E2%80%99s_Chocolate_Story%2C_Kwai_Chai_Hong_street.jpg",
+    "author": "Diviana Jackson",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "changes": "Resized to 1400 pixels on the long edge and re-encoded as JPEG."
+  }
+]

@@ -1,0 +1,223 @@
+[
+  {
+    "dataset_id": "amazin-graze",
+    "source_url": "https://www.amazingraze.com.my/",
+    "links": [
+      {
+        "kind": "contact",
+        "label": "Contact us",
+        "url": "https://www.amazingraze.com.my/pages/contact-us-2"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/amazingrazemy"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/amazingrazemy/"
+      }
+    ]
+  },
+  {
+    "dataset_id": "bean-shipper",
+    "source_url": "https://beanshipper.com/",
+    "links": [
+      {
+        "kind": "contact",
+        "label": "Contact us",
+        "url": "https://beanshipper.com/pages/contact-us"
+      }
+    ]
+  },
+  {
+    "dataset_id": "boh-tea",
+    "source_url": "https://shop.bohtea.com/",
+    "links": [
+      {
+        "kind": "contact",
+        "label": "Contact us",
+        "url": "https://bohtea.com/contact-us/"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/BohTeaMalaysia/"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/bohteamalaysia/"
+      },
+      {
+        "kind": "social",
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@bohteamalaysia"
+      },
+      {
+        "kind": "social",
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@BOHTeaMy"
+      }
+    ]
+  },
+  {
+    "dataset_id": "cloud-catcher",
+    "source_url": "https://shop.cloudcatcher.asia/",
+    "links": [
+      {
+        "kind": "contact",
+        "label": "Contact us",
+        "url": "https://shop.cloudcatcher.asia/pages/contact-us"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/cloudcatcher.asia"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/cloudcatcher.asia"
+      }
+    ]
+  },
+  {
+    "dataset_id": "eat-cake-today",
+    "source_url": "https://www.eatcaketoday.com/",
+    "links": [
+      {
+        "kind": "contact",
+        "label": "Contact us",
+        "url": "https://www.eatcaketoday.com/pages/contact-us"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/eatcaketoday"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://instagram.com/eatcaketoday"
+      }
+    ]
+  },
+  {
+    "dataset_id": "inside-scoop",
+    "source_url": "https://insidescoop.com.my/",
+    "links": [
+      {
+        "kind": "contact",
+        "label": "Contact us",
+        "url": "https://insidescoop.com.my/pages/contact-us"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/MYinsidescoop/"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/myinsidescoop/?hl=en"
+      },
+      {
+        "kind": "social",
+        "label": "YouTube",
+        "url": "https://www.youtube.com/channel/UC3MGKBvqHeb86Qx308FXJAA"
+      },
+      {
+        "kind": "social",
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@insidescoopmy?lang=en"
+      }
+    ]
+  },
+  {
+    "dataset_id": "komugi",
+    "source_url": "https://www.komugi.com.my/",
+    "links": [
+      {
+        "kind": "contact",
+        "label": "Contact us",
+        "url": "https://www.komugi.com.my/pages/contact"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://facebook.com/Komugi-Malaysia"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/komugi_my"
+      },
+      {
+        "kind": "social",
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@komugi_my"
+      }
+    ]
+  },
+  {
+    "dataset_id": "love18chocolate",
+    "source_url": "https://www.love18chocolate.com/products/milk-chocolates-",
+    "links": [
+      {
+        "kind": "contact",
+        "label": "Contact us",
+        "url": "https://www.love18chocolate.com/apps/contact-form-plus"
+      }
+    ]
+  },
+  {
+    "dataset_id": "mykuali",
+    "source_url": "https://www.mykuali.com.my/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/mykuali"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/mykuali"
+      },
+      {
+        "kind": "social",
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@mykuali?lang=en"
+      }
+    ]
+  },
+  {
+    "dataset_id": "zus-coffee",
+    "source_url": "https://shop.zuscoffee.com/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@zuseverywhere"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/zus.everywhere"
+      }
+    ]
+  },
+  {
+    "dataset_id": "lavaa",
+    "source_url": "https://lavaahomemadecookies.com/",
+    "links": [
+      {
+        "kind": "marketplace",
+        "label": "Take App shop",
+        "url": "https://take.app/lavaahomemadecookies/"
+      }
+    ]
+  }
+]
