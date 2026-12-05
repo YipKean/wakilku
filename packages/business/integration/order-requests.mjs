@@ -24,11 +24,14 @@ test('buyer requests use published terms, isolate guests, survive reconnect and 
   await start(pool)
   async function req(path,method='GET',body,token=seller,key){const res=await fetch(base+path,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(key?{'Idempotency-Key':key}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:res.status,...await res.json()}}
   const path=`/v1/buyer/businesses/${fixture.businessId}/order-requests`,sellerPath='/v1/seller/order-requests'
-  const input={product_id:fixture.productId,expected_revision:2,quantity:2,confirmed:true}
+  const input={contact:{name:'Test Buyer',destination:'buyer@example.test'},product_id:fixture.productId,expected_revision:2,quantity:2,confirmed:true}
   assert.deepEqual((await req(sellerPath)).data,{order_requests:[]})
   assert.equal((await req(sellerPath,'GET',undefined,guest1)).status,403)
   assert.equal((await req(path,'POST',input,seller,'seller-denied')).status,403)
   assert.equal((await req(path,'POST',input,guest1,'hidden-product')).status,404)
+  const {contact,...legacyInput}=input
+  assert.equal((await req(path,'POST',legacyInput,guest1,'missing-contact')).status,400)
+  assert.equal((await req(path,'POST',{...input,contact:{name:'Test Buyer',destination:'broken'}},guest1,'invalid-contact')).status,400)
   const publicDirectory=(await req('/v1/public/businesses','GET',undefined,null)).data
   assert.ok(publicDirectory.businesses.some(b=>b.id===fixture.businessId))
   const route=`/v1/products/${fixture.productId}`
@@ -55,6 +58,8 @@ test('buyer requests use published terms, isolate guests, survive reconnect and 
   await close();reopened=new Pool({connectionString:url.href});await start(reopened)
   assert.equal((await req(sellerPath)).data.order_requests.length,2)
   assert.deepEqual((await req(sellerPath+'/'+order.id)).data,order)
+  assert.deepEqual(order.contact,input.contact)
+  assert.ok((await req(sellerPath)).data.order_requests.every(row=>!('contact' in row)))
   await pool.query("CREATE FUNCTION fail_request_event() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.event->>'event_type'='order.requested.v1' THEN RAISE EXCEPTION 'test rollback'; END IF; RETURN NEW; END $$; CREATE TRIGGER fail_request_event BEFORE INSERT ON catalogue_outbox FOR EACH ROW EXECUTE FUNCTION fail_request_event()")
   assert.equal((await req(path,'POST',input,guest1,'rollback')).status,500)
   assert.equal((await pool.query('SELECT count(*)::int n FROM order_requests')).rows[0].n,2)

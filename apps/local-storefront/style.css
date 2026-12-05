@@ -102,12 +102,7 @@ footer img { display: block; width: 5rem; height: auto; }
 .workspace-tabs { display: flex; flex-wrap: wrap; gap: .5rem; border-bottom: 1px solid var(--border); padding-block: 1rem; }
 .workspace-tabs button { border-radius: 2rem; background: transparent; color: var(--foreground); border-color: transparent; }
 .workspace-tabs button[aria-current="page"] { background: var(--primary); color: var(--primary-foreground); }
-.seller-inbox header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.seller-inbox ul { list-style: none; padding: 0; }
-.seller-inbox li { border-top: 1px solid var(--border); padding-block: 1rem; }
-.seller-inbox li p, .seller-inbox li button, .seller-inbox li span { margin-top: .45rem; }
-.seller-inbox li span { display: inline-block; font-weight: 650; }
-.owner-tasks, .seller-inbox, .source-directory { margin-block: 1.5rem; }
+.owner-tasks, .source-directory { margin-block: 1.5rem; }
 .entry-panel, .owner-tasks [data-slot="card"], .source-detail { padding: clamp(1.15rem, 4vw, 2.75rem); border-radius: .9rem; border: 1px solid var(--border); background: var(--card); }
 .entry-panel > p, .owner-tasks [data-slot="card"] > p { max-width: 60ch; color: var(--muted-foreground); margin-block: .8rem; }
 .entry-panel button.secondary { padding-inline: 0; }
@@ -168,10 +163,10 @@ footer img { display: block; width: 5rem; height: auto; }
   .owner-workspace:has(.workspace-tabs) {
     display: grid; grid-template-columns: minmax(11rem, 1fr) minmax(0, 4fr); column-gap: 2rem;
   }
-  .owner-workspace > :is(.merchant-head, .owner-links, footer, [role="status"], [role="alert"]) { grid-column: 1 / -1; }
+  .owner-workspace > :is(.merchant-head, .owner-links, .owner-agents, .onboarding-source, .import-progress, footer, [role="status"], [role="alert"]) { grid-column: 1 / -1; }
   .workspace-tabs { align-self: start; display: grid; border-bottom: 0; padding-block: 0; gap: .25rem; margin-top: 1rem; }
   .workspace-tabs button { justify-content: start; text-align: start; border-radius: .55rem; }
-  .owner-tasks, .seller-inbox, .source-directory, .source-detail { margin-block: 1rem 0; min-width: 0; }
+  .owner-tasks, .source-directory, .source-detail { margin-block: 1rem 0; min-width: 0; }
   .login-panel { max-width: 38rem; }
 }
 
@@ -289,9 +284,115 @@ footer img { display: block; width: 5rem; height: auto; }
 .section-options small { display:block; line-height:1.45; margin-top:.2rem; }
 .section-options b { flex:none; font-size:.85rem; }
 
-.order-form { grid-column: 1 / -1; margin-top: 1rem; }
-.order-form form { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }
-.order-form label { max-width: 18rem; }
-.order-form input { max-width: 8rem; }
-.order-form h3 { margin-block: .5rem; }
-.order-details { font-variant-numeric: tabular-nums; }
+/* Each seller setup step keeps its context, fields and next action together. */
+.seller-onboarding {
+  width: min(100%, 44rem);
+  min-width: 0;
+  margin: clamp(1rem, 3vw, 2rem) auto;
+  overflow-wrap: anywhere;
+}
+.seller-onboarding :is(.onboarding-claim, .onboarding-source, .onboarding-preview,
+    .onboarding-editor, .onboarding-review, .onboarding-published) {
+  min-width: 0;
+  padding: clamp(1rem, 4vw, 2rem);
+  margin-block: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+}
+.seller-onboarding :is(h2, h3) + p { margin-top: .55rem; }
+.seller-onboarding :is(form, fieldset) { min-width: 0; }
+.seller-onboarding label { margin-top: .9rem; }
+.seller-onboarding :is(input, textarea, select) { max-width: 100%; }
+.seller-onboarding img { max-width: 100%; }
+.seller-onboarding .onboarding-preview {
+  border-block-start: .35rem solid var(--primary);
+}
+.seller-onboarding .onboarding-review {
+  border-color: #cfc19d;
+  background: #f8f0dc;
+}
+.seller-onboarding .onboarding-published {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.seller-onboarding .onboarding-published :is(a, button) {
+  color: var(--primary);
+  background: var(--card);
+  border-radius: .5rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: .55rem 1rem;
+}
+.seller-onboarding .onboarding-published :focus-visible { outline-color: var(--accent); }
+.seller-onboarding .shop-offer { margin-block: 1rem; }
+.seller-onboarding .onboarding-claim > button,
+.seller-onboarding .onboarding-source > button,
+.seller-onboarding .onboarding-published > a { margin-top: .85rem; }
+.seller-onboarding .onboarding-editor select {
+  width: 100%; min-height: 48px; padding: .65rem;
+  border: 1px solid var(--input); border-radius: .45rem;
+  background: var(--card); color: var(--foreground);
+}
+.seller-onboarding ul { padding-inline-start: 1.25rem; margin-block: .75rem; }
+.seller-onboarding .onboarding-review details { margin-block: 1rem; border-block: 1px solid var(--border); }
+.seller-onboarding .onboarding-review pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
+.seller-onboarding .actions { margin-bottom: 0; }
+@media (max-width: 35rem) {
+  .seller-onboarding .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .seller-onboarding .actions > :is(button, a) { width: 100%; }
+}
+
+.desk-reply {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  margin-block: .75rem;
+}
+
+.import-progress {
+  margin-block: 1rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+  background: var(--card);
+}
+.preview-skeleton {
+  display: grid;
+  gap: .65rem;
+  min-inline-size: 0;
+  margin-block: 1rem;
+}
+.skeleton-art, .skeleton-line {
+  display: block;
+  background: var(--muted);
+  border-radius: .35rem;
+}
+.skeleton-art { inline-size: 100%; block-size: clamp(3rem, 12vw, 6rem); }
+.skeleton-line { inline-size: 80%; block-size: .7rem; }
+.skeleton-line:last-child { inline-size: 55%; }
+@media (prefers-reduced-motion: no-preference) {
+  .import-progress[aria-busy="true"] .preview-skeleton {
+    animation: import-pulse 1.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes import-pulse { to { opacity: .55; } }
+
+.agent-status { margin-block: .75rem; line-height: 1.5; overflow-wrap: anywhere; }
+.source-art {
+  display: block; max-inline-size: 100%; margin: .75rem 0;
+}
+.source-art img {
+  display: block; max-inline-size: 100%; max-block-size: 16rem;
+  block-size: auto; object-fit: contain; border-radius: .55rem;
+}
+.shop-map { max-inline-size: 100%; margin-block: .85rem; overflow-wrap: anywhere; }
+.source-art figcaption { margin-top: .4rem; color: var(--muted-foreground); font-size: .9rem; }
+.shop-map a { display: inline-flex; align-items: center; min-block-size: 44px; }
+.shop-map > a { display: flex; width: fit-content; }
+.source-candidates { min-inline-size: 0; margin-block: 1rem; overflow-wrap: anywhere; }
+.source-candidates .offer-terms { display: grid; align-content: start; gap: .6rem; }
+.source-candidates button[aria-pressed="false"] { background: var(--card); color: var(--primary); }
+.source-candidates button[aria-pressed="true"] { font-weight: 750; }
+.source-candidates button[aria-pressed="true"]::before { content: ""; width: .65em; height: .32em; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); }

@@ -1,0 +1,14 @@
+.commerce-panel {margin:1.3rem auto;max-width:55rem;min-width:0}
+.commerce-panel input,.order-request input{min-height:44px;width:100%;box-sizing:border-box}
+.commerce-panel label,.order-request label{display:grid;gap:.45rem}
+.commerce-list{list-style:none;padding:0}
+.commerce-list li,.directory-offer{border-bottom:1px solid #ced5ce;padding:.8rem 0}
+.commerce-list li a,.commerce-list li button{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:start;gap:.3rem .75rem;padding:.75rem;width:100%;min-height:48px;background:transparent;border:0;color:inherit;box-sizing:border-box;overflow-wrap:anywhere}
+.commerce-list li span{grid-column:1/-1;font-size:.94rem}
+.order-request,.order-receipt {padding:1rem 0;display:grid;gap:.5rem}
+.order-request p{margin:.25rem 0}.order-request p strong{display:block}
+.orders-bar,.commerce-panel dl div{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.commerce-panel dd{font-weight:650}
+@media(min-width:720px){.commerce-panel{max-width:55rem}.order-request{max-width:28rem}}
+
+.commerce-panel > a { display: inline-flex; align-items: center; min-height: 44px; }

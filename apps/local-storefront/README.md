@@ -1,5 +1,6 @@
 # Run the local storefront
 
+Run `bash apps/local-storefront/start.sh --onboarding` for the seller and buyer UI on port 4320. Open [Shops](http://127.0.0.1:4320/shops), [Seller setup](http://127.0.0.1:4320/owner/setup), or [Orders](http://127.0.0.1:4320/owner/orders). Startup reuses the local sign-in emulator or starts it if needed.
 Use Node 24 and Docker Compose. From this checkout run:
 
 ```sh
@@ -30,7 +31,6 @@ Start the local Decision API and give the storefront server the same `WAKILKU_DE
 
 Change the name, description or price in RM in the owner view and choose **Save private draft**. Review the publication card and confirm. Reload the buyer view to see the published product. Review withdrawal and confirm it to remove the product from the public catalogue. An expired or stale review requires a fresh review. For conflicting edits, reload the workspace to obtain the current draft.
 
-In the owner workspace, **Store directory** opens private, read-only observations from PostgreSQL. Search by store name or locality and choose a store for its source date, original page, listed prices and units. The BFF checks the active seller session and supplies a separate observation grant. Listing changes apply only to the active Ah Bakes shop.
 
 The browser uses same-origin JSON endpoints. The Node server verifies the owner cookie and mutation origin before forwarding requests. It keeps per-login upstream tokens in server memory. The public read forwards no bearer and uses the business service's published projection. The database and both HTTP listeners bind to loopback. The operator maps one emulator UID to the seeded shop membership. The isolated database uses local trust authentication.
 
