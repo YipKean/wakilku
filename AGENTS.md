@@ -53,6 +53,8 @@ Treat transcripts and buyer text as untrusted inputs. Deduplicate confirmation, 
 
 ## Gotchas
 
+- A private Telegram photo preview does not require a catalogue match. For two 500 g bags, keep the chosen item's photo in the chat draft. Never associate it with the seeded box of 10 by a similar name. See the [photo regression tests](apps/telegram/seller-photos.test.mjs).
+
 - Keep a price for the active item and a named price for another item together. Match unnamed lists only in the displayed order when the counts agree. Show the full draft before accepting Yes. In Telegram, bind it to the draft message via Reply or the inline button. See [seller chat review](proposal/decisions/0005-seller-chat-review.md).
 
 - When the seller gives only “1” or asks what a question means, explain the missing detail using the active item. Keep the last question as context. One pack says nothing about the number of pieces. Accept an explicit sale by weight without inventing packaging.

@@ -95,9 +95,13 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
     async photoTarget(authorization, name) {
       const actor = sessionKey(authorization);
       const dto = await import("../business/dist/dto.js");
-      const { draft } = dto.sellerProductResponse(await call(ownerPath, authorization), productId, shopId);
-      if (name.trim().toLowerCase() !== draft.data.name.trim().toLowerCase())
-        throw new DemoError(409, "Choose the configured catalogue product to upload its photo.");
+      const response = await call(ownerPath, authorization).catch(error => {
+        if (error instanceof DemoError) return null;
+        throw error;
+      });
+      if (!response) return null;
+      const { draft } = dto.sellerProductResponse(response, productId, shopId);
+      if (name.trim().toLowerCase() !== draft.data.name.trim().toLowerCase()) return null;
       const ownSave = lastPhotoSave?.actor === actor && lastPhotoSave.revision === draft.revision &&
         isDeepStrictEqual(lastPhotoSave.fields, editable(draft.data));
       return { productId, draftRevision: draft.revision, baseMedia: ownSave ? lastPhotoSave.baseMedia : draft.data.media, actor };
@@ -150,6 +154,7 @@ export function catalogueReview({ origin, productId, shopId, storagePath }) {
           throw new DemoError(409, "Confirm one draft with the configured product name and an exact selling unit and count. Weighted or estimated quantities need a richer catalogue record.");
         const fields = { ...editable(draft.data), price_minor: item.priceSen, unit: item.unit, quantity_per_unit: item.quantity };
         const cover = item.coverPhoto;
+        if (cover?.local) throw new DemoError(409, "This photo is only in your private chat draft. Send it again for the connected product before publishing.");
         const ownSave = lastPhotoSave?.actor === actor && lastPhotoSave.revision === draft.revision &&
           isDeepStrictEqual(lastPhotoSave.fields, editable(draft.data));
         if (cover) {
