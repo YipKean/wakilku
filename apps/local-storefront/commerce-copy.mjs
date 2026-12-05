@@ -1,4 +1,5 @@
 const words = {
+  retryOrder:["Cuba hantar semula permintaan","Retry order request","重试订购请求","ஆர்டர் கோரிக்கையை மீண்டும் அனுப்பு"],
   buyerName:["Nama anda","Your name","您的姓名","உங்கள் பெயர்"],
   buyerContact:["Nombor telefon atau e-mel","Phone number or email","电话号码或电子邮箱","தொலைபேசி எண் அல்லது மின்னஞ்சல்"],
   contactUse:["Penjual boleh menghubungi anda tentang pesanan ini.","The seller can use these details to contact you about this order.","商家可以通过此联系方式与您沟通订单。","இந்த ஆர்டர் குறித்து விற்பனையாளர் உங்களைத் தொடர்புகொள்ள இந்த விவரங்களைப் பயன்படுத்தலாம்."],

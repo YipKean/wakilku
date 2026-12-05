@@ -82,7 +82,7 @@ export default function SellerSetup({
     if (
       !entry ||
       data.product.business_id !== claim.business_id ||
-      entry.import?.source.kind !== "public_url"
+      !["curated_snapshot", "public_url"].includes(entry.import?.source.kind)
     )
       throw Error("not_found");
     if (!receipt && uuid.test(entry.import.source.import_id ?? "")) {
@@ -151,6 +151,27 @@ export default function SellerSetup({
     setPreview(job);
     choose(null);
   }
+  async function importSample() {
+    const listing = await api("owner");
+    if (listing.product.business_id !== account.claim.business_id) throw Error("forbidden");
+    if (!account.claim.claimed) await api("setup/claim", "POST", {});
+    await api("import", "POST", {
+      draft_revision: listing.draft.revision, source_url: "https://ah-bakes.example/", snapshot_id: "ah-bakes-v1",
+    });
+    const { claim } = await readAccount();
+    setPreview(null);
+    history.replaceState(null, "", "#product=" + listing.product.id);
+    await showItem(listing.product.id, claim);
+  }
+  async function saveAvailability(value) {
+    const editable = ["name", "description", "category", "price_minor", "currency", "unit", "quantity_per_unit", "media", "tags", "availability"];
+    const fields = Object.fromEntries(editable.map(key => [key, item.draft.data[key]]));
+    await api("setup/products/" + item.product.id + "/draft", "PUT", {
+      draft_revision: item.draft.revision, fields: { ...fields, availability: value },
+    });
+    const { claim } = await readAccount();
+    await showItem(item.product.id, claim, preview?.selected);
+  }
   async function saveCandidate(body) {
     const receipt = await api(
       "setup/imports/" + preview.import_id + "/select",
@@ -212,7 +233,7 @@ export default function SellerSetup({
   const sourceShop = approval?.card.business ?? item?.source.merchant_proposal;
   const imports =
     account?.claim.products.filter(
-      (p) => p.import?.source.kind === "public_url"
+      (p) => ["curated_snapshot", "public_url"].includes(p.import?.source.kind)
     ) ?? [];
   const form = (
     <ShopLinkForm
@@ -249,7 +270,13 @@ export default function SellerSetup({
           )
         ) : (
           <>
-            {!item && (!preview || preview.status !== "ready") && form}
+            {!item && (!preview || preview.status !== "ready") && <>
+              {form}
+              {business.slug === "ah-bakes-demo" && <div className="actions">
+                <button className="secondary" disabled={busy} onClick={() => run(importSample)}>{t("importSample")}</button>
+                <a href="/owner">{t("manualDraft")}</a>
+              </div>}
+            </>}
             {operation === "read" ? (
               <Progress>
                 {t("readingPage")} · {new URL(url).hostname}
@@ -325,6 +352,8 @@ export default function SellerSetup({
                       {t(
                         preview.status === "no_offers"
                           ? "noOffers"
+                          : ["import_held", "import_blocked"].includes(preview.reason)
+                          ? preview.reason
                           : preview.reason === "http_403"
                           ? "sourceBlocked"
                           : "readFailed"
@@ -435,14 +464,27 @@ export default function SellerSetup({
                     <p role="status">
                       {t(published ? "published" : "pendingItem")}
                     </p>
-                    <Illustration
+                    {item.source.kind === "curated_snapshot" && product.availability === "unknown" && (
+                      <form onSubmit={event => {
+                        event.preventDefault();
+                        const value = new FormData(event.currentTarget).get("availability");
+                        run(() => saveAvailability(value));
+                      }}>
+                        <label>{t("availability")}<select name="availability" required defaultValue="">
+                          <option value="" disabled>{t("selectAvailability")}</option>
+                          {states.slice(0, 3).map((value, i) => <option key={value} value={value}>{availabilityNames[i]}</option>)}
+                        </select></label>
+                        <button disabled={busy}>{t("save")}</button>
+                      </form>
+                    )}
+                    {item.source.kind === "public_url" && <Illustration
                       key={item.product.id}
                       api={api}
                       t={t}
                       sourceUrl={item.source.url}
                       productId={item.product.id}
                       onDenied={lock}
-                    />
+                    />}
                     <MapFacts
                       profile={account.profile}
                       observed={preview?.discovered_links}
@@ -452,7 +494,7 @@ export default function SellerSetup({
                       {published ? (
                         <a href="/">{t("public")}</a>
                       ) : (
-                        <button disabled={busy} onClick={() => run(review)}>
+                        <button disabled={busy || (business.status !== "published" && product.availability === "unknown")} onClick={() => run(review)}>
                           {t(
                             business.status === "published"
                               ? "reviewPublish"
@@ -497,7 +539,7 @@ export default function SellerSetup({
                         })
                       }
                     >
-                      {p.import.source.product_title}
+                      {p.import.source.product_title || t("importSample")}
                     </button>
                   </p>
                 ))}

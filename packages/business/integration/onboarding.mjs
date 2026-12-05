@@ -48,7 +48,12 @@ test('trusted claim and private progress survive reload; first shop/product rele
     assert.equal((await request(root+'/claim','POST',{business_id:fixture.businessId},other)).status,400)
     const initial=(await request(root+'/claim')).body.data
     assert.equal(initial.claimed,false);assert.equal(initial.business.status,'unpublished')
-    assert.deepEqual(initial.products[0].missing_fields,['availability'])
+    const productOnly = await request('/v1/products/'+fixture.productId+'/review','POST',{
+    action:'publish',expected_revision:1,draft_revision:1
+  })
+  assert.equal(productOnly.status,409)
+  assert.equal(productOnly.body.error.code,'first_shop_release_required')
+  assert.deepEqual(initial.products[0].missing_fields,['availability'])
     assert.equal(initial.products[0].import,null)
     const claims=await Promise.all([request(root+'/claim','POST',{}),request(root+'/claim','POST',{})])
     assert.deepEqual(claims[0].body.data,claims[1].body.data)

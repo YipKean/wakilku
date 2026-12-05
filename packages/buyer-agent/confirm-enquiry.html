@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en-MY">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confirm seller enquiry</title>
+<style>
+  :root {color-scheme:light dark;font:16px/1.4 "DM Sans",system-ui,sans-serif}
+  body {margin:0} main {padding:8px;overflow-wrap:anywhere} p {margin:0}
+  button {margin-top:8px;padding:10px 16px;min-height:44px;border:0;border-radius:8px;background:#145248;color:white;font:inherit;cursor:pointer}
+  button:focus-visible {outline:3px solid currentColor;outline-offset:-5px} button:disabled {opacity:.6}
+</style>
+<main><p id="message" role="status"></p><button type="button" hidden>Send enquiry</button></main>
+<script>
+  const message = document.querySelector("#message"), button = document.querySelector("button");
+  const topics = { availability: "availability", pickup: "pickup", pack_options: "pack sizes" };
+  let hostOrigin, hostTools, pending, waiting, sequence = 0;
+  function send(body) {
+    if (window.parent !== window) window.parent.postMessage({jsonrpc:"2.0", ...body}, hostOrigin && hostOrigin !== "null" ? hostOrigin : "*");
+  }
+  function resize() {
+    if (hostOrigin !== undefined) send({method:"ui/notifications/size-changed", params:{height:Math.ceil(document.querySelector("main").getBoundingClientRect().height)}});
+  }
+  function bridgeReady() { return hostTools || typeof window.openai?.callTool === "function"; }
+  function show(result) {
+    const proof = result?._meta?.["wakilku/enquiry-confirmation"];
+    if (proof && Object.hasOwn(topics, proof.arguments?.topic)) {
+      pending = proof;
+      message.textContent = "Ask " + proof.shop + " about " + topics[proof.arguments.topic] + " for " + proof.product + "?";
+      button.disabled = false;
+      button.hidden = !bridgeReady();
+    } else if (result?.structuredContent || result?.content) {
+      const status = result.structuredContent?.status;
+      if (status !== "unconfirmed") pending = undefined;
+      message.textContent = result.content?.find(block => block.type === "text")?.text ??
+        (status === "acknowledged" ? "The seller received your enquiry." : "Choose the product again to confirm the enquiry.");
+      button.disabled = false;
+      button.hidden = !pending || !bridgeReady();
+    }
+    resize();
+  }
+  function showGlobals(globals) {
+    const meta = globals?.toolResponseMetadata;
+    const result = meta?.mcp_tool_result ?? meta?.call_tool_result;
+    if (result || meta || globals?.toolOutput) show(result ?? { _meta:meta, structuredContent:globals.toolOutput });
+  }
+  function callHost(args) {
+    if (!hostTools) return window.openai.callTool("contact_seller_bot", args);
+    const id = "send-" + ++sequence;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { waiting = undefined; reject(Error("Timed out")); }, 12000);
+      waiting = { id, done(reply) { clearTimeout(timer); reply.error ? reject(Error("Tool failed")) : resolve(reply.result); } };
+      send({ id, method:"tools/call", params:{name:"contact_seller_bot", arguments:args} });
+    });
+  }
+  button.addEventListener("click", async () => {
+    const proof = pending;
+    if (!proof || button.disabled || !bridgeReady()) return;
+    button.disabled = true;
+    try {
+      const result = await callHost(proof.arguments);
+      if (pending !== proof) return;
+      if (result?.isError || !result?.structuredContent) throw Error("Missing receipt");
+      show(result);
+    } catch {
+      if (pending !== proof) return;
+      message.textContent = "Receipt unconfirmed. You can retry this enquiry.";
+      button.disabled = false;
+    }
+  });
+  window.addEventListener("message", event => {
+    const data = event.data;
+    if (window.parent === window || event.source !== window.parent || data?.jsonrpc !== "2.0") return;
+    if (hostOrigin === undefined) {
+      if (data.id !== "init" || !data.result?.protocolVersion) return;
+      hostOrigin = event.origin;
+      hostTools = Boolean(data.result.hostCapabilities?.serverTools);
+      send({method:"ui/notifications/initialized", params:{}});
+      if (pending) button.hidden = !bridgeReady();
+      resize();
+      return;
+    }
+    if (event.origin !== hostOrigin) return;
+    if (waiting && data.id === waiting.id) { const {done} = waiting; waiting = undefined; done(data); }
+    if (data.method === "ui/notifications/tool-result") show(data.params);
+    if (data.method === "ui/resource-teardown") send({ id:data.id, result:{} });
+  });
+  window.addEventListener("openai:set_globals", event => showGlobals(event.detail?.globals));
+  new ResizeObserver(resize).observe(document.querySelector("main"));
+  send({ id:"init", method:"ui/initialize", params:{appInfo:{name:"wakilku-enquiry",version:"1.0.0"},
+    appCapabilities:{}, protocolVersion:"2026-01-26"} });
+  showGlobals(window.openai);
+</script>
+</html>

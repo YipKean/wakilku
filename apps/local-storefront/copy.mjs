@@ -1,5 +1,10 @@
 const languages = ["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"];
 const copy = {
+  importSample: "Import salinan Ah Bakes|Import saved Ah Bakes page|导入已保存的 Ah Bakes 页面|சேமித்த Ah Bakes பக்கத்தை இறக்குமதி செய்",
+  manualDraft: "Edit draf secara manual|Edit draft manually|手动编辑草稿|வரைவை நேரடியாகத் திருத்து",
+  import_held: "Import ditangguhkan untuk semakan. Anda masih boleh mengedit draf secara manual.|Import held for screening. You can still edit the private draft manually.|导入待审核，仍可手动编辑私有草稿。|இறக்குமதி சரிபார்ப்புக்காகக் காத்திருக்கிறது. தனிப்பட்ட வரைவை நேரடியாகத் திருத்தலாம்.",
+  import_blocked: "Sumber ini disekat. Anda masih boleh mengedit draf secara manual.|This source was blocked. You can still edit the private draft manually.|此来源已被拦截，仍可手动编辑私有草稿。|இந்த மூலம் தடுக்கப்பட்டது. தனிப்பட்ட வரைவை நேரடியாகத் திருத்தலாம்.",
+  selectAvailability: "Pilih ketersediaan|Choose availability|选择供货情况|கிடைக்கும் நிலையைத் தேர்ந்தெடு",
   productsList:"Produk|Products|商品|பொருட்கள்",
   addListing:"Tambah produk|Add product|添加商品|பொருள் சேர்",
   categoryLabel:"Kategori|Category|类别|வகை",
@@ -246,6 +251,7 @@ const copy = {
     "Kedai tidak tersedia.|Shop unavailable.|店铺暂不可用。|கடை கிடைக்கவில்லை.",
 };
 export function wording(locale, key) {
+  if (key === "first_shop_release_required") key = "desk_first_release";
   return (copy[key] ?? copy.failure).split("|")[languages.indexOf(locale)];
 }
 export function pack(locale, p) {
