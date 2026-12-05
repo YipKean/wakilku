@@ -399,6 +399,30 @@ test("offline voice is not downloaded and malformed Telegram file paths fail clo
   );
 });
 
+test("only a write-connected seller gets catalogue review commands in their private command picker", async () => {
+  for (const catalogue of [null, {}]) {
+    const calls = [];
+    const fetchImpl = async (url, { body }) => {
+      const method = new URL(url).pathname.split("/").at(-1);
+      calls.push({ method, ...JSON.parse(body) });
+      return ok(method === "getUpdates" ? [] : true);
+    };
+    const bot = createSellerBot({ token, sellerId, catalogue, readCatalogue: async () => "", fetchImpl });
+    await bot.start({ signal: AbortSignal.abort() });
+    const registration = calls.find(call => call.method === "setMyCommands");
+    assert.deepEqual(registration.scope, { type: "chat", chat_id: sellerId });
+    for (const action of ["publish", "withdraw"])
+      assert.equal(registration.commands.some(entry => entry.command === action), Boolean(catalogue));
+  }
+});
+
+test("a typed publish command explains when the catalogue is disconnected", async () => {
+  const api = fakeApi();
+  const bot = createSellerBot({ token, sellerId, fetchImpl: api.fetchImpl });
+  await bot.handleUpdate(update(1, privateMessage(1, "/publish")));
+  assert.match(api.calls.at(-1).body.text, /require a connected seller catalogue/);
+});
+
 test("startup skips backlog with offsets and never deletes the webhook", async () => {
   const controller = new AbortController();
   const backlog = Array.from({ length: 101 }, (_, i) => update(i + 1, privateMessage(i + 1, "Add old cookies")));

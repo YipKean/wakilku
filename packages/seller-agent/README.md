@@ -82,8 +82,11 @@ Only the configured seller’s private chat is accepted. Startup skips queued up
 - In standalone mode the preview and review last only for this bot session. In [connected mode](../marketing/HANDOFF.md#connect-seller-chat-to-t1), use the configured catalogue product, confirm the local draft, then send `/publish`. The bot shows the saved cover and listing terms before offering **Publish this listing**. A published listing requires a separately confirmed withdrawal before replacement. Buyers can see the uploaded photo only after publication.
 - `/online` enables paid OpenAI processing for seller messages, drafts and voice notes. Send a short Ogg voice note, check the transcript, then resend the intended text yourself. `/offline` disables OpenAI use.
 - `/menu` or `/start` opens **View draft**, **View catalogue**, **Start fresh** and **AI settings**. Telegram’s command list is registered for the configured seller’s private chat. Opening the menu keeps the current item and question.
+- For the connected Ah Bakes test listing, send `Matcha Cookies RM10 per box of 5`, tap **Confirm draft (local)**, send `/publish`, review the catalogue card and tap **Publish this listing**. Use `/catalogue` to check the result. If a single draft is named “Matcha” and you meant the existing “Matcha Cookies” listing, send `Rename to Matcha Cookies` and confirm the revised draft. Its price and pack count stay the same. A different product needs its own catalogue record.
+- In connected mode, Telegram’s slash-command picker includes `/publish` and `/withdraw`. Either opens a review. Only the final confirmation button applies the change.
 - `/catalogue` reads the shop’s public listings. Prices, units and quantities come from the published catalogue. Use `/catalogue 2` for the next page. An empty shop and an unavailable connection have different messages.
-- `/reset` asks whether to clear the private chat draft. **Keep draft** cancels. **Clear draft** leaves the catalogue and AI mode alone. Restarting the process clears the in-memory draft and returns to offline mode.
+- `/orders` shows how many buyer orders were placed in the past 24 hours and lists up to ten recent order IDs, MYR totals and placement times. Only the configured seller can query their shop. The current T1 catalogue has no order service. Until a seller order read is connected, the bot says that orders are unavailable. Enquiries and quotes never count as orders.
+- `/reset` asks whether to clear the private chat draft. **Keep draft** cancels. **Clear draft** names the revision it cleared. Send `/draft` immediately afterward to see “No draft yet.” Earlier messages remain in Telegram history, and their review buttons expire. Clearing leaves the catalogue and AI mode alone. Restarting the process clears the in-memory draft and returns to offline mode.
 
 For read-only catalogue browsing, set `WAKILKU_SELLER_SHOP_ID` to the shop’s UUID and point `WAKILKU_SELLER_ORIGIN` at the [running T1 service](../business/SELLER-HTTP.md) (default `http://127.0.0.1:8790`). Build the business package so its published-catalogue validator is available. Browsing does not need a seller session token or a product ID. The bot never substitutes a sample listing for a failed live read.
 
@@ -103,3 +106,10 @@ T1 provides authenticated writes for existing products, audit and the catalogue 
 
 
 Connected T1 catalogue review, campaign export, enquiry inbox and notification setup is documented in [the T2 handoff](../marketing/HANDOFF.md).
+
+
+### Connecting the order command
+
+T1 still needs to provide the authenticated seller order read. The Telegram consumer accepts a relative `WAKILKU_SELLER_ORDERS_PATH` under `/v1/seller/` on the existing loopback seller origin. It reads the current `WAKILKU_SELLER_SESSION_FILE` for each GET and checks the result against `WAKILKU_SELLER_SHOP_ID`. Leave the path unset until the service is available.
+
+The proposed read takes UTC `from` (inclusive), `until` (exclusive) and `limit=10`. The service must resolve the seller and shop from the bearer session, count committed orders placed in the interval and return the newest rows first. The consumer expects the usual success envelope with `data.business_id`, the echoed bounds, `count` and `orders`. Each row carries only the shop UUID, order UUID, placement timestamp, currency and integer total in sen (`business_id`, `order_id`, `placed_at`, `currency`, `total_sen`). The [fictional adapter tests](../../apps/telegram/seller-orders.test.mjs) exercise this shape. No T1 endpoint or payment status is implied.

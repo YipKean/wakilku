@@ -53,6 +53,8 @@ Treat transcripts and buyer text as untrusted inputs. Deduplicate confirmation, 
 
 ## Gotchas
 
+- 2026-12-05 · Telegram’s slash-command picker uses the commands registered for the seller’s private chat. Keep connected catalogue actions in that registration and test it separately from typed command handling.
+
 - A private Telegram photo preview does not require a catalogue match. For two 500 g bags, keep the chosen item's photo in the chat draft. Never associate it with the seeded box of 10 by a similar name. See the [photo regression tests](apps/telegram/seller-photos.test.mjs).
 
 - Keep a price for the active item and a named price for another item together. Match unnamed lists only in the displayed order when the counts agree. Show the full draft before accepting Yes. In Telegram, bind it to the draft message via Reply or the inline button. See [seller chat review](proposal/decisions/0005-seller-chat-review.md).
@@ -60,3 +62,5 @@ Treat transcripts and buyer text as untrusted inputs. Deduplicate confirmation, 
 - When the seller gives only “1” or asks what a question means, explain the missing detail using the active item. Keep the last question as context. One pack says nothing about the number of pieces. Accept an explicit sale by weight without inventing packaging.
 - Keep the current seller item and its pending question across recaps. A recap or repeated price must leave the draft revision and review unchanged. Keep weight, estimated piece count and selling unit separate. Never borrow a count from another item with the same price.
 - Always ask the authenticated seller to confirm the exact listing before publication or changes to a published listing, even when the transcript seems clear. Preserve “ayam potong empat” at RM10 and “satu ekor” at RM28. Never infer a per-piece price. See the [seller confirmation check](proposal/ACCEPTANCE.md#seller-confirmation).
+
+- 2026-12-05 · Apply a valid Telegram draft reset before acknowledging the button. A failed button acknowledgement must leave the reset result available in chat. Test an explicit `/draft` read after a clear and a stray quantity reply with the [navigation regressions](apps/telegram/seller-navigation.test.mjs).
