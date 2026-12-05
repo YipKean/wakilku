@@ -14,6 +14,7 @@ On 5 December 2026, the submission ran on one Mac with Node 26.13.1, PostgreSQL 
 | Restart | The application processes were stopped and restarted against the same Postgres volume and SQLite file. A fresh seller login could retrieve the published product, original order request and original handling timestamp. |
 | Campaign | The connected seller chat loaded the published product, approved the current campaign revision and exported text containing Matcha Cookies at RM28. The export ran locally. |
 | Browser routes | Chromium exercised private sign-in, the signed-in seller assistant, publication controls, the public shop, directory selection, guest ordering and seller receipt detail. Mobile and desktop views were exercised. |
+| Private products | The authenticated seller could create and reopen private products in the same shop. The PostgreSQL integration suite verified the new creation path. |
 | First shop release | In an isolated onboarding database, a held snapshot left the shop and product hidden. A test-only screen cleared the exact saved fixture. The seller supplied availability, reviewed, and released both records together. A sibling private product stayed hidden. |
 | Telegram pickup | The real buyer and seller handlers ran with simulated Telegram transport, a local MCP, HTTP receiver and SQLite. The seller's answer was routed to the originating buyer chat. The release receiver also passed its local authenticated health check. |
 
@@ -21,7 +22,7 @@ On 5 December 2026, the submission ran on one Mac with Node 26.13.1, PostgreSQL 
 
 | Command or entry point | Result |
 | --- | --- |
-| `bash ops/submission/check.sh` | Fresh checkout with locked dependencies. 253 application, PostgreSQL, contract and adapter tests; 18 link-import tests; one real Firebase emulator integration test. All **272 passed**, with zero skipped. Both TypeScript checks passed. |
+| `bash ops/submission/check.sh` | Fresh checkout with locked dependencies. 254 application, PostgreSQL, contract and adapter tests, 18 link-import tests, and one real Firebase emulator integration test. All **273 passed**, with zero skipped. Both TypeScript checks passed. |
 | Seller language diagnostics (included above as separate scripts) | 26 scripted diagnostic assertions plus four language variants passed. The model responses in scripted cases are synthetic. |
 | Python catalogue and schema checks | The portable SQLite rebuild, public/private visibility, and foreign-key checks passed. Public catalogue assets validated for four businesses and 18 products. Seed JSON schemas, Live examples and OpenAPI references passed. |
 | `npm run build --prefix packages/ui` and `npm test --prefix packages/ui` | Six Playwright checks passed across narrow and wide layouts, including keyboard review/confirm and accessibility assertions. |
@@ -31,11 +32,13 @@ On 5 December 2026, the submission ran on one Mac with Node 26.13.1, PostgreSQL 
 | `bash ops/submission/telegram.sh check` | The connected local receiver authenticated the pickup worker configuration. |
 | `npm run typecheck --prefix video` | The merged video compositions passed TypeScript. The pitch deck's embedded local image and video paths resolved. |
 
+The release rehearsal on 5 December returned listing revision **4**, enquiry `726257df-de46-4742-a4e1-7ae4c9003ec3` and order request `ba2f7bfd-e611-4445-86d5-089df5e1c6ed`, totalling **5600 sen**. These references belong to the local fictional database on the presentation Mac. A fresh checkout generates its own.
+
 See the [runbook](../../ops/submission/README.md), [portable browser checks](../../apps/local-storefront/README.md) and [source and storage diagrams](diagrams.md).
 
 ## Integration decisions
 
-The initial remote `main` already contained the catalogue, decision guardrails, paged buyer search and Telegram pickup replies. We incorporated the team’s subsequent onboarding and ordering backend, pitch media and canonical seller workspace and directory. We also merged the Telegram seller orders and publishing branch. Where two browser frontends overlapped, the submission uses the team’s current frontend and retains tests for private review, dropped responses, receipt privacy and scoped access.
+The initial remote `main` already contained the catalogue, decision guardrails, paged buyer search and Telegram pickup replies. We incorporated the team’s subsequent onboarding and ordering backend, pitch media, canonical seller workspace, directory, and private multi-product creation through upstream `7327ed8`. We also merged the Telegram seller orders and publishing branch. Where two browser frontends overlapped, the submission uses the team’s current frontend and retains tests for private review, dropped responses, receipt privacy and scoped access.
 
 The merged buyer code includes the local team's scoped contact buttons and an explicit confirmation card. The standalone buyer default remains port 8787. The submission uses 18877 and the live PostgreSQL-backed HTTP catalogue. The bundled SQLite catalogue, larger fictional bakery, installed plugin assets, pitch films and older prototypes are separate rehearsal material. No scraped merchant records were promoted into the submission shop.
 
