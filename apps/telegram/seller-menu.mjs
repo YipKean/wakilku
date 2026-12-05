@@ -3,10 +3,19 @@ export const SELLER_COMMANDS = [
   { command: "menu", description: "Show seller actions" },
   { command: "draft", description: "View the current draft" },
   { command: "catalogue", description: "View published listings" },
+  { command: "orders", description: "View buyer orders placed in the past 24 hours" },
   { command: "reset", description: "Start a fresh draft" },
   { command: "online", description: "Enable AI for this chat" },
   { command: "offline", description: "Use local-only mode" },
 ];
+
+export function sellerCommands(canPublish) {
+  if (!canPublish) return SELLER_COMMANDS;
+  return [...SELLER_COMMANDS,
+    { command: "publish", description: "Review a listing for publication" },
+    { command: "withdraw", description: "Review a listing for withdrawal" },
+  ];
+}
 
 export const SELLER_MENU_KEYBOARD = {
   inline_keyboard: [
