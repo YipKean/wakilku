@@ -17,11 +17,11 @@ Agamennon is a voice-first, multimodal AI commerce platform for Malaysian micro 
 
 ## Three owners
 
-| Track | Domain | Outcome |
-|---|---|---|
-| T1 Digitise | Business identity, catalogue, public profile, infrastructure | Seller has a structured digital presence |
-| T2 Promote | Seller agent, marketing, shared voice/camera gateway | Seller launches a product and campaign conversationally |
-| T3 Connect | Buyer agent, search, recommendations, leads | Buyer discovers a local product and contacts seller |
+| Track | Owner | Domain | Outcome |
+|---|---|---|---|
+| T1 Digitise | Yi Hong | Business identity, catalogue, public profile, infrastructure | Seller has a structured digital presence |
+| T2 Promote | Kean | Seller agent, marketing, shared voice/camera gateway | Seller launches a product and campaign conversationally |
+| T3 Connect | zhi Heng | Buyer agent, search, recommendations, leads | Buyer discovers a local product and contacts seller |
 
 ## First vertical slice
 

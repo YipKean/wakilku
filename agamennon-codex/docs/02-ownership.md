@@ -1,5 +1,9 @@
 # Three project owners
 
+- Owner 1 (T1 Digitise) — Yi Hong
+- Owner 2 (T2 Promote) — Kean
+- Owner 3 (T3 Connect) — zhi Heng
+
 | Domain | Lead | Interfaces / responsibility |
 |---|---|---|
 | Business identity, auth, memberships, public page, catalogue, assets | T1 Digitise | Business/product/link APIs; profile visibility; authoritative data |
