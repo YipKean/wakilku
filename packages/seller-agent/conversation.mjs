@@ -1,3 +1,5 @@
+import { candidates, isQuestion, nameKey, sen, uncertain } from "./references.mjs";
+
 const MAX_OPTIONS = 20;
 const MAX_TEXT = 4000;
 const MAX_PRICE = 100_000_000;
@@ -53,9 +55,9 @@ const incomplete = (o) =>
   ((o.quantity === null || o.unit === "portion") && o.weightGrams === undefined);
 function sellerLanguage(text, current) {
   if (/^(?:add|update|please)\b/i.test(text)) return "en";
-  if (/\b(jual|bukan|untuk|satu|ekor|ketul|harga|berapa|ayam|kotak|ringkasan|faham|jelas|berat)\b/i.test(text))
+  if (/\b(yang|nak|tukar|naik|jadi|jadikan|ke|jual|bukan|untuk|satu|ekor|ketul|harga|berapa|ayam|kotak|ringkasan|faham|jelas|berat)\b/i.test(text))
     return "ms";
-  if (/卖|不明白|明白|不懂|怎么|怎麼|什麼|什么|按重量|[克罐包盒袋桶斤]$/.test(text)) return "zh";
+  if (/第|吗|嗎|改|卖|不明白|明白|不懂|怎么|怎麼|什麼|什么|按重量|[克罐包盒袋桶斤]$/.test(text)) return "zh";
   if (/understand|confused|explain|do you mean|by weight/i.test(text)) return "en";
   return current;
 }
@@ -68,10 +70,6 @@ export const isHelp = (text) =>
     text.trim(),
   );
 
-const sen = (amount) => {
-  const [ringgit, cents = ""] = amount.split(".");
-  return Number(ringgit) * 100 + Number(cents.padEnd(2, "0"));
-};
 const money = (priceSen) => `RM${(priceSen / 100).toFixed(2)}`;
 
 function formatOption(option, index) {
@@ -186,11 +184,11 @@ function parsePortion(text) {
 }
 
 const splitList = (text) => text.split(/\s*[,;\n]\s*(?:(?:and|dan)\s+)?|\s+(?:and|dan)\s+/i);
-const nameKey = (name) => name.trim().toLowerCase().replace(/\.\s+|\s+/g, " ");
-
 // An unnamed list follows the displayed order. Otherwise only the first
 // price can be unnamed. Resolve named prices before looking for its target.
-function assignPrices(text, { options, activeIndex }) {
+function assignPrices(text, context) {
+  const { options, activeIndex } = context;
+  text = text.replace(/,\s*(?=jadikan\b|make it\b)/gi, " ");
   const prices = splitList(text.replace(/[.!]$/, "")).map((part) =>
     part.match(/^(?:(.+?)\s+)?RM\s*(\d+(?:\.\d{1,2})?)(?:\s+(?:for|untuk)\s+(.+))?$/i),
   );
@@ -199,26 +197,38 @@ function assignPrices(text, { options, activeIndex }) {
   const ordered = prices.every((p) => !p[1] && !p[3]);
   if (ordered && (missing.length !== prices.length || missing[0] !== options[activeIndex])) return null;
   const updates = new Map();
+  let ambiguous;
   for (const [i, [, before, amount, after]] of prices.entries()) {
-    const name = before ?? after;
+    const name = before?.replace(/^(?:change|set|make|tukar)\s+/i, "")
+      .replace(/\s+(?:naik ke|turun ke|jadi|jadikan|tukar ke|to|make it|改成|改到)$/i, "") ?? after;
     if (!ordered && !name && i === 0) continue;
     let item = ordered ? missing[i] : null;
     if (name) {
-      const matches = options.filter((o) => nameKey(o.name) === nameKey(name));
+      const matches = candidates(name, context).map(i => options[i]);
+      if (matches.length > 1 && !ambiguous) {
+        ambiguous = { choices: matches.map(o => options.indexOf(o)), proposed: sen(amount) };
+        continue;
+      }
       if (matches.length !== 1) return null;
       [item] = matches;
     }
     if (!item || updates.has(item)) return null;
     updates.set(item, sen(amount));
   }
-  if (updates.size < prices.length) {
+  if (updates.size + Number(!!ambiguous) < prices.length) {
     const active = options[activeIndex];
     const remaining = missing.filter((o) => !updates.has(o));
     const item = active?.priceSen === null ? active : remaining.length === 1 ? remaining[0] : null;
     if (!item || updates.has(item)) return null;
     updates.set(item, sen(prices[0][2]));
   }
-  return options.map((o) => updates.has(o) ? { ...o, priceSen: updates.get(o) } : o);
+  const updated = options.map(o => updates.has(o) ? { ...o, priceSen: updates.get(o) } : o);
+  if (ambiguous) {
+    if (ambiguous.choices.some(i => updates.has(options[i])) ||
+        !(ambiguous.proposed > 0 && ambiguous.proposed <= MAX_PRICE)) return null;
+    validateOptions(updated);
+  }
+  return { updated, ambiguous };
 }
 
 // Only guess a short name offline. Online, let extraction distinguish names from conversation.
@@ -268,18 +278,40 @@ export function createConversation(reviewPrompts = {}) {
     activeIndex: null,
     question: "",
   };
-  const snapshot = () => copy(state);
+  let lastEdit = [];
+  let pending = null;
+  let questionId = 0;
+  const snapshot = () => ({
+    ...copy(state),
+    question: pending?.question ?? state.question,
+    pendingEdit: !!pending,
+    questionId: pending ? questionId : null,
+  });
+  const context = () => {
+    const item = state.options[state.activeIndex];
+    const pendingField = pending ? "priceChoice" : state.ready ? null : !item ? "name" :
+      !item.priceSen ? "priceSen" : !item.unit ? "unit" : item.unit === "portion" ? "weightGrams" : "size";
+    return { revision: state.revision, options: copy(state).options, activeIndex: state.activeIndex,
+      question: pending?.question ?? state.reply.split("\n").at(-1), pendingField, language,
+      lastEdit: structuredClone(lastEdit) };
+  };
   const respond = (reply) => {
     state.reply = reply;
     return snapshot();
   };
   const summary = () =>
     respond(
-      [...state.options.map(formatOption), state.question].filter(Boolean).join("\n") ||
+      [...state.options.map(formatOption), pending?.question ?? state.question].filter(Boolean).join("\n") ||
         "No items in your draft yet.",
     );
   const revise = (options, preferred = state.activeIndex) => {
     validateOptions(options);
+    pending = null;
+    lastEdit = options.flatMap((item, target) => {
+      const old = state.options[target];
+      const fields = Object.keys({ ...old, ...item }).filter(key => item[key] !== old?.[key]);
+      return fields.length ? [{ target, fields }] : [];
+    });
     const batch = options.length - state.options.length > 1;
     const missing = options.findIndex(incomplete);
     const current = options[preferred] ? preferred : 0;
@@ -316,8 +348,37 @@ export function createConversation(reviewPrompts = {}) {
     if (JSON.stringify(updated) === JSON.stringify(original)) return summary();
     return revise(state.options.with(index, updated), index);
   };
+  const say = (en, ms, zh) => ({ en, ms, zh })[language];
+  const priceQuestion = (index, proposed) => {
+    if (proposed != null && (!Number.isSafeInteger(proposed) || proposed < 1 || proposed > MAX_PRICE))
+      return clarify();
+    const { name, priceSen, unit, weightGrams } = state.options[index];
+    const basis = unit === "portion" ? weightGrams && weightGrams + " g" : unit;
+    const per = !basis ? "" : say(" per " + basis,
+      basis === "box" || basis === "kotak" ? " sekotak" : " untuk satu " + basis,
+      " / " + basis);
+    const price = priceSen === null ? say("unset", "belum ditetapkan", "还没定") : money(priceSen) + per;
+    const answer = say(`The current price for ${name} is ${price}.`,
+      `Harga ${name} sekarang ${price}.`, `${name} 现在的价格是 ${price}。`);
+    if (!proposed || proposed === priceSen) return respond(answer);
+    const amount = money(proposed);
+    const question = say(`Change ${name} to ${amount}?`, `Nak tukar harga ${name} ke ${amount}?`,
+      `要把 ${name} 改成 ${amount} 吗？`);
+    questionId++;
+    pending = { index, proposed, question };
+    return respond(answer + "\n" + question);
+  };
+  const chooseItem = (choices, proposed, readOnly, updated) => {
+    const names = choices.map(i => (i + 1) + ". " + state.options[i].name).join(" / ");
+    const amount = proposed ? money(proposed) + " — " : "";
+    const question = amount + say("Which item do you mean? ", "Maksudnya yang mana? ", "你指哪一款？") + names;
+    questionId++;
+    pending = { choices, proposed, readOnly, updated, question };
+    return respond(question);
+  };
   const clarify = (text = "", followUp) => {
     language = sellerLanguage(text, language);
+    if (pending) return respond(pending.question);
     if (state.ready && isHelp(text)) return summary();
     if (state.ready)
       return respond(
@@ -335,17 +396,21 @@ export function createConversation(reviewPrompts = {}) {
     state.question = followUp ?? nextQuestion(item, language, helpAttempts, askOne);
     return respond(state.question);
   };
-  const local = (text) => {
+  const local = (text, online = false) => {
     if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT)
       throw new TypeError("Invalid text");
     const input = text.trim();
+    if (pending && isConfirmation(input)) {
+      if (pending.index === undefined) return respond(pending.question);
+      return edit(pending.index, { priceSen: pending.proposed });
+    }
     if (isConfirmation(input)) {
       if (state.reviewed) return respond("You’ve already confirmed this draft. Nothing was published.");
       return state.ready ? summary() : clarify(input);
     }
     if (/^(?:hello|hi|hey)[.!]?$/i.test(input))
       return state.options.length ? summary() : respond("Hi! What would you like to sell?");
-    if (isHelp(input) || /^(?:\d+(?:\.\d+)?|one|satu|一)[.!。！]?$/i.test(input)) return clarify(input);
+    if (isHelp(input) || (!pending?.choices && /^(?:\d+(?:\.\d+)?|one|satu|一)[.!。！]?$/i.test(input))) return clarify(input);
     if (
       /^(?:what is it again(?:[?,]? summary)?|(?:show (?:me )?(?:the )?)?(?:summary|recap|ringkasan|summarise|summarize))(?: for me)?[?.!]*$/i.test(
         input,
@@ -353,6 +418,47 @@ export function createConversation(reviewPrompts = {}) {
     )
       return summary();
     language = sellerLanguage(input, language);
+    if (pending) {
+      if (/^(?:no|cancel|tak|tidak|batal|不要|不用|取消)[.!。！]?$/iu.test(input)) {
+        pending = null;
+        return summary();
+      }
+      if (pending.choices) {
+        const match = candidates(/^\d+$/.test(input) ? "#" + input : input, context());
+        if (match.length === 1 && pending.choices.includes(match[0])) {
+          const { proposed, readOnly, updated } = pending;
+          pending = null;
+          if (updated) {
+            updated[match[0]] = { ...updated[match[0]], priceSen: proposed };
+            if (updated.some((item, i) => item.priceSen !== state.options[i].priceSen))
+              revise(updated);
+            return summary();
+          }
+          return readOnly ? priceQuestion(match[0], proposed) : edit(match[0], { priceSen: proposed });
+        }
+      }
+      if (!/RM\s*\d|^add\s/i.test(input) && !isQuestion(input)) return respond(pending.question);
+      pending = null;
+    }
+    const inquiry = isQuestion(input);
+    const ref = input.match(/^(?:(?:is|berapa harga|harga|how much is)\s+)?(.+?)\s*(?:,?\s+(?:jadikan|jadi|to))?\s*RM\s*(\d+(?:\.\d{1,2})?)(?:\s*(?:ke|吗|嗎))?[?？.!]*$/iu);
+    const query = inquiry && input.match(/^(?:berapa harga|how much is|what is the price of)\s+(.+?)[?？]*$/iu);
+    if ((ref || query) && !uncertain(input)) {
+      const matches = candidates((ref || query)[1], context());
+      const proposed = ref ? sen(ref[2]) : null;
+      if (matches.length === 1 && inquiry) return priceQuestion(matches[0], proposed);
+      if (matches.length === 1 && ref && !/\sRM/i.test(input))
+        return edit(matches[0], { priceSen: proposed });
+      if (matches.length > 1 && (!ref || (proposed > 0 && proposed <= MAX_PRICE))) {
+        return chooseItem(matches, proposed, inquiry);
+      }
+    }
+    if (inquiry) return online ? null : clarify(input);
+    const samePrice = input.match(/^(.+?)(?: tu)?\s+(\d+)\s*(?:g|grams?|克)[,\s，]+(?:harga sama|same price|价格不变)[.!。！]?$/iu);
+    if (samePrice) {
+      const matches = candidates(samePrice[1], context());
+      return matches.length === 1 ? edit(matches[0], { weightGrams: Number(samePrice[2]) }) : clarify(input);
+    }
     if (!state.options.length || /^add\s+/i.test(input)) {
       const names = splitList(input.replace(/^add\s+/i, "").replace(/[.!]$/, ""));
       if (names.length > 1 && names.every((s) => /^[\p{L}][\p{L} '&-]*$/u.test(s)) &&
@@ -397,6 +503,12 @@ export function createConversation(reviewPrompts = {}) {
       if (matches.length !== 1) return clarify();
       return edit(state.options.indexOf(matches[0]), { priceSen: sen(namedPrice[2]) });
     }
+    const namedCorrection = input.match(/^(.+?)\s+(?:not|bukan)\s+RM\s*(\d+(?:\.\d{1,2})?)\s*,\s*RM\s*(\d+(?:\.\d{1,2})?)[.!]?$/i);
+    if (namedCorrection) {
+      const matches = candidates(namedCorrection[1], context());
+      if (matches.length !== 1 || state.options[matches[0]].priceSen !== sen(namedCorrection[2])) return clarify(input);
+      return edit(matches[0], { priceSen: sen(namedCorrection[3]) });
+    }
     const negative = text
       .trim()
       .match(
@@ -422,7 +534,8 @@ export function createConversation(reviewPrompts = {}) {
       return edit(index, { priceSen });
     }
     if (/\bRM\s*\d/i.test(input)) {
-      const updated = assignPrices(input, state);
+      const { updated, ambiguous } = assignPrices(input, context()) ?? {};
+      if (ambiguous) return chooseItem(ambiguous.choices, ambiguous.proposed, false, updated);
       if (updated) {
         const changes = updated.filter((o, i) => o.priceSen !== state.options[i].priceSen);
         if (changes.length) revise(updated);
@@ -432,8 +545,11 @@ export function createConversation(reviewPrompts = {}) {
         }
         return summary();
       }
-      if ((input.match(/\bRM\s*\d/gi) ?? []).length > 1)
-        return respond("Which price goes with each item? Please put a name next to each amount. I’ve left the prices as they were.");
+      if ((input.match(/\bRM\s*\d/gi) ?? []).length > 1) {
+        if (online && !/^RM\s*\d/i.test(input)) return null;
+        return respond(say("Which price goes with each item? Please put a name next to each amount.",
+          "Harga mana untuk produk mana? Tulis nama sebelah setiap harga.", "每款多少钱？请在价格旁写上商品名。"));
+      }
     }
     const priced = input.match(/^RM\s*(\d+(?:\.\d{1,2})?)\s+(.+)$/i);
     const details = priced ? priced[2] : input;
@@ -507,6 +623,8 @@ export function createConversation(reviewPrompts = {}) {
   };
   return {
     view: snapshot,
+    context,
+    priceQuestion,
     local,
     clarify,
     turn(text) {
@@ -530,13 +648,15 @@ export function createConversation(reviewPrompts = {}) {
     replace(options, text = "", activeIndex) {
       validateOptions(options);
       if (text) language = sellerLanguage(text, language);
-      return revise(
+      const result = revise(
         options.map((o) => ({ ...o, name: o.name.trim(), unit: o.unit?.trim() ?? null })),
         activeIndex,
       );
+      if (!text) lastEdit = [];
+      return result;
     },
     review(revision) {
-      if (!Number.isSafeInteger(revision) || revision !== state.revision || !state.ready)
+      if (!Number.isSafeInteger(revision) || revision !== state.revision || !state.ready || pending || state.reviewed)
         throw new Error("Current complete options must be reviewed");
       state = {
         ...state,
@@ -554,6 +674,9 @@ export function createConversation(reviewPrompts = {}) {
       return snapshot();
     },
     reset() {
+      lastEdit = [];
+      pending = null;
+      helpAttempts = 0;
       language = "en";
       state = {
         revision: state.revision + 1,

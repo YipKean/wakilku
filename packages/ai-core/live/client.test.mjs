@@ -182,3 +182,101 @@ test("disconnect drops delayed old-session output and a fresh session does not r
   assert.deepEqual(await pending, []);
   assert.deepEqual(oldSent, ["session.authenticate", "input.text"]);
 });
+
+test("injected buyer bridge screens provider-final text and calls only the trusted role handler", async () => {
+  const session = { sessionId: id("10"), ticket: "ticket", role: "buyer" };
+  const calls = [];
+  const gateway = createMockGateway(session, {
+    screenFinalText: async (role, text) => { calls.push(["screen", role, text]); return { route: "continue_untrusted" }; },
+    handlers: { buyer: async (text) => { calls.push(["buyer", text]); return "Buyer answer"; }, seller: async () => "wrong role" },
+  });
+  const client = new LiveMockClient(session.sessionId, session.ticket, gateway);
+  await client.authenticate();
+  const fakeAudioProvider = { transcribe: async () => "Ada matcha cookies?" };
+  const [reply] = await client.sendText(await fakeAudioProvider.transcribe(new Uint8Array([1, 2, 3])));
+  assert.equal(reply.payload.text, "Buyer answer");
+  assert.deepEqual(calls, [["screen", "buyer", "Ada matcha cookies?"], ["buyer", "Ada matcha cookies?"]]);
+});
+
+test("screen denial and handler failure use safe text fallback", async () => {
+  for (const route of ["hold", "continue_untrusted"]) {
+    const session = { sessionId: id(route === "hold" ? "11" : "12"), ticket: "ticket", role: "seller" };
+    let invoked = false;
+    const gateway = createMockGateway(session, {
+      screenFinalText: async () => ({ route }),
+      handlers: { seller: async () => { invoked = true; throw new Error("private detail"); } },
+    });
+    const client = new LiveMockClient(session.sessionId, session.ticket, gateway);
+    await client.authenticate();
+    const [reply] = await client.sendText("spoken text");
+    assert.match(reply.payload.text, /couldn't safely process/);
+    assert.equal(invoked, route === "continue_untrusted");
+    assert.ok(!reply.payload.text.includes("private detail"));
+  }
+});
+
+test("interrupt during screening discards the late transcript without invoking the handler", async () => {
+  const session = { sessionId: id("13"), ticket: "ticket", role: "buyer" };
+  let releaseScreen;
+  let handled = false;
+  const gateway = createMockGateway(session, {
+    screenFinalText: async () => new Promise((resolve) => { releaseScreen = resolve; }),
+    handlers: { buyer: async () => { handled = true; return "stale"; } },
+  });
+  const client = new LiveMockClient(session.sessionId, session.ticket, gateway);
+  await client.authenticate();
+  const pending = client.sendText("late transcript");
+  await new Promise((resolve) => setImmediate(resolve));
+  const [interrupted] = await client.interrupt("turn-1");
+  releaseScreen({ route: "continue_untrusted" });
+  assert.equal(interrupted.type, "output.interrupted");
+  assert.deepEqual(await pending, []);
+  assert.equal(handled, false);
+});
+
+test("interrupt aborts an injected handler and suppresses its late result", async () => {
+  const session = { sessionId: id("14"), ticket: "ticket", role: "buyer" };
+  let handlerSignal;
+  const gateway = createMockGateway(session, {
+    screenFinalText: async () => ({ route: "continue_untrusted" }),
+    handlers: { buyer: async (_text, signal) => {
+      handlerSignal = signal;
+      return new Promise((resolve) => signal.addEventListener("abort", () => resolve("late result"), { once: true }));
+    } },
+  });
+  const client = new LiveMockClient(session.sessionId, session.ticket, gateway);
+  await client.authenticate();
+  const pending = client.sendText("buyer query");
+  await new Promise((resolve) => setImmediate(resolve));
+  await client.interrupt("turn-1");
+  assert.equal(handlerSignal.aborted, true);
+  assert.deepEqual(await pending, []);
+});
+
+test("interrupted or disconnected seller work cannot mutate a draft after a new turn", async () => {
+  const { createConversation } = await import("../../seller-agent/conversation.mjs");
+  const { sellerTranscriptHandler } = await import("../../../apps/live-gateway/seller.mjs");
+  const chat = createConversation();
+  let release;
+  const slow = sellerTranscriptHandler(chat, { check: () => new Promise(resolve => { release = resolve; }) });
+  const session = { sessionId: id("15"), ticket: "ticket", role: "seller" };
+  const client = new LiveMockClient(session.sessionId, session.ticket, createMockGateway(session, {
+    screenFinalText: async () => ({ route: "continue_untrusted" }),
+    handlers: { seller: (text, signal) => (text === "RM99" ? slow : sellerTranscriptHandler(chat))(text, signal) },
+  }));
+  await client.authenticate();
+  await client.sendText("Matcha cookies RM28 per box of 10");
+  for (const disconnect of [false, true]) {
+    const work = client.sendText("RM99");
+    await new Promise(resolve => setImmediate(resolve));
+    if (disconnect) client.disconnect();
+    else {
+      await client.interrupt();
+      await client.sendText("Yes");
+    }
+    release();
+    assert.deepEqual(await work, []);
+    assert.equal(chat.view().reviewed, false);
+    assert.equal(chat.view().options[0].priceSen, 2800);
+  }
+});

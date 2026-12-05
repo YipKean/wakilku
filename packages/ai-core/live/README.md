@@ -1,6 +1,6 @@
 # T2.0 Live text mock
 
-T1 onboarding, T2 seller and T3 buyer can use the same browser-safe client. Create a separate in-process gateway for each connection. Each reply is fixed by the preset role. Sending text never calls an agent, runs a tool or writes data.
+T1 onboarding, T2 seller and T3 buyer can use the same browser-safe client. Create a separate in-process gateway for each connection. Without a bridge, each role returns a fixed reply. With a bridge, bind one private handler per authenticated context.
 
 Run this example from this directory with Node 24 using `node --input-type=module` on standard input.
 
@@ -22,6 +22,8 @@ await client.close();
 Await each call. Each sender counts from zero. Rejected input leaves the sequence unchanged. The mock accepts nonblank text up to 4,000 UTF-16 code units and returns one frame per request. Interrupt only accepts the current turn ID returned by this session; repeated or stale IDs are rejected. `disconnect()` locally cancels pending output, and a reconnect uses a new client, session ID and ticket without replaying input. Errors reject the promise.
 
 Tickets are fictional and single-use within one gateway instance. There is no HTTP or WSS connection, identity check, ticket expiry, media capture, provider integration or server-side streaming cancellation. A late frame is discarded by its disconnected client. The [seed schema](../../../agamennon-codex/contracts/schemas/live-message.schema.json) requires audio format fields on `session.ready` even though the only advertised modality is text. Do not mount the mock as a service.
+
+Use [sellerTranscriptHandler](../../../apps/live-gateway/seller.mjs) with a private conversation for the seller role. It checks cancellation after asynchronous provider work and cannot confirm a draft by voice. The mock gateway can take an optional trusted `MockBridge`: a role-keyed final-transcript handler plus `screenFinalText`. Its role comes from server-created session configuration, never a frame. Only `continue_untrusted` reaches a handler; denial, screening failure or handler failure returns generic text. Interrupts abort the handler signal and suppress late output; injected handlers must honor that signal to cancel their work. A host may pass a fake provider's final transcript through `sendText`; audio frames, media limits, ticket HTTP exchange, authenticated identity, and real provider cancellation remain unavailable because C4 has not frozen those interfaces. Reconnecting creates a new client and does not submit the old transcript again.
 
 From the repo root, run `node --test packages/ai-core/live/client.test.mjs`.
 

@@ -140,7 +140,7 @@
               </div>
               <div class="composer-area">
                 <div class="privacy-note">
-                  <span aria-hidden="true">⌑</span> This demo never publishes your chat draft.
+                  <span aria-hidden="true">⌑</span> Chat confirmation keeps the draft private.
                 </div>
                 <form id="chat-form" class="composer">
                   <label class="sr-only" for="chat-input">Message your shop assistant</label
@@ -225,6 +225,18 @@
                   Confirm the exact prices and quantities to finish this draft.
                 </p>
               </div>
+              <details id="catalogue-controls" hidden>
+                <summary>Connected seller catalogue</summary>
+                <p class="review-hint">Reviewing publication saves the price and pack privately. Check the full listing before you publish.</p>
+                <label class="field-label" for="catalogue-token">T1 seller session token</label>
+                <input id="catalogue-token" type="password" autocomplete="off" maxlength="64">
+                <div class="review-actions">
+                  <button class="button secondary" id="prepare-publish" type="button">Review publication</button>
+                  <button class="button secondary" id="prepare-withdraw" type="button">Review withdrawal</button>
+                </div>
+                <p id="catalogue-card" aria-live="polite"></p>
+                <button class="button primary" id="catalogue-confirm" type="button" hidden></button>
+              </details>
             </aside>
           </div>
         </section>
@@ -329,10 +341,11 @@
               <div class="card-heading">
                 <div>
                   <p class="eyebrow">EDITABLE DRAFT</p>
-                  <h2>Matcha cookies · Box of 10</h2>
+                  <h2 id="campaign-title">Matcha cookies · Box of 10</h2>
                 </div>
                 <span class="status-label" id="campaign-status">Needs review</span>
               </div>
+              <button class="button secondary" type="button" id="campaign-load" hidden>Load published listing</button>
               <label class="field-label" for="campaign-caption">Caption</label
               ><textarea
                 id="campaign-caption"

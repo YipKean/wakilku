@@ -80,9 +80,11 @@ async function sendAction(action, fields = {}) {
   announce(action === "turn" && fields.online ? "Checking your message and preparing the draft…" : "");
   setBusy(true);
   try {
+    const catalogueAction = state.catalogueEnabled && ["loadCampaign", "editCampaign", "approveCampaign", "exportCampaign", "preparePublish", "prepareWithdrawal", "confirmCatalogue"].includes(action);
+    const auth = catalogueAction ? { Authorization: "Bearer " + elements["catalogue-token"].value.trim() } : {};
     const response = await fetch("/action", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Session": sessionId },
+      headers: { "Content-Type": "application/json", "X-Session": sessionId, ...auth },
       body: JSON.stringify({ action, ...fields }),
     });
     const body = await response.json().catch(() => ({}));
@@ -131,6 +133,14 @@ function renderOptions() {
   const chat = state.chat || {};
   const options = Array.isArray(chat.options) ? chat.options : [];
   const hasDraft = options.length > 0;
+  elements["catalogue-controls"].hidden = !state.catalogueEnabled;
+  const blocked = busy || micBusy || chat.pendingEdit || Boolean(elements["chat-input"].value.trim());
+  elements["prepare-publish"].disabled = blocked || !chat.reviewed;
+  elements["prepare-withdraw"].disabled = blocked;
+  elements["catalogue-card"].textContent = state.card?.text ?? "";
+  elements["catalogue-confirm"].hidden = !state.card?.key;
+  elements["catalogue-confirm"].disabled = blocked;
+  elements["catalogue-confirm"].textContent = state.card?.action === "publish" ? "Publish this listing" : "Withdraw this listing";
   elements["review-empty"].hidden = hasDraft;
   elements["review-content"].hidden = !hasDraft;
   elements["draft-status"].textContent = hasDraft
@@ -175,9 +185,9 @@ function renderOptions() {
     elements["option-list"].append(row);
   }
   elements["review-confirm"].disabled =
-    busy || !chat.ready || chat.reviewed || !!elements["chat-input"].value.trim() || micBusy;
+    busy || !chat.ready || chat.pendingEdit || chat.reviewed || !!elements["chat-input"].value.trim() || micBusy;
   elements["review-confirm"].textContent = chat.reviewed ? "Listing confirmed" : "Confirm exact listing";
-  elements["review-hint"].textContent = !chat.ready
+  elements["review-hint"].textContent = chat.pendingEdit ? chat.question : !chat.ready
     ? "Answer the follow-up or edit the missing details before confirming."
     : elements["chat-input"].value.trim()
       ? "Send or clear your message before confirming."
@@ -223,6 +233,10 @@ function renderImport() {
 
 function renderCampaign() {
   const data = state.campaign;
+  elements["campaign-load"].hidden = !state.catalogueEnabled;
+  elements["campaign-load"].disabled = busy || campaignDirty;
+  elements["campaign-title"].textContent = state.catalogueEnabled
+    ? state.campaignTitle ?? "Connected catalogue" : "Matcha cookies · Box of 10";
   const available = Boolean(data);
   elements["campaign-caption"].disabled = !available || busy;
   elements["campaign-script"].disabled = !available || busy;
@@ -235,7 +249,7 @@ function renderCampaign() {
       ? "Approved for export"
       : "Needs review";
   elements["campaign-hint"].textContent = !available
-    ? "This product is hidden. Restart the sample under Link import."
+    ? state.catalogueEnabled ? "Enter your seller token under Chat, then load the published listing." : "This product is hidden. Restart the sample under Link import."
     : campaignDirty
       ? "Save your edits before approving the exact draft."
       : data.approved
@@ -554,6 +568,7 @@ elements["chat-form"].addEventListener("submit", async (event) => {
   const success = await sendAction("turn", {
     text,
     revision: state.chat.revision,
+    questionId: state.chat.questionId,
     online: elements["online-toggle"].checked,
   });
   if (!success) {
@@ -574,6 +589,17 @@ elements["chat-reset"].addEventListener("click", async () => {
   }
 });
 
+elements["prepare-publish"].onclick = () => sendAction("preparePublish", { revision: state.chat.revision });
+elements["prepare-withdraw"].onclick = () => sendAction("prepareWithdrawal", { revision: state.chat.revision });
+elements["catalogue-confirm"].onclick = () => sendAction("confirmCatalogue", { revision: state.card.revision, key: state.card.key });
+elements["campaign-load"].onclick = () => sendAction("loadCampaign", { revision: 0 });
+elements["catalogue-token"].oninput = () => {
+  delete state.card;
+  delete state.campaignTitle;
+  state.campaign = null;
+  campaignDirty = false;
+  render();
+};
 elements["review-edit"].addEventListener("click", openOptionEditor);
 elements["edit-form"].addEventListener("submit", async (event) => {
   event.preventDefault();

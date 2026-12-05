@@ -18,8 +18,10 @@ function validProduct(listing) {
     typeof listing === "object" &&
     listing.published === true &&
     Object.keys(listing).every((key) =>
-      ["published", "productId", "productRevision", "priceSen", "unit", "quantity"].includes(key),
+      ["published", "productId", "productRevision", "priceSen", "unit", "quantity", "name", "availability"].includes(key),
     ) &&
+    (listing.name === undefined || (typeof listing.name === "string" && listing.name.trim().length > 0)) &&
+    (listing.availability === undefined || ["made_to_order", "in_stock", "out_of_stock", "unknown"].includes(listing.availability)) &&
     typeof listing.productId === "string" &&
     listing.productId.length > 0 &&
     listing.productId.length <= 120 &&
@@ -52,16 +54,26 @@ function sourceEvent(listing) {
 
 const formatPrice = (sen) => `RM${(sen / 100).toFixed(2)}`;
 
-export function createCampaign() {
+function priceLabel(source) {
+  const count = source.quantity === 1 ? "" : ` of ${source.quantity}`;
+  return `${formatPrice(source.priceSen)} per ${source.unit}${count}`;
+}
+
+export function createCampaign(isCurrent = () => true, persistence = null) {
   let revision = 0;
   let campaign = null;
   let source = null;
   const highestRevision = new Map();
 
-  const nextRevision = () => ++revision;
   const requireCurrent = (expected) => {
-    if (!campaign || !Number.isSafeInteger(expected) || expected !== campaign.revision)
+    if (!isCurrent() || !campaign || !Number.isSafeInteger(expected) || expected !== campaign.revision)
       throw new Error("Stale campaign revision");
+    if (persistence && persistence.revision() !== campaign.revision)
+      throw new Error("Stale campaign revision");
+  };
+  const persist = (next, expected) => {
+    if (persistence && !persistence.save(next, expected)) throw new Error("Stale campaign revision");
+    revision = next.campaign.revision;
   };
 
   return {
@@ -69,44 +81,66 @@ export function createCampaign() {
       if (listing?.published === false && listing.productId === undefined) {
         source = null;
         campaign = null;
-        nextRevision();
+        revision++;
         highestRevision.clear();
         return null;
       }
       if (sourceEvent(listing)) {
         const highest = highestRevision.get(listing.productId) ?? 0;
         if (listing.productRevision <= highest) return null;
+        if (persistence && !persistence.withdraw(listing.productRevision)) return null;
         highestRevision.set(listing.productId, listing.productRevision);
-        if (source?.productId === listing.productId) {
-          source = null;
-          campaign = null;
-          nextRevision();
-        }
+        if (source?.productId === listing.productId) { source = null; campaign = null; revision++; }
         return null;
       }
       if (!validProduct(listing)) throw new TypeError("Invalid published listing");
       const highest = highestRevision.get(listing.productId) ?? 0;
       if (listing.productRevision <= highest) {
-        if (source?.productId === listing.productId && source.productRevision === listing.productRevision)
+        if (source?.productId === listing.productId && source.productRevision === listing.productRevision) {
+          const saved = persistence?.load();
+          if (saved && (saved.withdrawn || saved.productRevision !== listing.productRevision)) return null;
+          if (saved?.campaign && saved.campaign.revision > campaign.revision) {
+            campaign = { ...saved.campaign };
+            revision = campaign.revision;
+          }
           return snapshot(campaign);
+        }
         return null;
       }
-      highestRevision.set(listing.productId, listing.productRevision);
-      source = {
+      const saved = persistence?.load();
+      if (saved && listing.productRevision < saved.productRevision) return null;
+      if (saved?.withdrawn && listing.productRevision <= saved.productRevision) return null;
+      const nextSource = {
         productId: listing.productId,
         productRevision: listing.productRevision,
         priceSen: listing.priceSen,
         unit: listing.unit.trim(),
         quantity: listing.quantity,
       };
-      const price = `${formatPrice(source.priceSen)} per ${source.unit} of ${source.quantity}`;
-      campaign = {
-        revision: nextRevision(),
-        caption: `Our Matcha Cookies are made to order. ${price}.`,
-        script: `Show the Matcha Cookies box. On-screen text: ${price}. End with a clear shot of the packed cookies.`,
+      if (saved?.campaign && saved.productRevision === nextSource.productRevision) {
+        source = nextSource;
+        highestRevision.set(listing.productId, listing.productRevision);
+        revision = Math.max(revision, saved.campaign.revision);
+        campaign = { ...saved.campaign, approved: false };
+        return snapshot(campaign);
+      }
+      const previousRevision = saved?.campaignRevision ?? revision;
+      const nextCampaignRevision = Math.max(revision, previousRevision) + 1;
+      const price = priceLabel(nextSource);
+      const name = listing.name ?? "Matcha Cookies";
+      const availability = listing.availability ?? "made_to_order";
+      const status = availability === "unknown" ? "availability unknown" : availability.replaceAll("_", " ");
+      const nextCampaign = {
+        revision: nextCampaignRevision,
+        caption: `${name} (${status}). ${price}.`,
+        script: `Show ${name}. Display ${price} (${status}).`,
         imageIds: [],
         approved: false,
       };
+      persist({ productRevision: nextSource.productRevision, campaign: nextCampaign }, saved?.campaignRevision ?? null);
+      source = nextSource;
+      campaign = nextCampaign;
+      highestRevision.set(listing.productId, listing.productRevision);
       return snapshot(campaign);
     },
     edit(expectedRevision, changes) {
@@ -134,19 +168,25 @@ export function createCampaign() {
           new Set(changes.imageIds).size !== changes.imageIds.length)
       )
         throw new TypeError("Invalid image selection");
-      campaign = {
+      const previousRevision = campaign.revision;
+      const nextCampaign = {
         ...campaign,
         ...changes,
         imageIds: changes.imageIds ? [...changes.imageIds] : [...campaign.imageIds],
-        revision: nextRevision(),
+        revision: revision + 1,
         approved: false,
       };
+      persist({ productRevision: source.productRevision, campaign: nextCampaign }, previousRevision);
+      campaign = nextCampaign;
       return snapshot(campaign);
     },
     approve(expectedRevision) {
       requireCurrent(expectedRevision);
       if (!campaign.caption.trim()) throw new Error("Caption must not be blank");
-      campaign = { ...campaign, revision: nextRevision(), approved: true };
+      const previousRevision = campaign.revision;
+      const nextCampaign = { ...campaign, revision: revision + 1, approved: true };
+      persist({ productRevision: source.productRevision, campaign: nextCampaign }, previousRevision);
+      campaign = nextCampaign;
       return snapshot(campaign);
     },
     export(expectedRevision) {
@@ -155,7 +195,7 @@ export function createCampaign() {
       return [
         campaign.caption,
         campaign.script,
-        `Source price: ${formatPrice(source.priceSen)} per ${source.unit} of ${source.quantity}`,
+        `Source price: ${priceLabel(source)}`,
         `Mock images: ${campaign.imageIds.length ? campaign.imageIds.join(", ") : "none"}`,
       ].join("\n\n");
     },

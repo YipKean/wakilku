@@ -8,14 +8,12 @@ const preset = Object.freeze({
   buyer: Object.freeze({ chatId: "buyer-private-chat", senderId: "buyer-demo-user", role: "buyer" }),
 });
 
-function contextFor(update) {
-  if (update.bot_id !== preset.botId) return null;
-  if (update.chat_id === preset.seller.chatId && update.sender_id === preset.seller.senderId) {
-    return { ...preset.seller, shopId: preset.shopId };
-  }
-  if (update.chat_id === preset.buyer.chatId && update.sender_id === preset.buyer.senderId) {
-    return { ...preset.buyer, shopId: preset.shopId };
-  }
+function resolvePresetActor({ botId, chatId, senderId }) {
+  if (botId !== preset.botId) return null;
+  if (chatId === preset.seller.chatId && senderId === preset.seller.senderId)
+    return { shopId: preset.shopId, role: "seller" };
+  if (chatId === preset.buyer.chatId && senderId === preset.buyer.senderId)
+    return { shopId: preset.shopId, role: "buyer" };
   return null;
 }
 
@@ -31,6 +29,7 @@ function validUpdate(update) {
     "voice_ref",
     "receipt_ref",
     "callback_id",
+    "message_id",
   ]);
   return (
     update &&
@@ -59,6 +58,7 @@ export function createTelegramMock({
   transcribe,
   send,
   currentRevision,
+  resolveActor = resolvePresetActor,
   now = () => Date.now(),
 }) {
   for (const [name, value] of Object.entries({
@@ -70,6 +70,7 @@ export function createTelegramMock({
     transcribe,
     send,
     currentRevision,
+    resolveActor,
   })) {
     if (typeof value !== "function") throw new TypeError(`${name} must be a function`);
   }
@@ -79,21 +80,25 @@ export function createTelegramMock({
   const updates = new Map();
   const callbacks = new Map();
 
-  async function deliver(chatId, text, callbackSpec) {
+  async function deliver(context, text, callbackSpec, botId) {
     const callback = callbackSpec ? { id: randomUUID(), ...callbackSpec } : null;
     let response;
     try {
-      response = await send({ chatId, text, callbackId: callback?.id ?? null });
+      response = await send({ chatId: context.chatId, text, callbackId: callback?.id ?? null });
     } catch {
       return { delivery: "unresolved", acknowledged: false, callbackId: null };
     }
     if (response?.status === "confirmed") {
+      if (callback && context.actorId && (!Number.isSafeInteger(response.messageId) || response.messageId <= 0))
+        return { delivery: "unresolved", acknowledged: false, callbackId: null };
       if (callback)
         callbacks.set(callback.id, {
-          botId: preset.botId,
-          chatId,
-          senderId: preset.seller.senderId,
-          shopId: preset.shopId,
+          botId,
+          messageId: response.messageId && String(response.messageId),
+          actorId: context.actorId,
+          chatId: context.chatId,
+          senderId: context.senderId,
+          shopId: context.shopId,
           role: "seller",
           action: callback.action,
           revision: callback.revision,
@@ -129,8 +134,16 @@ export function createTelegramMock({
     if (!validUpdate(update)) return { status: "rejected", reason: "invalid_update", acknowledged: false };
     if (update.chat_type !== "private")
       return { status: "rejected", reason: "private_chat_required", acknowledged: false };
-    const context = contextFor(update);
-    if (!context) return { status: "rejected", reason: "unmapped_private_sender", acknowledged: false };
+    const mapped = await resolveActor({ botId: update.bot_id, chatId: update.chat_id, senderId: update.sender_id });
+    if (!mapped || !["seller", "buyer"].includes(mapped.role) || typeof mapped.shopId !== "string" || !mapped.shopId)
+      return { status: "rejected", reason: "unmapped_private_sender", acknowledged: false };
+    const context = {
+      chatId: update.chat_id,
+      senderId: update.sender_id,
+      role: mapped.role,
+      ...(mapped.actorId && { actorId: mapped.actorId, requestId: update.bot_id + ":" + update.update_id }),
+      shopId: mapped.shopId,
+    };
     const type = update.type ?? "text";
     if (!["text", "voice", "receipt", "callback"].includes(type)) {
       return { status: "rejected", reason: "unsupported_update_type", acknowledged: false };
@@ -146,7 +159,7 @@ export function createTelegramMock({
       return { status: "rejected", reason: "buyer_receipt_required", acknowledged: false };
     }
     const key = `${update.bot_id}:${update.update_id}`;
-    const fingerprint = createHash("sha256")
+    const fingerprint = createHash("sha256").update(JSON.stringify(context))
       .update(
         JSON.stringify(
           Object.fromEntries(
@@ -177,7 +190,7 @@ export function createTelegramMock({
         purpose: "review_only",
         context,
       });
-      const delivery = await deliver(context.chatId, result?.reply ?? "Receipt reference queued for review.");
+      const delivery = await deliver(context, result?.reply ?? "Receipt reference queued for review.", null, update.bot_id);
       return { status: "receipt_review_only", ...delivery };
     }
 
@@ -188,8 +201,10 @@ export function createTelegramMock({
     if (typeof text !== "string") return { status: "rejected", reason: "invalid_text", acknowledged: false };
     if (!text.trim() || text.length > 8000) {
       const delivery = await deliver(
-        context.chatId,
+        context,
         "I cannot process that yet. Please rephrase or try again.",
+        null,
+        update.bot_id,
       );
       return { status: "held", reason: "invalid_input", ...delivery };
     }
@@ -200,7 +215,7 @@ export function createTelegramMock({
         verdict?.route === "block"
           ? "I cannot help with that request."
           : "I cannot process that yet. Please rephrase or try again.";
-      const delivery = await deliver(context.chatId, message);
+      const delivery = await deliver(context, message, null, update.bot_id);
       return { status: verdict?.route === "block" ? "blocked" : "held", ...delivery };
     }
 
@@ -210,9 +225,10 @@ export function createTelegramMock({
         : await buyerHandler({ text, context });
     const callbackSpec = context.role === "seller" ? validCallback(result?.callback) : null;
     const delivery = await deliver(
-      context.chatId,
+      context,
       result?.reply ?? "I could not prepare a reply.",
       callbackSpec,
+      update.bot_id,
     );
     return { status: context.role === "seller" ? "seller_replied" : "buyer_replied", ...delivery };
   }
@@ -222,6 +238,7 @@ export function createTelegramMock({
     if (
       !callback ||
       callback.used ||
+      callback.messageId !== update.message_id || callback.actorId !== context.actorId ||
       callback.expiresAt <= now() ||
       context.role !== "seller" ||
       context.chatId !== callback.chatId ||
@@ -240,7 +257,7 @@ export function createTelegramMock({
       action: callback.action,
       revision: callback.revision,
       productId: callback.productId,
-      context: { role: context.role, actorId: context.senderId, shopId: context.shopId },
+      context: { role: context.role, actorId: context.actorId ?? context.senderId, ...(context.requestId && { requestId: context.requestId }), shopId: context.shopId },
     });
     if (result?.ok !== true) {
       return {
@@ -249,7 +266,7 @@ export function createTelegramMock({
         acknowledged: false,
       };
     }
-    const delivery = await deliver(context.chatId, result?.reply ?? "Simulated seller decision recorded.");
+    const delivery = await deliver(context, result?.reply ?? "Simulated seller decision recorded.", null, update.bot_id);
     return {
       status: "simulated_seller_decision",
       action: callback.action,

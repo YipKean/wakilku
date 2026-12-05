@@ -1,0 +1,24 @@
+export const SELLER_COMMANDS = [
+  { command: "start", description: "Open the seller menu" },
+  { command: "menu", description: "Show seller actions" },
+  { command: "draft", description: "View the current draft" },
+  { command: "catalogue", description: "View published listings" },
+  { command: "reset", description: "Start a fresh draft" },
+  { command: "online", description: "Enable AI for this chat" },
+  { command: "offline", description: "Use local-only mode" },
+];
+
+export const SELLER_MENU_KEYBOARD = {
+  inline_keyboard: [
+    [{ text: "View draft", callback_data: "menu:draft" }, { text: "View catalogue", callback_data: "menu:catalogue" }],
+    [{ text: "Start fresh", callback_data: "menu:reset" }, { text: "AI settings", callback_data: "menu:settings" }],
+  ],
+};
+
+export function cataloguePage(text) {
+  const match = text.match(/^\/catalogue(?:@\w+)?(?:\s+(\d+))?$/i);
+  if (!match) return null;
+  if (!match[1]) return 1;
+  const page = Number(match[1]);
+  return Number.isSafeInteger(page) && page > 0 ? page : null;
+}

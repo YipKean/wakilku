@@ -1,12 +1,12 @@
 # WakilKu seller demo
 
-Use Node 24.7 or later from the repository root. There are no packages to install. Node may print an experimental SQLite warning.
+Use Node 24.7 or later from the repository root. The standalone chat needs no package installation. For the connected catalogue and full tests, follow the [T2 setup](../marketing/HANDOFF.md). Node may print an experimental SQLite warning.
 
 ```sh
 node --env-file-if-exists=.env packages/seller-agent/server.mjs
 ```
 
-Open [the local seller desk](http://127.0.0.1:4312). Use fictional data. The server listens on loopback. Each tab starts a separate in-memory session. Reloading starts over. Inactive sessions expire after about 30 minutes. No seller account is authenticated. Do not expose this server through a public tunnel.
+Open [the local seller desk](http://127.0.0.1:4312). Use fictional data. The server listens on loopback. Each tab starts a separate in-memory session. Reloading starts over. Inactive sessions expire after about 30 minutes. Standalone chat has no seller login. Connected actions require a T1 session. Do not expose this server through a public tunnel.
 
 ## Try the conversation
 
@@ -19,7 +19,13 @@ Send **Matcha cookie, oreo cookie, banana cake** followed by **RM10, RM15, RM20*
 
 Try these short messages one at a time offline. Send **Add a macha cookie**, **RM10 for a jug, 300g**, **around 5 pieces**, **summary**, **Add Oreo cookie**, then **RM10 per jug, 300g**. Send **summary** again. Only macha should have an estimated count. A priced unit with a stated weight is sufficient for local review even when the count is unknown. A recap keeps the current item, pending question and review intact. Weight and estimated counts stay in the private chat draft.
 
-**OpenAI assist** uses the server's `OPENAI_API_KEY`. Each online turn checks the latest message, draft, current item and pending question for recognizable private details before sending them to Decisions. A privacy hold asks the seller to remove the details. An uncertain score asks for rephrasing, a high score blocks the turn, and an outage offers a retry or offline mode. Known short replies are handled locally after screening. For other messages, `gpt-6-luna` can propose new options or changes to a single item. The server builds recaps from the draft. The model has no tools. Check every option for omitted corrections, guessed units or a price assigned to the wrong item.
+
+**OpenAI assist** uses the server's `OPENAI_API_KEY`. Each online message is screened with the draft revision, displayed order, active item, pending field, question, language and last changed fields. A failed screen stops the turn. The bot handles clear replies locally. For other wording, `gpt-6-luna` can propose new options, ask a question or suggest several edits. Each edit must identify its product and quote the supporting clause. The server checks references and values before changing the private draft in one revision. The model has no tools or approval authority. Check the full draft for omissions and guessed details.
+
+Try **Add Matcha cookie RM10 per box of 10, Oreo cookie RM15 per box of 8** followed by **Matcha naik ke RM12, Oreo jadi RM18**. Then try **yang kedua RM19**, **ringkasan**, and **Yang saya baru tukar tu, jadikan RM20**. Only Oreo should cost RM20. **Oreo RM18 ke?** asks about the current price. **Ya** changes the price, **No** or **Batal** keeps it. The next draft still needs its own review.
+
+Positions refer to the current revision. Replacing the list manually clears the last edit. A price choice keeps the draft unchanged until the seller answers. The desk sends the question ID with each turn. Telegram rejects Replies to older draft messages and offers no review button during a price choice. A bare Yes in Telegram can answer a price question but cannot review the listing. Unrecognized amounts, ambiguous references and complex corrections may need a clearer reply. Try the full name and a price such as RM18.50.
+
 
 **Voice notes** send up to 45 seconds of audio to `gpt-transcribe` with Malay, Mandarin and English hints, even when text chat is offline. Check the editable transcript before sending it. Use OpenAI assist for prices spoken in words. Chat and transcription can incur charges. The camera is a local preview only. There is no streaming voice, image analysis or recording archive.
 
@@ -70,9 +76,13 @@ Only the configured seller’s private chat is accepted. Startup skips queued up
 
 - Offline, try `Butter cookies`, then `RM28`, then `box of 10`. Tap **Confirm draft (local)** or use Telegram’s **Reply** on the latest complete draft and send **Yes**. A standalone **Yes** brings back the draft. Both review options expire after five minutes. Use `/draft` to get a fresh copy.
 - `/online` enables paid OpenAI processing for seller messages, drafts and voice notes. Send a short Ogg voice note, check the transcript, then resend the intended text yourself. `/offline` disables OpenAI use.
-- `/reset` clears the bot’s draft. Restarting the process also clears it and returns to offline mode.
+- `/menu` or `/start` opens **View draft**, **View catalogue**, **Start fresh** and **AI settings**. Telegram’s command list is registered for the configured seller’s private chat. Opening the menu keeps the current item and question.
+- `/catalogue` reads the shop’s public listings. Prices, units and quantities come from the published catalogue. Use `/catalogue 2` for the next page. An empty shop and an unavailable connection have different messages.
+- `/reset` asks whether to clear the private chat draft. **Keep draft** cancels. **Clear draft** leaves the catalogue and AI mode alone. Restarting the process clears the in-memory draft and returns to offline mode.
 
-The bot and browser share conversation code but have separate drafts. Telegram carries the messages, audio and replies even when OpenAI is off. Use fictional data. The bot has no access to the sample import, the catalogue, buyers or payment services.
+For read-only catalogue browsing, set `WAKILKU_SELLER_SHOP_ID` to the shop’s UUID and point `WAKILKU_SELLER_ORIGIN` at the [running T1 service](../business/SELLER-HTTP.md) (default `http://127.0.0.1:8790`). Build the business package so its published-catalogue validator is available. Browsing does not need a seller session token or a product ID. The bot never substitutes a sample listing for a failed live read.
+
+The bot and browser share conversation code but have separate drafts. Telegram carries the messages, audio and replies even when OpenAI is off. Use fictional data. The bot can reach the configured catalogue only in [connected mode](../marketing/HANDOFF.md#connect-seller-chat-to-t1). It has no access to the sample import, buyers or payment services.
 
 ## Checks
 
@@ -84,4 +94,7 @@ python3 agamennon-codex/scripts/validate_contracts.py
 
 The last command needs Python jsonschema with format checks. These tests use mock providers and fictional accounts. The [Live mock](../ai-core/live/README.md) covers interruption and fresh connections. The Telegram commerce mock uses injected handlers for seller callbacks, buyer receipts and delivery outcomes.
 
-T1 still needs to supply authenticated catalogue writes, agreed draft and transaction contracts, audit and outbox. T2's simulated approvals, role checks and campaigns have no authority outside the demo. Production Telegram commerce, realtime media and external posting remain unwired.
+T1 provides authenticated writes for existing products, audit and the catalogue outbox. Creating new products, dispatching events, production commerce, realtime media and external posting still require shared integration.
+
+
+Connected T1 catalogue review, campaign export, enquiry inbox and notification setup is documented in [the T2 handoff](../marketing/HANDOFF.md).

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { catalogueConfig, catalogueReview } from "../../packages/seller-agent/catalogue-review.mjs";
 import { randomBytes } from "node:crypto";
 import {
   createConversation,
@@ -6,12 +8,13 @@ import {
 } from "../../packages/seller-agent/conversation.mjs";
 import { DemoError, sellerTurn } from "../../packages/seller-agent/turn.mjs";
 import { createProvider } from "../../packages/seller-agent/openai.mjs";
+import { cataloguePage, SELLER_COMMANDS, SELLER_MENU_KEYBOARD } from "./seller-menu.mjs";
 
 const API_ORIGIN = "https://api.telegram.org";
 const FILE_LIMIT = 10 * 1024 * 1024;
 const REVIEW_TTL = 5 * 60 * 1000;
 const EXPIRED_REVIEW = "Review expired. Send /draft for a fresh review.";
-const METHODS = new Set(["getUpdates", "sendMessage", "answerCallbackQuery", "getFile"]);
+const METHODS = new Set(["getUpdates", "sendMessage", "answerCallbackQuery", "getFile", "setMyCommands", "setChatMenuButton"]);
 const indirectMessageKeys = [
   "forward_origin",
   "forward_from",
@@ -33,9 +36,20 @@ export function parseSellerId(value) {
   return id;
 }
 
+export function sellerCatalogueOptions(env = process.env, publishedCatalogueText) {
+  const catalogue = env.WAKILKU_SELLER_PRODUCT_ID ? catalogueConfig(env) : null;
+  const shopId = env.WAKILKU_SELLER_SHOP_ID;
+  if (!shopId || typeof publishedCatalogueText !== "function") return { catalogue };
+  const origin = env.WAKILKU_SELLER_ORIGIN || "http://127.0.0.1:8790";
+  return { catalogue, readCatalogue: (page) => publishedCatalogueText({ origin, shopId, page }) };
+}
+
 export function createSellerBot({
   token,
   sellerId,
+  catalogue = null,
+  readCatalogue = null,
+  authorization,
   fetchImpl = fetch,
   provider = null,
   now = Date.now,
@@ -56,8 +70,12 @@ export function createSellerBot({
     zh: "这些都对吗？点下面的按钮，或用 Telegram 的回复功能对这条消息说“确认”。",
   });
   const session = { chat, online: false };
+  let catalogueMessage;
   const botId = Number(token.split(":")[0]);
   let pendingReview = null;
+  let pendingReset = null;
+  let pendingMenu = null;
+  let pendingSettings = null;
   let offset;
   let highestUpdateId = -1;
 
@@ -129,7 +147,50 @@ export function createSellerBot({
     return api("sendMessage", payload);
   }
 
+  async function sendMenu(chatId) {
+    pendingMenu = { nonce: bytes(18).toString("base64url"), expiresAt: now() + REVIEW_TTL, messageId: null };
+    const pending = pendingMenu;
+    const keyboard = structuredClone(SELLER_MENU_KEYBOARD);
+    for (const row of keyboard.inline_keyboard) for (const button of row)
+      button.callback_data += `:${pending.nonce}`;
+    const sent = await sendText(chatId, `Seller menu · ${session.online ? "online" : "offline"}\nChoose an action.`, keyboard);
+    if (Number.isSafeInteger(sent?.message_id)) pending.messageId = sent.message_id;
+  }
+
+  async function requestReset(chatId) {
+    const state = chat.view();
+    pendingReset = {
+      nonce: bytes(18).toString("base64url"), revision: state.revision,
+      questionId: state.questionId, expiresAt: now() + REVIEW_TTL, messageId: null,
+    };
+    const pending = pendingReset;
+    const sent = await sendText(chatId, "Clear the in-memory draft and pending review? Nothing published will be changed.", {
+      inline_keyboard: [[
+        { text: "Clear draft", callback_data: `reset:clear:${pending.nonce}` },
+        { text: "Keep draft", callback_data: `reset:keep:${pending.nonce}` },
+      ]],
+    });
+    if (Number.isSafeInteger(sent?.message_id)) pending.messageId = sent.message_id;
+  }
+
+  async function showCatalogue(chatId, page) {
+    if (typeof readCatalogue !== "function") return sendText(chatId, "Published catalogue is unavailable: shop read configuration is not set.");
+    try {
+      const text = await readCatalogue(page);
+      return sendText(chatId, typeof text === "string" && text ? text : "No published listings are available.");
+    } catch {
+      return sendText(chatId, "Published catalogue could not be loaded right now.");
+    }
+  }
+
+  let lastDraftMessage = null;
   async function sendDraft(chatId, state, full = false) {
+    lastDraftMessage = null;
+    const show = async (text, keyboard) => {
+      const sent = await sendText(chatId, text, keyboard);
+      if (Number.isSafeInteger(sent?.message_id)) lastDraftMessage = sent.message_id;
+      return sent;
+    };
     pendingReview = null;
     if (!state.options.length) {
       const reply = state.reply || "No draft yet. Send a product name.";
@@ -139,7 +200,7 @@ export function createSellerBot({
         : "Offline mode. OpenAI is not configured.";
       return sendText(chatId, `${reply}\n\n${hint}`);
     }
-    if (!full && !state.ready && state.reply.length <= 4096) return sendText(chatId, state.reply);
+    if (!full && (!state.ready || state.pendingEdit) && state.reply.length <= 4096) return show(state.reply);
     const lines = [`Draft revision ${state.revision}`, ...state.options.map(formatOption)];
     if (!state.ready && state.options.length > 1 && state.activeIndex !== null)
       lines.push(`Current item · ${state.activeIndex + 1}`);
@@ -147,11 +208,11 @@ export function createSellerBot({
       if (state.ready && line === state.question) continue;
       if (line && !lines.includes(line)) lines.push(line);
     }
-    if (state.ready && !state.reviewed) lines.push(state.question);
+    if (state.ready && (!state.reviewed || state.pendingEdit)) lines.push(state.question);
     const text = lines.join("\n");
     if (text.length > 4096)
       return sendText(chatId, "Draft is too long to review in Telegram. Reduce it or use /reset.");
-    if (!state.ready || state.reviewed) return sendText(chatId, text);
+    if (!state.ready || state.reviewed || state.pendingEdit) return show(text);
 
     const callbackId = bytes(18).toString("base64url");
     const pending = {
@@ -162,7 +223,7 @@ export function createSellerBot({
     };
     pendingReview = pending;
     try {
-      const sent = await sendText(chatId, text, {
+      const sent = await show(text, {
         inline_keyboard: [[{ text: "Confirm draft (local)", callback_data: `review:${callbackId}` }]],
       });
       if (!isRecord(sent) || !Number.isSafeInteger(sent.message_id) || sent.message_id <= 0)
@@ -179,22 +240,35 @@ export function createSellerBot({
     const chatId = message.chat.id;
     if (typeof message.text === "string") {
       const text = message.text.trim();
-      if (/^\/start(?:@\w+)?(?:\s|$)/i.test(text)) {
-        return sendText(
-          chatId,
-          `Private seller demo. Current mode · ${session.online ? "online" : "offline"}.\nTry Matcha cookies RM28 per box of 10.\n/offline uses local examples only.\n/online sends messages, drafts and voice notes to OpenAI. Charges apply.\n/draft shows the current draft again.\n/reset clears the in-memory draft.`,
-        );
+      if (catalogue && ["/publish", "/withdraw"].includes(text)) {
+        catalogueMessage = null;
+        try {
+          const card = await catalogue.prepare(chat.view(), text.slice(1), authorization);
+          if (card.text.length > 4096) return sendText(chatId, "Review this listing in the seller workspace.");
+          const sent = await sendText(chatId, card.text, {
+            inline_keyboard: [[{ text: card.action === "publish" ? "Publish this listing" : "Withdraw this listing",
+              callback_data: "catalogue:" + card.key }]],
+          });
+          if (!Number.isSafeInteger(sent?.message_id) || sent.message_id <= 0) throw new Error();
+          catalogueMessage = { id: sent.message_id, key: card.key, expiresAt: now() + REVIEW_TTL };
+        } catch (error) {
+          await sendText(chatId, error instanceof DemoError ? error.message : "Could not verify catalogue review.");
+        }
+        return;
       }
-      if (/^\/reset(?:@\w+)?$/i.test(text)) {
-        session.chat.reset();
-        pendingReview = null;
-        return sendText(chatId, "In-memory draft cleared. Nothing was published.");
+      if (/^\/(?:start|menu)(?:@\w+)?(?:\s|$)/i.test(text)) return sendMenu(chatId);
+      if (/^\/reset(?:@\w+)?$/i.test(text)) return requestReset(chatId);
+      if (/^\/catalogue(?:@\w+)?(?:\s|$)/i.test(text)) {
+        const page = cataloguePage(text);
+        if (page === null) return sendText(chatId, "Use /catalogue or /catalogue followed by a positive page number.");
+        return showCatalogue(chatId, page);
       }
       if (/^\/draft(?:@\w+)?$/i.test(text)) {
         return sendDraft(chatId, session.chat.view(), true);
       }
       if (/^\/offline(?:@\w+)?$/i.test(text)) {
         session.online = false;
+        pendingSettings = null;
         return sendText(chatId, "Offline mode is on. Only local examples and parsing are used.");
       }
       if (/^\/online(?:@\w+)?$/i.test(text)) {
@@ -209,13 +283,20 @@ export function createSellerBot({
           "Online mode is on. Messages, drafts and voice notes go to OpenAI. Charges apply.",
         );
       }
-      if (isConfirmation(text)) {
+      if (text.startsWith("/")) return sendText(chatId, "Unknown command. Use /menu to see seller actions.");
+      const pendingEdit = session.chat.view().pendingEdit;
+      if (isConfirmation(text) && !pendingEdit) {
         if (!Object.hasOwn(message, "reply_to_message"))
           return sendDraft(chatId, session.chat.view(), true);
         const reviewed = reviewDraft(message.reply_to_message, message.from);
         if (!reviewed) return sendText(chatId, EXPIRED_REVIEW);
         return sendText(chatId, reviewed.reply);
       }
+      if ((pendingEdit && lastDraftMessage === null) ||
+          (Object.hasOwn(message, "reply_to_message") &&
+           (!isBotMessage(message.reply_to_message, message.from) || lastDraftMessage === null ||
+            message.reply_to_message.message_id !== lastDraftMessage)))
+        return sendText(chatId, "Please use /draft and reply to the latest draft or question.");
       pendingReview = null;
       let state;
       try {
@@ -300,6 +381,68 @@ export function createSellerBot({
       typeof query.data !== "string"
     )
       return;
+    const menuMatch = query.data.match(/^menu:(draft|catalogue|reset|settings):([A-Za-z0-9_-]{24})$/);
+    if (menuMatch) {
+      const pending = pendingMenu;
+      if (!pending || pending.expiresAt <= now() || pending.messageId !== message.message_id || pending.nonce !== menuMatch[2])
+        return api("answerCallbackQuery", { callback_query_id: query.id, text: "Menu expired. Use /menu again." });
+      await api("answerCallbackQuery", { callback_query_id: query.id });
+      if (menuMatch[1] === "draft") return sendDraft(message.chat.id, chat.view(), true);
+      if (menuMatch[1] === "catalogue") return showCatalogue(message.chat.id, 1);
+      pendingMenu = null;
+      if (menuMatch[1] === "reset") return requestReset(message.chat.id);
+      pendingSettings = { nonce: bytes(18).toString("base64url"), expiresAt: now() + REVIEW_TTL, messageId: null, action: session.online ? "disable" : "enable" };
+      const settings = pendingSettings;
+      const text = `Current mode · ${session.online ? "online" : "offline"}. AI mode sends seller messages, draft text and voice-note audio to OpenAI for processing. API charges may apply.${provider ? "" : " OpenAI is not configured, so online mode is unavailable."}`;
+      const keyboard = provider ? { inline_keyboard: [[{ text: session.online ? "Disable AI" : "Enable online mode", callback_data: `settings:${settings.action}:${settings.nonce}` }]] } : undefined;
+      const sent = await sendText(message.chat.id, text, keyboard);
+      if (Number.isSafeInteger(sent?.message_id)) settings.messageId = sent.message_id;
+      return;
+    }
+    const resetMatch = query.data.match(/^reset:(clear|keep):([A-Za-z0-9_-]{24})$/);
+    if (resetMatch) {
+      const pending = pendingReset;
+      const state = chat.view();
+      if (!pending || pending.expiresAt <= now() || pending.messageId !== message.message_id || pending.nonce !== resetMatch[2] ||
+          state.revision !== pending.revision || state.questionId !== pending.questionId)
+        return api("answerCallbackQuery", { callback_query_id: query.id, text: "Reset request expired. Use /reset again." });
+      pendingReset = null;
+      await api("answerCallbackQuery", { callback_query_id: query.id });
+      if (resetMatch[1] === "keep") return sendText(message.chat.id, "Draft kept.");
+      chat.reset();
+      lastDraftMessage = null;
+      pendingReview = null;
+      catalogueMessage = null;
+      pendingSettings = null;
+      return sendText(message.chat.id, "In-memory draft cleared. Nothing was published.");
+    }
+    const settingsMatch = query.data.match(/^settings:(enable|disable):([A-Za-z0-9_-]{24})$/);
+    if (settingsMatch) {
+      const pending = pendingSettings;
+      if (!pending || pending.expiresAt <= now() || pending.messageId !== message.message_id || pending.nonce !== settingsMatch[2] || pending.action !== settingsMatch[1])
+        return api("answerCallbackQuery", { callback_query_id: query.id, text: "Settings request expired. Use /menu again." });
+      pendingSettings = null;
+      await api("answerCallbackQuery", { callback_query_id: query.id });
+      if (!provider) return sendText(message.chat.id, "Online mode is unavailable because OpenAI is not configured. Offline mode remains on.");
+      session.online = settingsMatch[1] === "enable";
+      return sendText(message.chat.id, session.online
+        ? "Online mode is on. Messages, drafts and voice-note audio go to OpenAI. Charges apply."
+        : "Offline mode is on. New messages stay in local processing.");
+    }
+    if (catalogue && query.data.startsWith("catalogue:")) {
+      const pending = catalogueMessage;
+      if (!pending || pending.expiresAt <= now() || pending.id !== message.message_id ||
+          query.data !== "catalogue:" + pending.key)
+        return api("answerCallbackQuery", { callback_query_id: query.id, text: "Review the catalogue change again." });
+      await api("answerCallbackQuery", { callback_query_id: query.id, text: "Checking with the catalogue…" });
+      let result;
+      try {
+        result = await catalogue.confirm(chat.view(), pending.key, authorization);
+      } catch (error) {
+        return sendText(message.chat.id, error instanceof DemoError ? error.message : "Catalogue result unknown. Check the seller workspace.");
+      }
+      return sendText(message.chat.id, result.text);
+    }
     const callbackId = query.data.match(/^review:([A-Za-z0-9_-]{24})$/)?.[1];
     const reviewed =
       callbackId && pendingReview?.callbackId === callbackId && reviewDraft(message, query.from);
@@ -349,6 +492,11 @@ export function createSellerBot({
   }
 
   async function start({ signal } = {}) {
+    await api("setMyCommands", {
+      commands: SELLER_COMMANDS,
+      scope: { type: "chat", chat_id: sellerId },
+    });
+    await api("setChatMenuButton", { chat_id: sellerId, menu_button: { type: "commands" } });
     await skipBacklog();
     while (!signal?.aborted) {
       const updates = await readUpdates(30);
@@ -379,7 +527,14 @@ if (import.meta.main && process.argv.includes("--start")) {
     if (token === process.env.TELEGRAM_BUYER_BOT_TOKEN) throw new Error("invalid_configuration");
     if (!token) throw new Error("invalid_configuration");
     const provider = process.env.OPENAI_API_KEY ? createProvider(process.env.OPENAI_API_KEY) : null;
-    await createSellerBot({ token, sellerId, provider }).start();
+    const { publishedCatalogueText } = process.env.WAKILKU_SELLER_SHOP_ID
+      ? await import("./seller-catalogue.mjs")
+      : {};
+    const options = sellerCatalogueOptions(process.env, publishedCatalogueText);
+    const authorization = options.catalogue && /^header = "Authorization: (Bearer [a-f0-9]{64})"$/.exec(
+      readFileSync(process.env.WAKILKU_SELLER_SESSION_FILE, "utf8").trim())?.[1];
+    if (options.catalogue && !authorization) throw new Error("invalid_configuration");
+    await createSellerBot({ token, sellerId, provider, catalogue: options.catalogue && catalogueReview(options.catalogue), authorization, readCatalogue: options.readCatalogue }).start();
   } catch {
     process.stderr.write("Seller demo bot stopped. Check configuration or Telegram availability.\n");
     process.exitCode = 1;

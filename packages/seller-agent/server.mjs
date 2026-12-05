@@ -1,3 +1,4 @@
+import { catalogueConfig, catalogueReview } from "./catalogue-review.mjs";
 import { DemoError, sellerTurn } from "./turn.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -17,7 +18,8 @@ function requireRevision(expected, actual) {
   if (expected !== actual) throw new DemoError(409, "This draft has changed. Check the current revision.");
 }
 
-function createSession(provider) {
+function createSession(provider, config) {
+  const catalogue = config && catalogueReview(config);
   const sessionId = crypto.randomUUID();
   const chat = createConversation();
   const campaign = createCampaign();
@@ -29,11 +31,12 @@ function createSession(provider) {
     const [buyer] = await review.buyer();
     return {
       sessionId,
+      catalogueEnabled: Boolean(catalogue),
       provider: Boolean(provider),
       chat: chat.view(),
       import: { ...listing, revision: listing.revision + offset },
       buyerPriceSen: buyer?.price_minor ?? null,
-      campaign: campaign.sync({
+      campaign: catalogue ? null : campaign.sync({
         published: listing.published,
         productId: listing.productId,
         productRevision: listing.productRevision,
@@ -44,12 +47,12 @@ function createSession(provider) {
     };
   }
 
-  async function act(input) {
+  async function act(input, authorization) {
     const { action, revision, challenge } = input;
     if (!Number.isSafeInteger(revision)) throw new DemoError(400, "Missing revision.");
     if (["turn", "confirmImport", "withdraw", "review", "approveCampaign", "exportCampaign"].includes(action)) {
       const keys = ["action", "revision"];
-      if (action === "turn") keys.push("text", "online");
+      if (action === "turn") keys.push("text", "online", "questionId");
       if (action === "confirmImport" || action === "withdraw") keys.push("challenge");
       if (Object.keys(input).some((key) => !keys.includes(key))) {
         throw new DemoError(400, "Apply edits separately and review the new revision.");
@@ -57,6 +60,18 @@ function createSession(provider) {
     }
     if (["turn", "replace", "reset", "review"].includes(action))
       requireRevision(revision, chat.view().revision);
+    if (catalogue && ["preparePublish", "prepareWithdrawal", "confirmCatalogue"].includes(action)) {
+      requireRevision(revision, chat.view().revision);
+      const allowed = action === "confirmCatalogue" ? ["action", "revision", "key"] : ["action", "revision"];
+      if (Object.keys(input).some(key => !allowed.includes(key))) throw new DemoError(400, "Unexpected catalogue fields.");
+      const card = action === "confirmCatalogue"
+        ? await catalogue.confirm(chat.view(), input.key, authorization)
+        : await catalogue.prepare(chat.view(), action === "preparePublish" ? "publish" : "withdraw", authorization);
+      return { ...(await snapshot()), card };
+    }
+    if (catalogue && ["loadCampaign", "editCampaign", "approveCampaign", "exportCampaign"].includes(action)) {
+      return { ...(await snapshot()), ...await catalogue.campaign(input, authorization) };
+    }
     const localRevision = revision - offset;
     switch (action) {
       case "turn":
@@ -104,7 +119,7 @@ function createSession(provider) {
     return snapshot();
   }
 
-  return { sessionId, snapshot, act, close: () => review.close(), busy: false, touched: Date.now() };
+  return { sessionId, snapshot, act, close() { review.close(); catalogue?.close(); }, busy: false, touched: Date.now() };
 }
 
 async function body(req, limit) {
@@ -119,7 +134,7 @@ async function body(req, limit) {
   return Buffer.concat(chunks);
 }
 
-export function sellerServer(provider) {
+export function sellerServer(provider, config = null) {
   const sessions = new Map();
   const expiry = setInterval(() => {
     for (const [id, session] of sessions) {
@@ -154,7 +169,7 @@ export function sellerServer(provider) {
     let session = sessions.get(id);
     if (state && !id) {
       if (sessions.size >= 64) throw new DemoError(429, "Too many open demos. Try again later.");
-      session = createSession(provider);
+      session = createSession(provider, config);
       sessions.set(session.sessionId, session);
     }
     if (!session) throw new DemoError(401, "Demo expired. Reload to start again.");
@@ -166,7 +181,7 @@ export function sellerServer(provider) {
       const mime = req.headers["content-type"]?.split(";")[0];
       if (path === "/action") {
         if (mime !== "application/json") throw new DemoError(415, "Expected JSON.");
-        return await session.act(JSON.parse(await body(req, 32768)));
+        return await session.act(JSON.parse(await body(req, 32768)), req.headers.authorization);
       }
       if (!provider) throw new DemoError(503, "Transcription unavailable. Type your message instead.");
       if (!["audio/webm", "audio/mp4", "audio/wav"].includes(mime))
@@ -219,8 +234,9 @@ export function sellerServer(provider) {
 }
 
 if (import.meta.main) {
+  process.umask(0o077);
   const key = process.env.OPENAI_API_KEY?.trim();
-  const server = sellerServer(key ? createProvider(key) : undefined);
+  const server = sellerServer(key ? createProvider(key) : undefined, catalogueConfig());
   server.listen(Number(process.env.PORT ?? 4312), "127.0.0.1", () => {
     console.log("WakilKu local demo http://127.0.0.1:" + server.address().port);
   });

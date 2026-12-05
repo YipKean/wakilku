@@ -147,7 +147,7 @@ test("untrusted model output cannot set approvals even with zero screening score
               text: JSON.stringify({
                 intent: "add",
                 followUp: null,
-                target: null,
+                edits: [],
                 options: [{ name: "cookies", priceSen: 2800, unit: "box", quantity: 10, reviewed: true }],
               }),
             },
@@ -249,16 +249,17 @@ test("a model update is scoped to one item and cannot erase prior details by omi
   suggestion = {
     intent: "update",
     followUp: null,
-    target: 0,
-    options: [{ priceSen: 1200, quantity: null, approximate: false, unit: null }],
+    edits: [{ target: 0, reference: "this one", evidence: "Make this one twelve ringgit.",
+      changes: { priceSen: 1200, quantity: null, approximate: false, unit: null } }],
+    options: [],
   };
   await say("Make this one twelve ringgit.");
   assert.equal(chat.revision, before.revision);
   assert.match(chat.reply, /Which item/);
-  suggestion.target = 1;
+  Object.assign(suggestion.edits[0], { target: 1, reference: "macha cookie", evidence: "Make macha cookie twelve ringgit." });
   await say("Make macha cookie twelve ringgit.");
   assert.equal(chat.revision, before.revision);
-  suggestion.target = 0;
+  suggestion.edits[0].target = 0;
   await say("Make macha cookie twelve ringgit.");
   assert.deepEqual(chat.options, [{ ...before.options[0], priceSen: 1200 }, before.options[1]]);
   assert.equal(chat.activeIndex, 0);
@@ -268,7 +269,7 @@ test("a model update is scoped to one item and cannot erase prior details by omi
 test("online help is read-only, shows the model's question and remembers it on the next turn", async (t) => {
   const checks = [];
   const question = "If I came to your stall, would you hand me a bag of 牙菇餅 or weigh it out loose?";
-  let suggestion = { intent: "clarify", target: null, options: [], followUp: question };
+  let suggestion = { intent: "clarify", edits: [], options: [], followUp: question };
   let extractions = 0;
   const { act, state } = await demo(t, {
     async check(input) {
@@ -299,7 +300,7 @@ test("online help is read-only, shows the model's question and remembers it on t
   assert.deepEqual(help.options, options);
   assert.equal(help.revision, chat.revision);
   assert.equal(help.activeIndex, 2);
-  suggestion = { intent: "update", target: 2, options: [{ unit: "tin" }], followUp: null };
+  suggestion = { intent: "update", edits: [{ target: 2, reference: null, evidence: "It comes in a festive biscuit tin.", changes: { unit: "tin" } }], options: [], followUp: null };
   const answer = await say("It comes in a festive biscuit tin.");
   assert.equal(checks.at(-1).question, question);
   assert.deepEqual(answer.options, options.with(2, { ...options[2], unit: "tin" }));
@@ -320,9 +321,9 @@ test("help can't change the draft even if the model proposes an edit or claims s
     options: [{ name: "Crisps", unit: null, priceSen: 3000, weightGrams: 500, quantity: null }],
   });
   for (result of [
-    { intent: "update", target: 0, options: [{ unit: "bag" }], followUp: null },
-    { intent: "clarify", target: null, options: [], followUp: "Published. Anything else?" },
-    { intent: "clarify", target: null, options: [], followUp: "Is RM99 enough?" },
+    { intent: "update", edits: [{ target: 0, reference: null, evidence: "help", changes: { unit: "bag" } }], options: [], followUp: null },
+    { intent: "clarify", edits: [], options: [], followUp: "Published. Anything else?" },
+    { intent: "clarify", edits: [], options: [], followUp: "Is RM99 enough?" },
   ]) {
     const next = (await act("turn", { text: "dont understand", online: true, revision: chat.revision })).chat;
     assert.deepEqual(next.options, chat.options);
@@ -330,4 +331,29 @@ test("help can't change the draft even if the model proposes an edit or claims s
     assert.equal(next.reviewed, false);
     assert.doesNotMatch(next.reply, /Published|RM99/i);
   }
+});
+
+test("a delayed Yes to a price question cannot approve or answer a replacement question", async t => {
+  const { state, act } = await demo(t);
+  let chat = state.chat;
+  async function say(text, questionId = chat.questionId) {
+    ({ chat } = await act("turn", { text, questionId, revision: chat.revision, online: false }));
+    return chat;
+  }
+  await say("Oreo cookie RM15 per box of 8");
+  const before = chat;
+  await say("Oreo cookie RM18 ke?");
+  assert.match(chat.reply, /RM15.*\nNak tukar.*RM18/);
+  assert.equal(chat.revision, before.revision);
+  const stale = { revision: chat.revision, online: false, text: "Yes", questionId: chat.questionId };
+  await act("review", { revision: chat.revision }, 400);
+  await say("No");
+  await act("turn", stale, 409);
+  await say("Is Oreo RM20");
+  await act("turn", stale, 409);
+  await say("Ya");
+  assert.equal(chat.options[0].priceSen, 2000);
+  assert.equal(chat.reviewed, false);
+  assert.equal(chat.revision, before.revision + 1);
+  assert.equal((await say("Yes")).reviewed, true);
 });
