@@ -6,7 +6,7 @@ For the judging round, use the [30-second order demonstration and judging cues](
 
 **[Storefront onboarding video](media/storefront-onboarding-15s.mp4)** · 15 seconds. When the buyer taps **Ask in ChatGPT**, play the [20-second buyer demo](media/wakilku-buyer-demo-20s.mp4) to show the product search and pickup enquiry.
 
-**[Telegram seller bot journey](media/telegram-seller-journey-15s.mp4)** · 15 seconds. Follow the pickup enquiry into the seller’s Telegram chat, then see the seller’s reply reach the buyer.
+**[Telegram seller bot journey](media/telegram-seller-journey-15s.mp4)** · 15 seconds. The recorded buyer asks about Matcha Crinkle Cookies. The seller opens Telegram and reads the pickup enquiry. [Recording setup](../video/README.md#telegram-seller-bot-in-15-seconds).
 
 Open the [six-minute presentation](presentation.html) in a desktop browser from a copy of the repository. The film, typefaces and product captures load from disk. Keep the [cue sheet and two-minute Q&A](deck-brief.md) on a second screen.
 

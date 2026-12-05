@@ -1,0 +1,14 @@
+{
+  "product": "Matcha Crinkle Cookies",
+  "enquiry": {
+    "type": "product_enquiry",
+    "request_id": "9ea68af1-b935-4352-a667-8047a31ad71d",
+    "business_id": "00000000-0000-4000-8000-000000000001",
+    "product_id": "00000000-0000-4000-8000-000000000025",
+    "terms_version": "1a4322960995c85d0e0c5c717740101c654ef67b73cc2cccf712bc1da200e1e0",
+    "topic": "pickup"
+  },
+  "command": "/enquiries",
+  "createdAt": "2026-12-05T08:06:58.282Z",
+  "telegramText": "Pickup · Open · 2026-12-05T08:06:58.282Z\nProduct 00000000-0000-4000-8000-000000000025 · Receipt 9ea68af1-b935-4352-a667-8047a31ad71d"
+}

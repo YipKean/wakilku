@@ -82,11 +82,40 @@ npx remotion render src/index.ts WakilKu-StorefrontImport ../pitch/media/storefr
 
 ## Telegram seller bot in 15 seconds
 
-[Play the seller bot journey](../pitch/media/telegram-seller-journey-15s.mp4). A buyer asks Ah Bakes about Sunday pickup for Matcha Cookies. The seller replies in Telegram and the answer returns to the buyer’s original chat. The messages follow the [local pickup round-trip test](../packages/buyer-agent/telegram/pickup.test.mjs). The Telegram interface is an animated mockup.
+[Play the film](../pitch/media/telegram-seller-journey-15s.mp4) · [Editable composition](src/TelegramSeller.tsx) · [Captured enquiry and seller message](src/seller-enquiry.json)
 
-The [editable Remotion composition](src/TelegramSeller.tsx) uses the same phone frame, hand cursor and instrumental score as the storefront film. Render it from the video directory:
+| Time | What to record |
+| --- | --- |
+| 0–4 s | Use the final exchange from the [buyer recording](../pitch/media/wakilku-buyer-demo-20s.mp4). The buyer selects Ah Bakes’ Matcha Crinkle Cookies at RM22 per box of six and asks “Ask the seller about pickup”. Cut on the acknowledgement. |
+| 4–8 s | In the authorised seller’s private Telegram chat, type and send `/enquiries`. Keep the composer and send button in frame. |
+| 8–15 s | Hold on the bot’s reply. It displays “Pickup · Open”, the timestamp, the product ID and the receipt ID. End here. Pickup time and location are still open. |
+
+The film uses the original buyer screen and a Telegram phone mockup displaying the seller bot’s captured message verbatim. The seller receipt comes from a fresh rehearsal of the same product and request. The buyer recording does not expose its original receipt ID.
+
+### Set up a take
+
+From the repository root, use Node 24. Install the buyer dependencies once with `npm ci --prefix packages/buyer-agent`. Rehearse offline with:
 
 ```sh
+node video/capture-seller-enquiry.mjs
+```
+
+This runs the buyer MCP client and service over loopback, submits the consented request to the real HTTP receiver, and reads the resulting SQLite receipt through the Telegram seller handler. Only the Telegram network call is intercepted. The check compares the outgoing message against the film transcript, allowing the new receipt timestamp to change. An unconsented selection never sends an enquiry, and replay leaves one receipt.
+
+**To record a real Telegram screen**, export the dedicated recording bot’s `TELEGRAM_SELLER_BOT_TOKEN` and authorised numeric `TELEGRAM_SELLER_ID` privately in a clean terminal. Use one polling process for that bot. Run:
+
+```sh
+node video/capture-seller-enquiry.mjs --prepare-telegram
+```
+
+This prepares a fresh single-enquiry inbox and prints the seller worker command pointing to that exact file. Start that command, open the bot from the authorised seller account, and film steps two and three. Match the receipt on screen to the ID printed by the setup command. Stop the worker with Ctrl+C after the take. The inbox stays in the printed temporary directory. This procedure recreates a fictional enquiry for filming. For a continuous live two-device take, the buyer connector and the seller worker must use the same receiver and inbox. [Submission connection setup](../ops/submission/README.md).
+
+To refresh the animated version following a product change, capture the updated handler output first, then render:
+
+```sh
+node video/capture-seller-enquiry.mjs --write
+cd video
+npm ci
 npx remotion render src/index.ts WakilKu-TelegramSeller ../pitch/media/telegram-seller-journey-15s.mp4
 ```
 
