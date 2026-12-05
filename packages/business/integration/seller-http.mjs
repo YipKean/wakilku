@@ -104,7 +104,12 @@ test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP
     await pool.query("UPDATE catalogue_approvals SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",[expiredCard.approval_id])
     assert.equal((await post(seller,route+'/publish',{approval_id:expiredCard.approval_id,expected_revision:1,draft_revision:1,confirmed:true},{'Idempotency-Key':'expired'})).status,409)
     const card=(await post(seller,route+'/review',initial)).body.data
+    assert.deepEqual(Object.keys(card).sort(), ['action','approval_id','draft_revision','expected_revision','expires_at','fields','product_id'])
+    assert.equal(card.fields.business_id,fixture.businessId)
     const confirm={approval_id:card.approval_id,expected_revision:1,draft_revision:1,confirmed:true}
+    const malformed=await post(seller,route+'/publish',{...confirm,approval_id:[card.approval_id]},{'Idempotency-Key':'malformed'})
+    assert.equal(malformed.status,400)
+    assert.equal(malformed.body.error.code,'invalid_id')
     const service=new Catalogue(pool,catalogueApprovals)
     const context={actorId:fixture.sellerId,businessId:fixture.businessId}
     const draft=await service.getDraft(context,fixture.productId)

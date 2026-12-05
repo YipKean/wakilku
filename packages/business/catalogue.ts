@@ -1,3 +1,4 @@
+import { confirmationResponse, draftResponse, publishedCatalogue } from './dto.js'
 import type pg from 'pg'
 import { randomUUID } from 'node:crypto'
 import { transaction } from './database.js'
@@ -54,7 +55,8 @@ export class Catalogue {
     return transaction(this.pool, async tx => {
       await authorize(tx, context)
       await product(tx, context, productId)
-      return (await tx.query('SELECT revision,data FROM product_drafts WHERE product_id=$1', [productId])).rows[0]
+      const row = (await tx.query('SELECT revision,data FROM product_drafts WHERE product_id=$1', [productId])).rows[0]
+      return draftResponse(row, productId, context.businessId)
     })
   }
 
@@ -70,7 +72,7 @@ export class Catalogue {
       data.revision = current.revision
       data.updated_at = new Date().toISOString()
       const result = await tx.query('UPDATE product_drafts SET revision=revision+1,data=$2 WHERE product_id=$1 RETURNING revision,data', [productId,data])
-      return result.rows[0]
+      return draftResponse(result.rows[0], productId, context.businessId)
     })
   }
 
@@ -97,13 +99,13 @@ export class Catalogue {
       const prior = await tx.query('SELECT fingerprint,result FROM command_results WHERE actor_id=$1 AND business_id=$2 AND action=$3 AND idempotency_key=$4', [context.actorId,context.businessId,command.action,idempotencyKey])
       if (prior.rows.length) {
         if (prior.rows[0].fingerprint !== fingerprint) throw new DomainError('idempotency_conflict')
-        return prior.rows[0].result
+        return confirmationResponse(prior.rows[0].result, command.productId, context.businessId, command.action)
       }
       const review = await reviewed(tx, context, command.productId, command.action, command.expectedRevision, command.draftRevision)
       await this.approvals.consume(tx, command.approvalId, review.binding)
       const result: Product = { ...review.fields, revision: review.current.revision + 1,
         status: command.action === 'publish' ? 'published' : 'unpublished', updated_at: new Date().toISOString() }
-      validate('product', result)
+      confirmationResponse(result, command.productId, context.businessId, command.action)
       await tx.query('UPDATE products SET data=$2 WHERE id=$1', [result.id,result])
       await tx.query('INSERT INTO catalogue_audit(id,actor_id,business_id,product_id,action,outcome,revision,request_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
         [randomUUID(),context.actorId,context.businessId,result.id,command.action,'allow',result.revision,requestId])
@@ -118,11 +120,11 @@ export class Catalogue {
   }
 
   /** Public-only compatible snapshot. Call again for each buyer request. */
-  async readPublished(businessId: string): Promise<{ businesses: Record<string,unknown>[]; products: Product[] }> {
+  async readPublished(businessId: string) {
     uuid(businessId)
     const result = await this.pool.query(`SELECT
       COALESCE((SELECT jsonb_agg(business) FROM published_businesses WHERE id=$1),'[]'::jsonb) AS businesses,
       COALESCE((SELECT jsonb_agg(product ORDER BY product_id) FROM published_catalogue WHERE business_id=$1),'[]'::jsonb) AS products`, [businessId])
-    return result.rows[0]
+    return publishedCatalogue(result.rows[0], businessId)
   }
 }

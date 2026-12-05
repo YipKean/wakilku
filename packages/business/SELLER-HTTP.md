@@ -102,3 +102,23 @@ Migration 002 is byte-for-byte T2's proposed catalogue-approvals.sql. Migration 
 T2 follow-up: its existing test setup still executes the proposal CREATE TABLE after migrate(). It now fails with duplicate relation 42P07. T2 should remove that redundant DDL and its unused readFile import. T1 did not edit T2 files. T1's new HTTP integration suite exercises the real T2 handler and port in the meantime. This is a test ownership update, not a new human product decision.
 
 Human approval remains necessary before production identity/session policy, approval retention/expiry and the shared interface freeze. None blocks this local fictional demo. Stop the local servers with Ctrl-C and stop the database with the matching Compose project; its volume is retained.
+
+## Catalogue fields and relationships
+
+The exported wire DTOs and response validators live in [dto.ts](dto.ts). The [model](model.ts) defines Product and derives Editable from its writable keys. Both use the [seed schemas](../../agamennon-codex/contracts/schemas/) for field validation.
+
+| Entry point | Input | Returned data and storage |
+|---|---|---|
+| Catalogue.getDraft | Server context and product UUID | DraftResponse contains product_drafts.revision and data (Product). product_drafts.product_id references products.id. |
+| Catalogue.saveDraft | Same scope, expected draft revision and Editable | Returns the updated DraftResponse. The private draft revision advances independently of the product revision. |
+| POST review | ReviewRequest selects publish or withdraw and supplies both revisions | ReviewResponse contains approval_id, expires_at, product_id, action, both revisions and fields (Product). The approval row binds the seller, business, product, action, revisions and content through a digest. |
+| POST publish or unpublish | ConfirmationRequest and Idempotency-Key | ConfirmationResponse is the committed Product. products, catalogue_audit, catalogue_outbox and command_results change in one transaction. A replay returns the recorded result. |
+| Catalogue.readPublished | Business UUID | PublishedCatalogue contains businesses and products arrays from published_businesses and published_catalogue. Products join their published shop on business_id. The dot PostgreSQL reader consumes this snapshot. |
+
+Editable requires name, description, category, price_minor, currency, unit, quantity_per_unit, media, tags and availability. Each media item has an asset_id and type. Publication checks the asset against owned_assets for the same business. Product adds id, business_id, status, revision, created_at and updated_at. The session and memberships supply seller identity and shop scope.
+
+For the [Matcha Cookies fixture](../../agamennon-codex/contracts/fixtures/product.json), price_minor 2800 and currency MYR mean RM28 per box. quantity_per_unit 10 describes the contents of one box. Ah Bakes starts with a published business and a private pending_review product. The review request above returns the draft at revision 1. On first publication the public snapshot includes the same product UUID at revision 2. Withdrawal removes it from subsequent snapshots.
+
+### Planned commerce
+
+Buyer offers, price tiers, stock counts, quotes, carts, orders, payments and delivery rules have no tables or DTOs in this catalogue implementation. The made_to_order availability value describes the listing. It makes no delivery commitment.
