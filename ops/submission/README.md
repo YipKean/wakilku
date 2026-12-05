@@ -39,7 +39,7 @@ bash ops/submission/telegram.sh buyer
 bash ops/submission/telegram.sh seller
 ```
 
-Use a single poller per bot. Telegram delivery requires the Telegram network. The buyer and seller handlers have a local simulated round-trip test. The seller's optional committed-order summary requires a compatible reporting endpoint. The storefront's order-request view reads the local submission database.
+Use a single poller per bot. Telegram delivery requires the Telegram network. The buyer and seller handlers have a local simulated round-trip test. The seller’s /orders command reads the authenticated shop’s order requests for the last 24 hours from the same business API as the storefront. A separately configured committed-order reporting endpoint is also supported.
 
 A local MCP client connects directly to 18877. Hosted ChatGPT needs a separately configured reachable HTTPS endpoint or secure tunnel. The submission launcher starts neither a tunnel nor a cloud connector. The existing [buyer installation guide](../../packages/buyer-agent/INSTALL.md) covers host configuration.
 
