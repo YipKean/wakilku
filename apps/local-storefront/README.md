@@ -36,6 +36,18 @@ The browser uses same-origin JSON endpoints. The Node server verifies the owner 
 
 **Improve storefront** uses the current public profile and published products to suggest missing details. **Edit shop links** opens a separate private draft. Select a channel, enter a title and an HTTPS destination, then save. Review the ordered list and location setting before confirming what buyers will see. Maps, bookings and other labeled destinations use the catalogue's custom link kind. Confirming shop links leaves products as they are. The directory displays source links separately on each merchant's private observation.
 
+## Request a published product
+
+On the public shop, enter the number of sale units and choose **Review order request**. Check the product revision, pack size and total, then choose **Send order request**. The receipt shows the reference that the seller sees under **Order requests** in the owner workspace. Refresh that section to see a new request. A request awaits seller handling and takes no payment.
+
+To repeat the Chromium walkthrough, point it at an isolated Ah Bakes storefront launched with operator rehearsal enabled. The check publishes the seeded listing if needed and creates one fictional order request. Install the matching Chromium build with `packages/ui/node_modules/.bin/playwright install chromium --only-shell`, then run from the repository root:
+
+```sh
+WAKILKU_BROWSER_TEST_ORIGIN=http://127.0.0.1:14317 \
+WAKILKU_TEST_OWNER_CODE_FILE=apps/local-storefront/.local/owner-code \
+node apps/local-storefront/check-order-ui.mjs
+```
+
 ## Buyer and seller APIs
 
 The public shop list and catalogue are available at `GET /api/shops` and `GET /api/shops/{shopId}`. A buyer enters order review with `POST /api/shops/{shopId}/buyer-session`. Explicit submission uses `POST /api/shops/{shopId}/orders` with the reviewed product revision, quantity and an idempotency key. Retrying a submission reuses that key. The buyer receipt is scoped to the guest cookie. A signed-in seller can list and open incoming requests at `/api/orders` and `/api/orders/{id}`. A request records the published terms and the buyer's intent. Payment and fulfilment have separate lifecycles. See the [order contract](../../packages/business/ORDER-REQUESTS.md).

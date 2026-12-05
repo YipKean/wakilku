@@ -4,6 +4,7 @@ import { Button } from "../../packages/ui/src/components/ui/button.jsx";
 import { Card } from "../../packages/ui/src/components/ui/card.jsx";
 import { wording, pack } from "./copy.mjs";
 import SellerInbox from "./SellerInbox.jsx";
+import { BuyerOrder, SellerOrders } from "./Orders.jsx";
 import SourceDirectory from "./SourceDirectory.jsx";
 import shopArt from "./ah-bakes-art.jpg";
 import "../../output/virtual-connectors/shop-icons.js";
@@ -165,7 +166,7 @@ function MerchantHeader({ shop, owner, locale, setLocale }) {
     </header>
   );
 }
-function Buyer({ locale, catalogue, error }) {
+function Buyer({ locale, catalogue, error, refreshShop }) {
   const t = labels[locale],
     shop = catalogue?.businesses[0];
   return (
@@ -208,6 +209,7 @@ function Buyer({ locale, catalogue, error }) {
                     }
                   </p>
                 </div>
+                <BuyerOrder api={api} product={p} locale={locale} refreshShop={refreshShop} />
               </article>
             ))}
           </section>
@@ -254,7 +256,7 @@ const editable = [
 ];
 function Owner({ locale, catalogue, refreshShop }) {
   const t = (k) => wording(locale, k);
-  const [section, setSection] = useState("shop");
+  const [section, setSection] = useState(location.pathname === "/owner/orders" ? "orders" : "shop");
   const [requestedKind, setRequestedKind] = useState(null);
   const sectionPlan = storefrontSections(catalogue?.businesses[0], catalogue?.products);
   function openLinks(kind = null) {
@@ -397,7 +399,7 @@ function Owner({ locale, catalogue, refreshShop }) {
       </div>
       {record && (
         <nav className="workspace-tabs" aria-label={t("workspace")}>
-          {Object.entries({shop: "manageListing", enquiries: "enquiries", sources: "allSources"}).map(([key, label]) => (
+          {Object.entries({shop: "manageListing", enquiries: "enquiries", orders: "orders", sources: "allSources"}).map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -429,6 +431,9 @@ function Owner({ locale, catalogue, refreshShop }) {
       )}
       {record && section === "enquiries" && (
         <SellerInbox api={api} locale={locale} products={[record.product, ...(catalogue?.products ?? [])]} onDenied={onDenied} />
+      )}
+      {record && section === "orders" && (
+        <SellerOrders api={api} locale={locale} onDenied={onDenied} />
       )}
       {record && section === "sources" && (
         <SourceDirectory api={api} locale={locale} onDenied={onDenied} />
@@ -757,7 +762,7 @@ function App() {
     localStorage.setItem("wk-language", locale);
   }, [locale]);
 
-  const owner = location.pathname === "/owner";
+  const owner = ["/owner", "/owner/orders"].includes(location.pathname);
   const [catalogue, setCatalogue] = useState(),
     [error, setError] = useState("");
   const refreshShop = React.useCallback(async () => {
@@ -789,7 +794,7 @@ function App() {
           />
         </>
       ) : (
-        <Buyer locale={locale} catalogue={catalogue} error={error} />
+        <Buyer locale={locale} catalogue={catalogue} error={error} refreshShop={refreshShop} />
       )}
       <footer>
         <img src={logo} width="82" height="20" alt="WakilKu" />
