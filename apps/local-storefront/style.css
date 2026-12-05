@@ -40,7 +40,6 @@ p {
 section {
   margin: 2rem 0;
 }
-nav,
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -56,16 +55,6 @@ button {
   font: inherit;
   padding: 0.5rem 1rem;
   min-height: 46px;
-}
-nav button {
-  flex: 1;
-  background: #fffdf8;
-  color: #153f39;
-  padding: 0.4rem;
-}
-nav button[aria-pressed="true"] {
-  background: #153f39;
-  color: white;
 }
 button:disabled {
   opacity: 0.48;
@@ -115,43 +104,79 @@ summary {
   outline: 3px solid #92601c;
   outline-offset: 2px;
 }
-@media (max-width: 500px) {
-  nav {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.site-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.buyer-bar {
-  justify-content: flex-end;
-}
-.site-bar button {
-  background: transparent;
-}
-.site-bar button[aria-pressed="true"] {
-  background: #153f39;
-}
+
 .merchant-head {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  align-items: center;
-  gap: 1.5rem;
-  margin: 1rem 0;
-  padding: clamp(1rem, 4vw, 2rem);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: clamp(0.85rem, 3vw, 1.5rem);
+  background: #fff8e7;
   border: 1px solid #bfcbb8;
   border-radius: 0.75rem;
-  background: #fff8e7;
 }
-.merchant-art {
-  width: 100%;
+.merchant-identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.65rem, 2vw, 1.3rem);
+  min-width: 0;
+  flex: 1 1 10rem;
+}
+.merchant-head h1 {
+  font-size: clamp(1.75rem, 5vw, 3.5rem);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.merchant-head p {
+  margin: 0.25rem 0 0;
+}
+.merchant-art,
+.merchant-initials {
+  width: clamp(3.3rem, 10vw, 6rem);
   aspect-ratio: 1;
   object-fit: cover;
+  border-radius: 0.65rem;
+  flex: none;
+}
+.merchant-initials {
+  display: grid;
+  place-items: center;
+  background: #153f39;
+  color: #fff8e7;
+  font: 600 1.35rem Georgia, serif;
+}
+.locale-control {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  min-height: 44px;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #73877b;
   border-radius: 0.6rem;
+  background: #fffdf8;
+  font-size: 0.87rem;
+  font-weight: 600;
+}
+.locale-control select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.locale-control:focus-within {
+  outline: 3px solid #92601c;
+  outline-offset: 2px;
+}
+footer {
+  margin-top: 2rem;
+  border-top: 1px solid #c6d0c6;
+  padding-top: 1rem;
 }
 .icon {
   display: inline-flex;
@@ -176,28 +201,8 @@ button.secondary {
   overflow-wrap: anywhere;
 }
 @media (max-width: 560px) {
-  .site-bar {
-    display: grid;
-    gap: 0.5rem;
-  }
-  .site-bar nav {
-    margin: 0.5rem 0;
-  }
-  .merchant-head {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.65fr);
-    gap: 0.5rem;
-  }
-  .merchant-head h1 {
-    font-size: clamp(2rem, 8vw, 2.5rem);
-  }
-  .merchant-head p {
-    font-size: 0.92rem;
-  }
   .entry-panel .actions {
     display: grid;
-  }
-  .language-switch button {
-    min-width: 0;
   }
 }
 .source-products {

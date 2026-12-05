@@ -84,14 +84,84 @@ function Icon({ name }) {
     />
   );
 }
-function Buyer({ locale }) {
-  const [catalogue, setCatalogue] = useState(),
-    [error, setError] = useState("");
-  useEffect(() => {
-    api("shop")
-      .then(setCatalogue)
-      .catch((e) => setError(e.message));
-  }, []);
+const shopArtwork = { "00000000-0000-4000-8000-000000000001": shopArt };
+const languageNames = {
+  "ms-MY": "Bahasa",
+  "en-MY": "Language",
+  "zh-Hans-MY": "语言",
+  "ta-MY": "மொழி",
+};
+function MerchantHeader({ shop, owner, locale, setLocale }) {
+  const [failedArt, setFailedArt] = useState();
+  const art = shopArtwork[shop?.id];
+  const initials = shop?.name
+    .trim()
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0])
+    .join("");
+  return (
+    <header className="merchant-head">
+      {shop && (
+        <div className="merchant-identity">
+          {art && failedArt !== art ? (
+            <img
+              className="merchant-art"
+              src={art}
+              alt=""
+              onError={() => setFailedArt(art)}
+            />
+          ) : (
+            <span className="merchant-initials" aria-hidden="true">
+              {initials}
+            </span>
+          )}
+          <div>
+            <h1>{shop.name}</h1>
+            <p>{owner ? wording(locale, "workspace") : shop.description}</p>
+          </div>
+        </div>
+      )}
+      <label className="locale-control">
+        <svg
+          viewBox="0 0 24 24"
+          width="19"
+          height="19"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <ellipse cx="12" cy="12" rx="4" ry="9" />
+          <path d="M3 12h18" />
+        </svg>
+        <span aria-hidden="true">
+          {
+            {
+              "ms-MY": "BM",
+              "en-MY": "EN",
+              "zh-Hans-MY": "中文",
+              "ta-MY": "தமிழ்",
+            }[locale]
+          }
+        </span>
+        <select
+          aria-label={languageNames[locale]}
+          value={locale}
+          onChange={(e) => setLocale(e.target.value)}
+        >
+          {["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"].map((id) => (
+            <option key={id} value={id} lang={id}>
+              {labels[id][0]}
+            </option>
+          ))}
+        </select>
+      </label>
+    </header>
+  );
+}
+function Buyer({ locale, catalogue, error }) {
   const t = labels[locale],
     shop = catalogue?.businesses[0];
   return (
@@ -104,15 +174,6 @@ function Buyer({ locale }) {
         <p>{wording(locale, "closed")}</p>
       ) : (
         <>
-          <header className="merchant-head">
-            <div>
-              <h1>{shop.name}</h1>
-              <p>{shop.description}</p>
-            </div>
-            {shop.id === "00000000-0000-4000-8000-000000000001" && (
-              <img className="merchant-art" src={shopArt} alt="" />
-            )}
-          </header>
           {shop.service_area && (
             <p>
               <Icon name="location" /> <b>{t[1]}</b> · {shop.service_area}
@@ -311,10 +372,7 @@ function Owner({ locale }) {
   };
   return (
     <>
-      <header>
-        <h1>{t("workspace")}</h1>
-        <a href="/">{t("public")}</a>
-      </header>
+      <a href="/">{t("public")}</a>
       <p role="status">{notice && t(notice)}</p>
       {locked && (
         <form
@@ -583,24 +641,32 @@ function App() {
   }, [locale]);
 
   const owner = location.pathname === "/owner";
+  const [catalogue, setCatalogue] = useState(),
+    [error, setError] = useState("");
+  useEffect(() => {
+    api("shop")
+      .then(setCatalogue)
+      .catch((e) => setError(e.message));
+  }, []);
   return (
     <>
-      <div className={"site-bar " + (owner ? "owner-bar" : "buyer-bar")}>
-        {owner && <img src={logo} width="140" height="34" alt="WakilKu" />}{" "}
-        <nav className="language-switch" aria-label="Language">
-          {["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"].map((id) => (
-            <Button
-              key={id}
-              lang={id}
-              aria-pressed={id === locale}
-              onClick={() => setLocale(id)}
-            >
-              {labels[id][0]}
-            </Button>
-          ))}
-        </nav>
-      </div>
-      {owner ? <Owner locale={locale} /> : <Buyer locale={locale} />}
+      <MerchantHeader
+        shop={catalogue?.businesses[0]}
+        owner={owner}
+        locale={locale}
+        setLocale={setLocale}
+      />
+      {owner ? (
+        <>
+          {error && <p role="alert">{wording(locale, "failure")}</p>}
+          <Owner locale={locale} />
+        </>
+      ) : (
+        <Buyer locale={locale} catalogue={catalogue} error={error} />
+      )}
+      <footer>
+        <img src={logo} width="82" height="20" alt="WakilKu" />
+      </footer>
     </>
   );
 }
