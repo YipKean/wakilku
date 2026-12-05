@@ -5,6 +5,7 @@ import { provisionSession } from "../../business/local-session.mjs";
 import { createSellerServer } from "../../business/seller-server.mjs";
 import { sellerServer } from "../../seller-agent/server.mjs";
 import { catalogueReview } from "../../seller-agent/catalogue-review.mjs";
+import { publishedCatalogueText } from "../../../apps/telegram/seller-catalogue.mjs";
 import { createSellerBot } from "../../../apps/telegram/seller-bot.mjs";
 
 async function listen(server) {
@@ -63,6 +64,7 @@ export async function checkChat(pool, catalogue, storagePath) {
     const from = { id: chat.id, is_bot: false };
     const bot = createSellerBot({
       token: "123456:" + "x".repeat(32), sellerId: chat.id, catalogue: catalogueReview(config), authorization,
+      readCatalogue: page => publishedCatalogueText({ ...config, page }),
       fetchImpl: async (url, init) => {
         if (url.endsWith("/sendMessage")) {
           sent = { ...JSON.parse(init.body), message_id: ++sequence, chat, from: { id: 123456, is_bot: true } };
@@ -82,14 +84,32 @@ export async function checkChat(pool, catalogue, storagePath) {
     await callback(withdrawal);
     assert.deepEqual(await products(), []);
     await act("exportCampaign", { revision: approvedRevision }, authorization, 409);
-    await message("Matcha cookies RM28 per box of 10");
+    for (const text of ["Matcha", "RM10", "a box", "5 pieces"]) await message(text);
     await callback(sent);
     await message("/publish");
+    assert.match(sent.text, /Rename to Matcha Cookies/);
+    assert.ok(!sent.reply_markup);
+    assert.deepEqual(await products(), []);
+    await message("Rename to Matcha Cookies");
+    const renamed = sent;
+    assert.match(renamed.text, /Matcha Cookies — RM10.00 · per box of 5/);
+    await message("/publish");
+    assert.match(sent.text, /confirm it before publishing/);
+    await callback(renamed);
+    await message("/publish");
     const publication = sent;
+    assert.match(publication.text, /Publish Matcha Cookies/);
+    assert.match(publication.text, /RM10.00 per box · quantity 5/);
     await message("Yes");
     assert.deepEqual(await products(), []);
     await callback(publication);
-    assert.equal((await products())[0].price_minor, 2800);
+    assert.match(sent.text, /recorded published/);
+    await message("/catalogue");
+    assert.match(sent.text, /Matcha Cookies — RM10.00 per box · quantity per unit 5/);
+    const [published] = await products();
+    assert.equal(published.id, fixture.productId);
+    assert.equal(published.price_minor, 1000);
+    assert.equal(published.quantity_per_unit, 5);
   } finally {
     await Promise.all([web, api].map(server => new Promise(resolve => server.close(resolve))));
   }
