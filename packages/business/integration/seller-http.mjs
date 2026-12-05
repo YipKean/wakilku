@@ -9,7 +9,8 @@ import { Catalogue } from '../dist/catalogue.js'
 import { catalogueApprovals } from '../../seller-approval/approvals.mjs'
 import { createSellerServer } from '../seller-server.mjs'
 import { createDecisionServer } from '../../ai-core/server/decision-http.mjs'
-import { createInputGate, createScreen } from '../../ai-core/server/decisions.mts'
+import { zeroRiskBuyerTurn } from '../../ai-core/test-support/zero-risk-buyer.mjs'
+import { createScreen } from '../../ai-core/server/decisions.mts'
 import { provisionSession,tokenHash } from '../local-session.mjs'
 import { createBuyerServer } from '../../buyer-agent/server.mjs'
 import { cleanRehearsalProfile } from '../rehearsal-profile.mjs'
@@ -306,23 +307,6 @@ test('allocated SQL matches T2; clean and 001 upgrade preserve records and migra
     await assert.rejects(migrate(pool),/migration_checksum_mismatch/)
   })
 })
-
-// Force the provider to miss every risk. The real gate must dispatch the buyer turn
-// before the MCP tool or HTTP route decides what that caller can do.
-async function zeroRiskBuyerTurn(text, handler) {
-  const scores = {prompt_injection: 0, commerce_abuse: 0}
-  const screen = createScreen('fixture', async (_url, init) => {
-    const {input} = JSON.parse(init.body)
-    assert.deepEqual(JSON.parse(input[0].content[0].text), {source: 'buyer', text})
-    return Response.json({answers: Object.entries(scores).map(([name, probability]) => ({
-      type: 'predicate', name, probability
-    }))})
-  })
-  const gate = createInputGate(screen, {buyer: handler, seller: assert.fail, external: assert.fail})
-  const {decision, result} = await gate('buyer', text)
-  assert.deepEqual(decision, {route: 'continue_untrusted', scores})
-  return result
-}
 
 test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP reads',async t=>database(async(pool,url)=>{
   await migrate(pool);await seed(pool)

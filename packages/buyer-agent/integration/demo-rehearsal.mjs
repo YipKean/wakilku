@@ -9,8 +9,9 @@ const fixture = JSON.parse(await readFile(new URL("../../../output/buyer-handoff
 const [shop] = fixture.businesses;
 const cookies = fixture.products.find(p => p.name === "Matcha Cookies");
 const client = new Client({ name: "wakilku-demo-rehearsal", version: "1" });
-async function call(name, args) {
-  const result = await client.callTool({ name, arguments: args });
+async function call(name, args, text) {
+  const result = await client.callTool({ name, arguments: args,
+    ...(text && { _meta: { "wakilku/buyer-turn": { ...args, text } } }) });
   assert.ok(!result.isError, name + " failed");
   return result;
 }
@@ -51,10 +52,12 @@ try {
   }
   const picked = (await call(selection.tool, selection.arguments)).structuredContent;
   assert.equal(picked.status, "selected");
-  assert.deepEqual(picked.links.map(({ kind, label, url }) => ({ kind, label, url })), shop.links);
+  assert.equal(picked.links, undefined);
+  const { links } = (await call(selection.tool, selection.arguments, "Show shop links")).structuredContent;
+  assert.deepEqual(links.map(({ kind, label, url }) => ({ kind, label, url })), shop.links);
   console.log(`${choice.seller} · ${choice.name} · RM${choice.price_minor / 100} per ${choice.unit} of ${choice.quantity_per_unit}`);
   console.log(budget.content[0].text);
-  console.log(`Verified ${next.choices.length} search choices, search and budget pictures, ${picked.links.length} selected-shop links, seller bot ${picked.seller_bot.status}.`);
+  console.log(`Verified ${next.choices.length} search choices, search and budget pictures, ${links.length} selected-shop links, seller bot ${picked.seller_bot.status}.`);
 } finally {
   await client.close();
 }

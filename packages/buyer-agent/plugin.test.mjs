@@ -5,6 +5,7 @@ import test from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { seedCatalogue, search, sellerContact } from "./catalogue.mjs";
+import { requestedAction } from "./contact-consent.mjs";
 import { createBuyerServer } from "./server.mjs";
 
 const lookup = { query: "biskut", area: "Puchong", max_price_sen: 3000 };
@@ -30,19 +31,19 @@ test("private shops and private products disappear from search and direct contac
     const hidden = structuredClone(data);
     hidden[field][0].status = "draft";
     assert.deepEqual(search(hidden, lookup), []);
-    assert.equal(sellerContact(hidden, contact).status, "unavailable");
+    assert.equal(sellerContact(hidden, contact, "instagram").status, "unavailable");
   }
 });
 
 test("contact requires a matching request and configured demo destination", () => {
   for (const buyer_request of ["Ada stok?", "Nak beli", "No Instagram please", 'She said "Instagram kedai ni?"', "help", "Nak cakap dengan manusia"]) {
-    assert.deepEqual(sellerContact(data, { ...contact, buyer_request }), { status: "clarification_needed" });
+    assert.deepEqual(sellerContact(data, contact, requestedAction(buyer_request)), { status: "clarification_needed" });
   }
-  assert.equal(sellerContact(data, contact).simulated, true);
-  assert.equal(sellerContact(data, { ...contact, channel: "human_support", buyer_request: "Nak cakap dengan manusia" }).url, "https://example.com/contact");
+  assert.equal(sellerContact(data, contact, requestedAction(contact.buyer_request)).simulated, true);
+  assert.equal(sellerContact(data, { ...contact, channel: "human_support" }, requestedAction("Nak cakap dengan manusia")).url, "https://example.com/contact");
   const changed = structuredClone(data);
   changed.businesses[0].links.find(link => link.kind === "social").url = "https://example.com.evil.invalid/";
-  assert.equal(sellerContact(changed, contact).status, "unavailable");
+  assert.equal(sellerContact(changed, contact, "instagram").status, "unavailable");
 });
 
 test("MCP client discovers the tools, sees withdrawal on the next call and receives safe errors", async t => {
@@ -62,7 +63,7 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   const tools = (await client.listTools()).tools;
   assert.deepEqual(tools.map(tool => tool.name).sort(), ["check_product_budget", "contact_seller_bot", "get_product_details", "get_seller_contact", "get_seller_profile", "recalculate_product_budget", "search_products", "select_product"]);
   for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, tool.name !== "contact_seller_bot");
-  const uri = "ui://wakilku/buyer-result-v3.html";
+  const uri = "ui://wakilku/buyer-result-v4.html";
   for (const tool of tools) {
     if (["search_products", "get_product_details", "check_product_budget", "select_product"].includes(tool.name)) {
       assert.equal(tool._meta.ui.resourceUri, uri);
@@ -82,7 +83,8 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   for (const route of ["/demo", "/demo/cards", "/demo/products", "/demo/budget"]) {
     assert.equal((await fetch(new URL(route, endpoint))).status, 404);
   }
-  const call = (name, args) => client.callTool({ name, arguments: args });
+  const call = (name, args, text) => client.callTool({ name, arguments: args,
+    ...(text && { _meta: { "wakilku/buyer-turn": { product_id: args.product_id, seen_terms_version: args.seen_terms_version, text } } }) });
   const searchResult = await call("search_products", lookup);
   assert.equal(searchResult.structuredContent.products[0].product_id, product_id);
   assert.equal(searchResult.content[0].text, "Matcha Cookies from Ah Bakes (fictional) — RM28 per box of 10. Made to order.");
@@ -96,7 +98,7 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   assert.doesNotMatch(JSON.stringify(searchResult.structuredContent), /https?:|get_seller_contact|contact_seller_bot/);
   const picked = await call(next.choices[0].tool, next.choices[0].arguments);
   assert.equal(picked.structuredContent.status, "selected");
-  assert.ok(picked.structuredContent.links.length);
+  assert.equal(picked.structuredContent.links, undefined);
   const largePage = await call("search_products", { limit: 20 });
   assert.ok(largePage.structuredContent.products.length > 3);
   const items = largePage._meta["wakilku/display"].items;
@@ -136,7 +138,7 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   assert.match(repriced.content[0].text, /RM27 per box/);
   assert.notEqual(await picture(repriced), originalImage);
   snapshot.products[0].price_minor = 2800;
-  assert.equal((await call("get_seller_contact", contact)).structuredContent.status, "available");
+  assert.equal((await call("get_seller_contact", contact, contact.buyer_request)).structuredContent.status, "available");
   assert.equal((await call("search_products", { query: "cookies", max_price_sen: -1 })).isError, true);
   const browse = (await call("search_products", { business_id: snapshot.businesses[0].id, availability: "in_stock" })).structuredContent.products;
   assert.ok(browse.length >= 2);
@@ -171,7 +173,7 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   assert.equal((await call("get_product_details", { product_ids: [product_id] })).content.some(block => block.type === "image"), false);
   assert.equal((await call("check_product_budget", { product_id, quantity: 1, quantity_unit: "packs" })).content.some(block => block.type === "image"), false);
   assert.deepEqual(withdrawn._meta["wakilku/display"], { text: "No products match those filters.", items: [] });
-  assert.equal((await call("get_seller_contact", contact)).structuredContent.status, "unavailable");
+  assert.equal((await call("get_seller_contact", contact, contact.buyer_request)).structuredContent.status, "unavailable");
   unavailable = true;
   const failure = await call("search_products", lookup);
   assert.equal(failure.isError, true);

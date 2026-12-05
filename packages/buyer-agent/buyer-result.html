@@ -168,7 +168,7 @@
     }
 
     let closeSelected, selectionSequence = 0;
-    function chooseProduct(product, article, body, selected) {
+    function chooseProduct(product, article, body, selected, buttons) {
       const box = line("div","choice","");
       const button = line("button","","Choose product");
       button.type = "button";
@@ -177,7 +177,7 @@
       status.setAttribute("role","status");
       const chooseAndAsk = line("button","","Choose & ask about availability");
       chooseAndAsk.type = "button";
-      const offerCombined = product.can_ask_seller_bot && typeof crypto.randomUUID === "function";
+      const offerCombined = product.can_ask_seller_bot;
       const controls = offerCombined ? [button, chooseAndAsk, status] : [button, status];
       box.append(...controls);
       const args = { product_id: product.product_id, seen_terms_version: product.terms_version };
@@ -194,7 +194,7 @@
         article.replaceWith(current);
         return true;
       }
-      function renderSelected(value) {
+      function renderSelected(value, buttons) {
         if (value?.status !== "selected" || value.product?.product_id !== args.product_id ||
             value.product.terms_version !== args.seen_terms_version || value.seller?.business_id !== product.business_id) throw Error();
         closeSelected?.();
@@ -210,26 +210,53 @@
           button.textContent = "Choose product";
           button.setAttribute("aria-label", "Choose product: " + product.name);
         };
-        status.textContent = "Links published by " + value.seller.name;
-        selectedRoutes(value,box,status);
-        if ((canCallTools || typeof window.openai?.callTool === "function") && value.seller_bot?.status === "available" && typeof crypto.randomUUID === "function") {
+        status.textContent = "";
+        if (Array.isArray(value.links)) {
+          selectedRoutes(value,box,status);
+        } else if (buttons?.shop_links && (canCallTools || typeof window.openai?.callTool === "function")) {
+          const showLinks = line("button","","Show shop links");
+          showLinks.type = "button";
+          showLinks.onclick = async () => {
+            showLinks.disabled = true;
+            try {
+              const reply = await callTool("select_product", { ...args, widget_action_id: buttons.shop_links });
+              if (!showLinks.isConnected || changed(reply?.structuredContent)) return;
+              const selection = reply?.structuredContent;
+              if (reply?.isError || selection?.product?.product_id !== args.product_id ||
+                  selection.product.terms_version !== args.seen_terms_version || !Array.isArray(selection.links)) throw Error();
+              selectedRoutes(selection,box,status);
+              showLinks.remove();
+              status.textContent = "Links published by " + value.seller.name;
+            } catch {
+              if (!showLinks.isConnected) return;
+              closeSelected();
+              status.textContent = "Choose the product again to refresh its shop links.";
+            }
+          };
+          box.append(showLinks);
+        }
+        if ((canCallTools || typeof window.openai?.callTool === "function") && value.seller_bot?.status === "available" && buttons?.availability && buttons.request_id) {
           const ask = line("button","","Ask seller bot about availability");
           ask.type = "button";
-          let requestId;
+          const requestId = buttons.request_id;
           ask.onclick = async () => {
             if (ask.disabled) return;
             ask.disabled = true;
-            requestId ??= crypto.randomUUID();
             status.textContent = "Asking the seller bot…";
             try {
-              const response = await callTool("contact_seller_bot",{ ...args, request_id: requestId, confirmed: true, topic: "availability" });
-              if (!article.isConnected) return;
+              const response = await callTool("contact_seller_bot",{ ...args, request_id: requestId, widget_action_id: buttons.availability, confirmed: true, topic: "availability" });
+              if (!ask.isConnected) return;
               const reply = response?.structuredContent;
               if (response?.isError) throw Error();
               if (changed(reply)) return;
               if (reply?.product_id !== args.product_id) throw Error();
               if (reply.status === "acknowledged" && reply.request_id === requestId) {
                 status.textContent = "The seller bot acknowledged your availability enquiry."; return;
+              }
+              if (reply.status === "confirmation_required") {
+                closeSelected();
+                status.textContent = "Choose the product again to refresh the enquiry.";
+                return;
               }
               if (reply.status === "unconfigured") { status.textContent = "The seller bot is unavailable."; return; }
               throw Error();
@@ -256,7 +283,7 @@
           const value = response?.structuredContent;
           if (response?.isError) throw Error();
           if (changed(value)) return;
-          const sendEnquiry = renderSelected(value);
+          const sendEnquiry = renderSelected(value,response._meta?.["wakilku/contact-buttons"]);
           if (askSeller && sendEnquiry) await sendEnquiry();
         } catch {
           status.textContent = "Couldn’t load the current seller options. Try again.";
@@ -267,13 +294,13 @@
       button.onclick = () => choose(false);
       chooseAndAsk.onclick = () => choose(true);
       if (selected) {
-        try { renderSelected(selected); }
+        try { renderSelected(selected, buttons); }
         catch { return; }
       }
       body.append(box);
     }
 
-    function card(item,product,selected) {
+    function card(item,product,selected,buttons) {
       const row = document.createElement("article");
       const image = document.createElement("img");
       const figure = document.createElement("figure");
@@ -299,7 +326,7 @@
       if (item.seller) body.append(line("p","seller",item.seller));
       body.append(line("p","terms",item.terms));
       const interactive = canCallTools || typeof window.openai?.callTool === "function";
-      if (product?.terms_version && (selected || interactive)) chooseProduct(product,row,body,selected);
+      if (product?.terms_version && (selected || interactive)) chooseProduct(product,row,body,selected,buttons);
       if (item.product_id && interactive) body.append(calculator(item,row));
       row.append(figure,body);
       return row;
@@ -311,7 +338,7 @@
       selectionSequence++;
       const selection = !toolResult?.isError && toolResult?.structuredContent;
       if (selection?.status === "selected" && selection.product?.status === "published") {
-        result.replaceChildren(card(fromProduct(selection.product),selection.product,selection));
+        result.replaceChildren(card(fromProduct(selection.product),selection.product,selection,toolResult._meta?.["wakilku/contact-buttons"]));
         return;
       }
       if (selection?.status === "review_terms" && selection.products?.[0]?.status === "published") {

@@ -27,7 +27,7 @@ test("default source is the approved SQLite view, including when a rehearsal fil
   assert.equal(result.availability, "made_to_order");
   assert.equal(productDetails(current, { product_ids: [product] })[0].stock_quantity, null);
   assert.equal(sellerProfile(current, { business_id: shop }).delivery_terms, null);
-  assert.deepEqual(sellerContact(current, { product_id: product, channel: "instagram", buyer_request: "Instagram?" }), { status: "unavailable" });
+  assert.deepEqual(sellerContact(current, { product_id: product, channel: "instagram" }, "instagram"), { status: "unavailable" });
   assert.doesNotMatch(JSON.stringify(current), /3000|pending_review|ah-bakes\.example|source_url/);
   assert.deepEqual((await readCatalogue({ WAKILKU_SHOP_ID: "another-shop" })).products, []);
 });

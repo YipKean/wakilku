@@ -22,7 +22,7 @@ Ask a shopping question in English or Malay, using the item, location and budget
 | Buyer asks | What to expect |
 |---|---|
 | “Ada biskut bawah RM30 dekat Puchong?” | With the bundled database, one Matcha Cookies listing from Ah Bakes: RM28 per box of 10, made to order. The shortlist contains no outbound links. |
-| “Pilih 1.” | Recheck that listing and its displayed terms. If still current, show the product and any named public link hub configured for that seller. |
+| “Pilih 1.” | Recheck that listing and its displayed terms. Show the current product and price. The buyer can then choose **Show shop links**. |
 | “Dua kotak RM50 boleh?” | Two boxes of the same product give 20 cookies for RM56 before delivery, RM6 above budget. The catalogue does not list an approved bulk discount. |
 | “Can I collect them on Sunday?” | Answer from published shop terms. Missing pickup hours stay unconfirmed. |
 | “Ask the seller bot about pickup for this item.” | If the seller bot is configured, submit the selected-product pickup inquiry. A clearly labelled “ask the seller bot” choice confirms it. If no verified bot is configured, explain that the inquiry could not be sent. |
@@ -35,11 +35,17 @@ Ask a shopping question in English or Malay, using the item, location and budget
 |---|---|
 | `search_products` | Find up to three initial options by product, shop, availability, area and price per pack. Use `next_offset` for more. |
 | `get_product_details` | Recheck up to five products for comparison. |
-| `select_product` | Verify the chosen product and its displayed terms before revealing the seller’s published link collection. |
+| `select_product` | Verify the chosen listing and its displayed terms. Return shop links only for a separate, explicit shop-links request. |
 | `contact_seller_bot` | Send a confirmed inquiry about availability, pack options or pickup to the selected shop’s configured bot. |
 | `check_product_budget` | Calculate whole packs and the merchandise subtotal for a number of pieces or packs. Supports inclusive and strict budgets in integer sen. |
 | `get_seller_profile` | Look up public shop, pickup and delivery details. Missing details stay unconfirmed. |
 | `get_seller_contact` | Look up a configured demo destination after an explicit buyer request. The SQLite sample has no contact links. |
+
+### Buyer consent in an MCP host
+
+For a typed contact request, the host attaches `_meta["wakilku/buyer-turn"]` to the current `tools/call` with the buyer’s verbatim `text`, the selected `product_id` and its displayed `seen_terms_version`. Take these from the current conversation and the listing the buyer saw. Keep this metadata outside model-generated tool arguments and discard it after the turn. Supported requests include “Show shop links”, “Instagram kedai ni?” and “Ask the seller about pickup”. Other wording needs clarification.
+
+Hosts that cannot supply the current turn can use the embedded card. Its **Show shop links** and **Ask seller bot about availability** buttons use short-lived IDs from widget-private result metadata. The host must keep this metadata out of model context. Choosing a product alone shows its current terms.
 
 ## Catalogue sources
 
@@ -54,7 +60,7 @@ Ask a shopping question in English or Malay, using the item, location and budget
 
 The [installation guide](INSTALL.md) covers the local package, listing and icon. The cloud MCP connection needs a reachable HTTPS URL ending in `/mcp` or a Secure MCP Tunnel. For the fictional demo, choose **No authentication**. After a server update, refresh the connection’s tools. Tag WakilKu Demo in the dot and ask “Can I get 12 matcha cookies for RM50?” Check that the reply shows both the subtotal and the product picture.
 
-Run `npm run verify:demo --prefix packages/buyer-agent` from the repository root for a read-only rehearsal of search, image retrieval, whole-pack pricing and selected-shop links. Set `WAKILKU_MCP_URL` to test the presentation’s public MCP address. The command reports whether the chosen shop has a bot configured.
+With the server using the presentation’s portable SQLite snapshot, run `npm run verify:demo --prefix packages/buyer-agent` from the repository root for a read-only rehearsal of search, image retrieval, whole-pack pricing and selected-shop links. Set `WAKILKU_MCP_URL` to test the presentation’s public MCP address. The command reports whether the chosen shop has a bot configured.
 
 To connect a seller bot, set `WAKILKU_SELLER_BOT_URL` to its verified receiving endpoint and `WAKILKU_SELLER_BOT_BUSINESS_ID` to its shop UUID. The bot receives only the product, shop, displayed terms version, enquiry topic and request ID. Its response must acknowledge that same request, product and shop. It must persist idempotency keys across restarts so retrying a request cannot deliver it twice. [Receiver contract and examples](selection.test.mjs)
 

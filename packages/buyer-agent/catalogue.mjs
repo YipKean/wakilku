@@ -77,11 +77,18 @@ function published(catalogue) {
     .map(product => ({ product, shop: shops.get(product.business_id) }));
 }
 
+// Seller-authored catalogue copy can also contain a contact URL. Keep links in
+// the consent-gated destination fields, including when rendering a picture card.
+function listingText(value) {
+  if (typeof value !== "string") return value;
+  return value.replace(/\b(?:https?:\/\/|www\.|mailto:|tel:|(?:wa\.me|t\.me|instagram\.com)\/)\S+/gi, "").trim();
+}
+
 function card({ product, shop }) {
   const terms = {
-    product_id: product.id, business_id: shop.id, name: product.name, seller: shop.name,
-    service_area: shop.service_area, price_minor: product.price_minor, currency: product.currency,
-    unit: product.unit, quantity_per_unit: product.quantity_per_unit, availability: product.availability,
+    product_id: product.id, business_id: shop.id, name: listingText(product.name), seller: listingText(shop.name),
+    service_area: listingText(shop.service_area), price_minor: product.price_minor, currency: product.currency,
+    unit: listingText(product.unit), quantity_per_unit: product.quantity_per_unit, availability: product.availability,
   };
   // Bind the comparison to exactly the public listing terms available to the buyer.
   const terms_version = createHash("sha256").update(JSON.stringify(terms)).digest("hex");
@@ -117,7 +124,7 @@ export function productDetails(catalogue, { product_ids }) {
   return product_ids.map(product_id => {
     const entry = current.get(product_id);
     if (!entry) return { product_id, status: "unavailable" };
-    return { ...card(entry), status: "published", description: entry.product.description ?? null, category: entry.product.category ?? null, stock_quantity: entry.product.stock_quantity ?? null };
+    return { ...card(entry), status: "published", description: listingText(entry.product.description) ?? null, category: listingText(entry.product.category) ?? null, stock_quantity: entry.product.stock_quantity ?? null };
   });
 }
 
@@ -126,27 +133,14 @@ export function sellerProfile(catalogue, { business_id }) {
   if (!shop) return { status: "unavailable" };
   // A service area alone doesn't establish delivery fees or pickup hours.
   return {
-    status: "published", business_id, name: shop.name, description: shop.description ?? null,
-    service_area: shop.service_area ?? null, delivery_terms: shop.delivery_terms ?? null,
-    pickup_terms: shop.pickup_terms ?? null, opening_hours: shop.opening_hours ?? null,
+    status: "published", business_id, name: listingText(shop.name), description: listingText(shop.description) ?? null,
+    service_area: listingText(shop.service_area) ?? null, delivery_terms: listingText(shop.delivery_terms) ?? null,
+    pickup_terms: listingText(shop.pickup_terms) ?? null, opening_hours: listingText(shop.opening_hours) ?? null,
   };
 }
 
-// Only complete, unambiguous demo requests. MCP tool arguments are supplied by the client.
-const requests = {
-  instagram: new Set([
-    "instagram", "instagram kedai", "instagram kedai ni", "ig kedai ni", "boleh bagi instagram kedai ni",
-    "what's their instagram", "what is their instagram", "can i have their instagram", "show me their instagram",
-  ]),
-  human_support: new Set([
-    "human support", "human support please", "nak cakap dengan manusia", "nak bercakap dengan manusia",
-    "can i talk to the seller", "can i speak to a human", "i want to talk to a human",
-  ]),
-};
-
-export function sellerContact(catalogue, { product_id, channel, buyer_request, seen_terms_version }) {
-  const request = buyer_request.trim().toLowerCase().replace(/[?.!]$/, "").replace(/\s+/g, " ");
-  if (!requests[channel].has(request)) return { status: "clarification_needed" };
+export function sellerContact(catalogue, { product_id, channel, seen_terms_version }, action) {
+  if (!action || action !== channel) return { status: "clarification_needed" };
   const entry = published(catalogue).find(({ product }) => product.id === product_id);
   const destination = demoChannels[channel];
   if (!entry?.shop.links?.some(link => link.kind === destination.kind && link.url === destination.url)) {

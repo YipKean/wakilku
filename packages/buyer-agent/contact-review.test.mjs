@@ -17,7 +17,11 @@ test("contact rechecks the latest published terms before releasing the requested
   t.after(() => client.close());
   const [shown] = (await client.callTool({ name: "search_products", arguments: { query: "biskut" } })).structuredContent.products;
   const request = { product_id: shown.product_id, channel: "instagram", buyer_request: "Instagram kedai ni?" };
-  const contact = args => client.callTool({ name: "get_seller_contact", arguments: { ...request, ...args } });
+  const contact = args => {
+    const { buyer_request: text, ...choice } = { ...request, ...args };
+    return client.callTool({ name: "get_seller_contact", arguments: choice,
+      _meta: { "wakilku/buyer-turn": { ...choice, text } } });
+  };
   assert.equal((await contact({})).structuredContent.status, "review_terms");
 
   const product = catalogue.products.find(p => p.id === shown.product_id);

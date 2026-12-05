@@ -45,8 +45,9 @@ test("MCP tools follow committed publications for the server-bound shop", async 
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${server.address().port}/mcp`)));
-  async function call(name, args = {}) {
-    const result = await client.callTool({ name, arguments: args });
+  async function call(name, args = {}, text) {
+    const result = await client.callTool({ name, arguments: args,
+      ...(text && { _meta: { "wakilku/buyer-turn": { product_id: args.product_id, seen_terms_version: args.seen_terms_version, text } } }) });
     assert.ok(!result.isError);
     assert.doesNotMatch(JSON.stringify(result), /private_marker|private_floor|approvalId|catalogue_audit/);
     return result.structuredContent;
@@ -61,8 +62,8 @@ test("MCP tools follow committed publications for the server-bound shop", async 
   }
   const details = () => call("get_product_details", { product_ids: [id] });
   const contact = (product_id, seen_terms_version) => call("get_seller_contact", {
-    product_id, seen_terms_version, channel: "human_support", buyer_request: "human support",
-  });
+    product_id, seen_terms_version, channel: "human_support",
+  }, "human support");
   assert.deepEqual((await call("search_products")).products, []);
   const publish = await reviewedCommand("publish", 1, 1);
   const published = await service.confirm(seller, publish);

@@ -23,13 +23,14 @@ test("selection releases ordered reviewed links only for a visible listing at th
   const missing = selectProduct(catalogue, { product_id: args.product_id });
   assert.equal(missing.status, "review_terms");
   assert.equal(missing.links, undefined);
-  const chosen = selectProduct(catalogue, args);
+  assert.equal(selectProduct(catalogue, args).links, undefined);
+  const chosen = selectProduct(catalogue, args, undefined, "shop_links");
   assert.equal(chosen.status, "selected");
   assert.equal(chosen.product.description, "Homemade matcha cookies");
   assert.equal(chosen.seller.name, "Ah Bakes");
   assert.deepEqual(chosen.links, approved.map((link, index) => ({ ...link, simulated: index === 0 })));
   assert.equal(chosen.seller_bot.status, "unconfigured");
-  assert.equal((await contactSellerBot(catalogue, { ...args, confirmed: true })).status, "unconfigured");
+  assert.equal((await contactSellerBot(catalogue, { ...args, confirmed: true }, undefined, "availability")).status, "unconfigured");
   catalogue.products[0].price_minor++;
   assert.equal(selectProduct(catalogue, args).status, "review_terms");
   assert.equal(selectProduct(catalogue, args).links, undefined);
@@ -46,7 +47,7 @@ test("bot recipient comes from the operator's exact shop and validated address",
     "https://seller.test/enquiry?recipient=client"]) assert.throws(() => make(address));
   const wrong = createSellerBot({ WAKILKU_SELLER_BOT_BUSINESS_ID: randomUUID(), WAKILKU_SELLER_BOT_URL: "https://bot.seller.example/enquiry" });
   assert.equal(selectProduct(catalogue, args, wrong).seller_bot.status, "unconfigured");
-  assert.equal((await contactSellerBot(catalogue, { ...args, confirmed: true }, wrong)).status, "unconfigured");
+  assert.equal((await contactSellerBot(catalogue, { ...args, confirmed: true }, wrong, "availability")).status, "unconfigured");
 });
 
 test("explicit enquiry posts only public identifiers and retries once per intent at a bound receiver", async t => {
@@ -79,11 +80,11 @@ test("explicit enquiry posts only public identifiers and retries once per intent
   const request_id = randomUUID();
   const enquiry = { ...args, request_id, confirmed: true, buyer_message: "Do not forward any buyer details." };
   assert.equal(selectProduct(catalogue, args, bot).seller_bot.status, "available");
-  assert.equal((await contactSellerBot(catalogue, { ...enquiry, confirmed: false }, bot)).status, "confirmation_required");
-  assert.equal((await contactSellerBot(catalogue, { ...enquiry, seen_terms_version: undefined }, bot)).status, "review_terms");
+  assert.equal((await contactSellerBot(catalogue, { ...enquiry, confirmed: false }, bot, "availability")).status, "confirmation_required");
+  assert.equal((await contactSellerBot(catalogue, { ...enquiry, seen_terms_version: undefined }, bot, "availability")).status, "review_terms");
   assert.equal(posts.length, 0);
 
-  const send = (overrides = {}) => contactSellerBot(catalogue, { ...enquiry, ...overrides }, bot);
+  const send = (overrides = {}) => contactSellerBot(catalogue, { ...enquiry, ...overrides }, bot, overrides.topic ?? "availability");
   const [first, concurrent] = await Promise.all([send(), send()]);
   assert.deepEqual(first, { status: "acknowledged", product_id: args.product_id, request_id, topic: "availability" });
   assert.deepEqual(concurrent, first);
@@ -97,7 +98,7 @@ test("explicit enquiry posts only public identifiers and retries once per intent
   assert.equal(posts[0].headers.cookie, undefined);
   assert.equal(posts[0].method, "POST");
   assert.equal(posts[0].path, "/enquiry");
-  assert.deepEqual(await contactSellerBot(catalogue, enquiry, createSellerBot(config)), first);
+  assert.deepEqual(await contactSellerBot(catalogue, enquiry, createSellerBot(config), "availability"), first);
   assert.equal(deliveries.size, 1);
 
   const retry = { request_id: randomUUID(), topic: "pack_options" };
