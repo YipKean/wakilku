@@ -1,13 +1,13 @@
 # WakilKu pitch deck brief
 
-Six minutes on stage, followed by two minutes for questions. One presenter speaks while a second person runs the film and demo. Give the product the longest slot. Use the [22-second concept film](media/wakilku-social-cut.mp4) as a self-contained insert. Start the film on click with local audio.
+Six minutes on stage, followed by two minutes for questions. One presenter speaks while a second person runs the film and demo. Give the product the longest slot. Use the [30-second Ah Bakes order film](media/wakilku-order-motion.mp4) as a self-contained insert. Start the film on click with local audio.
 
 | Clock | Audience sees | Presenter and operator cues |
 | --- | --- | --- |
 | 0:00–0:25 | A parcel on the counter and a phone lighting up with “Kak, Jumaat boleh hantar ke Subang?” | “Kak Siti has an order to pack. She knows the answer, but she has to put the parcel down to type it. The next customer can ask the same thing in a different chat.” |
 | 0:25–0:50 | **1.29 million MSMEs in Malaysia in 2025**, 96.2% of establishments. | “About a million of those firms are microenterprises. Many already use digital tools to sell. The work behind the counter is less connected.” Keep the national figures and source visible. |
-| 0:50–1:05 | A shop page, customer messages and a packed order. | “A home seller can already answer these questions. The hard part is finding time to copy shop details between tools and repeat the same answers while doing everything else.” Frame this as the workflow the pilot will observe. |
-| 1:05–1:27 | Play the concept film full screen. | Let its own narration and audio play for all 22 seconds. |
+| 0:50–0:57 | A shop page, customer messages and a packed order. | “Watch one pack price travel from the baker’s counter to the buyer’s assistant.” |
+| 0:57–1:27 | Play the Ah Bakes order film full screen. | Give the film all 30 seconds. It shows seller setup, Telegram publication, a confirmed buyer order request and the matching seller report. |
 | 1:27–1:55 | **Set up once.** Existing storefront → private draft → seller review → published shop. | Show the dated Lavaa source in the private directory. Switch to the signed-in fictional Ah Bakes shop and show its exact review. “A seller starts with existing shop facts and chooses what goes public.” |
 | 1:55–2:23 | **Remember Saturday.** Seller confirms one rule, then two customers ask in different languages. Label this a staged delivery example. | Read the Malay rule and point to the same meaning on both customer answers below. “The language can change. The delivery day comes from the seller’s confirmation.” |
 | 2:23–2:45 | **Three ways to shop.** Direct message, link in bio or the buyer’s own assistant. | Walk left to right through the three routes below. “The catalogue supplies the shop facts. When the buyer needs an answer the shop hasn’t published, they can explicitly ask the seller.” Point to the assistant route before opening dot. |
@@ -43,14 +43,14 @@ Before doors open, rehearse on the presenting laptop with the published build. S
 - If the seller workspace is unavailable, show the [captured source detail](../design/audits/evidence/directory-b889e911/detail-1280.png) and the [reviewed public storefront](../design/audits/evidence/final-24c19be0/after-buyer.png). Introduce them as local walkthrough captures.
 - If the presentation dot or venue connection fails, return to the deck’s [published product capture](media/buyer-result.png). Click to enlarge it. **Show withdrawal** displays the [second local rehearsal capture](media/buyer-withdrawn.png) if asked about catalogue changes. Press **Esc** to return to the slide.
 - If the request-to-inbox run fails or the laptop is on a checkout without the inbox, describe the verified loopback receipt and restart check from the [receiver evidence](../packages/marketing/HANDOFF.md#ah-bakes-on-one-machine). Report the stage delivery as unconfirmed unless its receipt matches. The optional shop-flow film illustrates the proposed reply.
-- If the concept film fails, say “Kak Siti tells her assistant that Subang deliveries are Saturday only. The next customer gets the same answer while she packs.” Continue to **Set up once** and open the store directory.
+- If the order film fails, show the [recorded receipt](../video/public/order-demo/receipt.json) and say “The seller sees the same order reference for one RM28 box.” Continue to **Set up once** and open the store directory.
 
 ## Evidence for the presenter
 
 - Malaysia had 1,292,580 micro, small and medium enterprises in 2025, or 96.2% of all establishments. Within the MSME group, 1,000,876 were microenterprises (77.4%). These are national counts. The first proposed pilot is much narrower, with a home seller. [SME Corp Malaysia, citing DOSM](https://smecorp.gov.my/index.php/en/policies/2020-02-11-08-01-24/profile-and-importance-to-the-economy)
 - Use the KRI/MDEC May 2026 paper for the finding about customer-facing digital tools and limited integration behind the scenes. Voice preference and the frequency of repeat questions need seller observation. [KRI/MDEC research](https://www.krinstitute.org/publications/from-survival-to-scale-digital-empowerment-for-malaysias-micro-and-small-enterprises)
 - The 5 December dot rehearsal verified search, image and selection on `zhii_dot`. The T3 check passed 20 buyer tests and separately exercised PostgreSQL publication and replay. The team’s local storefront walkthrough verified the private directory, signed-in seller review and public projection. The seller inbox UI landed in `89fac454` on published `main`. The older local checkout at `f6df244` lacks it. Receiver persistence across restart has local test evidence. Rehearse the dashboard and receipt on the presenting laptop before calling that path live. The cross-machine receiver binding, checkout and verified payment remain pending. [Stage evidence and open handoffs](../proposal/KANBAN.md) · [T3 checks](../proposal/lanes/T3.md#repeat-the-checks)
-- For the Codex close, open the T1 seller-import workstream and its `d5c6989` change. From the repo root, run `python3 primitives/link-import/sample-db/verify.py`. The verifier checks the approved RM28 box of ten, the pending RM30 revision, visibility after withdrawal and two fresh rebuilds. This is a separate SQLite sample. The stage buyer reads the portable approved Ah Bakes snapshot. Codex also ran the buyer checks, captured the before-and-after cards and produced the Remotion film. [Sample and queries](../primitives/link-import/sample-db/README.md) · [Verifier](../primitives/link-import/sample-db/verify.py) · [Film source](../video/src/PhoneFilm.tsx)
+- For the Codex close, open the T1 seller-import workstream and its `d5c6989` change. From the repo root, run `python3 primitives/link-import/sample-db/verify.py`. The verifier checks the approved RM28 box of ten, the pending RM30 revision, visibility after withdrawal and two fresh rebuilds. This is a separate SQLite sample. The stage buyer reads the portable approved Ah Bakes snapshot. Codex also ran the buyer checks, captured the before-and-after cards and produced the Remotion film. [Sample and queries](../primitives/link-import/sample-db/README.md) · [Verifier](../primitives/link-import/sample-db/verify.py) · [Film source](../video/src/OrderDemo.tsx)
 
 ## Judging cues
 
@@ -63,7 +63,7 @@ Use these cues within the existing slots.
 | Novelty | A catalogue makes buyers browse by item. A shop chatbot keeps the conversation in its own channel. Here the buyer can ask in their own assistant and WakilKu supplies seller-approved facts, rechecks terms at selection and calculates a pack-aware budget. |
 | Real-world value | A buyer who needs 12 cookies can immediately see that RM50 falls RM6 short before delivery. The seller can publish the exact terms and receive a confirmed enquiry in the local inbox. Answer accuracy, time saved and fewer interruptions are pilot measures. |
 | Alignment with AI-Native Products & Operations | AI lets buyers express what they want in their own words. The catalogue supplies the facts, code applies pack sizes and prices, and the seller controls publication and handles requests that need a person. |
-| Use of Codex | Show the repeatable SQLite fixture, the price-visibility verifier and its withdrawal and rebuild checks. Codex also ran buyer checks, captured evidence and produced the Remotion concept film. |
+| Use of Codex | Show the repeatable SQLite fixture, the price-visibility verifier and its withdrawal and rebuild checks. Codex also ran buyer checks, captured evidence and produced the Remotion films. |
 
 ## Two-minute Q&A
 
@@ -77,4 +77,4 @@ Use these cues within the existing slots.
 
 ## Optional post-pitch walkthrough
 
-If a judge asks who handles a buyer’s question, play the [40-second shop-flow film](media/wakilku-shop-flow.mp4). Introduce it with “Here’s how a pickup question would get from the buyer’s chat to the shop owner and back.” The 22-second Kak Siti film is the main film in the six-minute presentation.
+If a judge asks who handles a buyer’s question, play the [40-second shop-flow film](media/wakilku-shop-flow.mp4). Introduce it with “Here’s how a pickup question would get from the buyer’s chat to the shop owner and back.” The 30-second Ah Bakes order film plays in the main presentation.

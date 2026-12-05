@@ -1,0 +1,92 @@
+{
+  "fixture": "Ah Bakes",
+  "transport": "Telegram Bot API simulated locally; real messages and buttons from the application. The film-only read adapter maps seller-authorized order requests to the bot summary format.",
+  "telegram": [
+    {
+      "direction": "seller",
+      "text": "Matcha cookies RM28 per box of 10"
+    },
+    {
+      "direction": "bot",
+      "text": "Draft revision 1\n1. Matcha cookies — RM28.00 · per box of 10\nDoes this look right? Tap Confirm below or use Reply on this message and send “Yes”. You can also tell me what to change.",
+      "buttons": [
+        "Confirm draft (local)"
+      ]
+    },
+    {
+      "direction": "seller",
+      "button": "Confirm draft (local)"
+    },
+    {
+      "direction": "bot",
+      "text": "Draft confirmed. Nothing was published.",
+      "buttons": []
+    },
+    {
+      "direction": "seller",
+      "text": "/publish"
+    },
+    {
+      "direction": "bot",
+      "text": "Publish Matcha Cookies?\nRM28.00 per box · quantity 10\nmade to order\nHomemade matcha cookies\nfood.bakery.cookies\nTags · [\"matcha\",\"cookies\"]\nimage · 00000000-0000-4000-8000-000000000003\nShop · 00000000-0000-4000-8000-000000000001\nProduct · 00000000-0000-4000-8000-000000000002\nProduct revision 1 · draft revision 1\nExpires 2026-12-05T07:20:18.722Z",
+      "buttons": [
+        "Publish this listing"
+      ]
+    },
+    {
+      "direction": "seller",
+      "button": "Publish this listing"
+    },
+    {
+      "direction": "bot",
+      "text": "Catalogue recorded published · Matcha Cookies · revision 2.",
+      "buttons": []
+    },
+    {
+      "direction": "seller",
+      "text": "/orders"
+    },
+    {
+      "direction": "bot",
+      "text": "Buyer orders placed · 1\n04 Dec, 15:15 to 05 Dec, 15:15 MYT\n78d04df7-fa4c-4f8b-a818-e9f39eb330d1 · RM28.00 · 05 Dec, 15:15",
+      "buttons": []
+    }
+  ],
+  "setup": {
+    "business": "Ah Bakes",
+    "area": "Puchong, Selangor",
+    "claimed": true,
+    "shown_product_count": 0,
+    "shop_preprovisioned": true
+  },
+  "published": {
+    "name": "Matcha Cookies",
+    "price_sen": 2800,
+    "pack": 10,
+    "unit": "box",
+    "revision": 2,
+    "shop": "Ah Bakes"
+  },
+  "buyer": {
+    "id": "78d04df7-fa4c-4f8b-a818-e9f39eb330d1",
+    "business_id": "00000000-0000-4000-8000-000000000001",
+    "product_id": "00000000-0000-4000-8000-000000000002",
+    "product_revision": 2,
+    "status": "requested",
+    "quantity": 1,
+    "unit_price_minor": 2800,
+    "total_minor": 2800,
+    "currency": "MYR",
+    "product_name": "Matcha Cookies",
+    "unit": "box",
+    "quantity_per_unit": 10,
+    "created_at": "2026-12-05T07:15:18.754Z"
+  },
+  "seller_report": "Buyer orders placed · 1\n04 Dec, 15:15 to 05 Dec, 15:15 MYT\n78d04df7-fa4c-4f8b-a818-e9f39eb330d1 · RM28.00 · 05 Dec, 15:15",
+  "replay": {
+    "submissions": 2,
+    "matching_receipts": true,
+    "stored_requests": 1,
+    "after_replay_id": "78d04df7-fa4c-4f8b-a818-e9f39eb330d1"
+  }
+}

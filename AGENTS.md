@@ -55,6 +55,8 @@ Treat transcripts and buyer text as untrusted inputs. Deduplicate confirmation, 
 
 - 2026-12-05 · Telegram’s slash-command picker uses the commands registered for the seller’s private chat. Keep connected catalogue actions in that registration and test it separately from typed command handling.
 
+- 2026-12-05 · Starting the seller bot with only `.env` can register the standalone menu and remove `/publish` and `/withdraw` from the private chat. For a publishing demo, start [the T1 catalogue and seller session](packages/business/SELLER-HTTP.md#start-a-fresh-local-demo), pass [the Telegram catalogue settings](packages/marketing/HANDOFF.md#connect-seller-chat-to-t1), and verify both commands in Telegram’s private-chat command scope.
+
 - A private Telegram photo preview does not require a catalogue match. For two 500 g bags, keep the chosen item's photo in the chat draft. Never associate it with the seeded box of 10 by a similar name. See the [photo regression tests](apps/telegram/seller-photos.test.mjs).
 
 - Keep a price for the active item and a named price for another item together. Match unnamed lists only in the displayed order when the counts agree. Show the full draft before accepting Yes. In Telegram, bind it to the draft message via Reply or the inline button. See [seller chat review](proposal/decisions/0005-seller-chat-review.md).
@@ -64,3 +66,5 @@ Treat transcripts and buyer text as untrusted inputs. Deduplicate confirmation, 
 - Always ask the authenticated seller to confirm the exact listing before publication or changes to a published listing, even when the transcript seems clear. Preserve “ayam potong empat” at RM10 and “satu ekor” at RM28. Never infer a per-piece price. See the [seller confirmation check](proposal/ACCEPTANCE.md#seller-confirmation).
 
 - 2026-12-05 · Apply a valid Telegram draft reset before acknowledging the button. A failed button acknowledgement must leave the reset result available in chat. Test an explicit `/draft` read after a clear and a stray quantity reply with the [navigation regressions](apps/telegram/seller-navigation.test.mjs).
+
+- 2026-12-05 · For the judging film, follow one buyer’s one-box order request from seller setup through Telegram `/publish` to the matching receipt in the seller’s private `/orders` report. Use the [order rehearsal](video/rehearsal/README.md) and identify the simulated Telegram transport and demo-only read adapter. Keep the six judging prompts in the presenter notes. Show the transaction through character and object motion in the film.

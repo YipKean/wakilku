@@ -1,4 +1,22 @@
-# WakilKu phone film
+# WakilKu pitch films
+
+## Current judging film
+
+[Play the 30-second order demonstration](../pitch/media/wakilku-order-motion.mp4). This animated bakery short follows one request. The [presenter notes](../pitch/judging-flow.md) map its action to all six judging questions. The seller claims Ah Bakes and publishes through Telegram. A buyer requests one RM28 box through the storefront API. The seller's private `/orders` command returns the matching reference.
+
+[Composition](src/OrderDemo.tsx) · [English captions](../pitch/media/wakilku-order-demo.en.vtt) · [Recording and local runner](rehearsal/README.md). The illustrated counter, phone and receipt printer replay the recorded transaction. The Telegram dialogue comes from the actual bot handlers over simulated transport. A film-only adapter maps the real seller-authorized read to the bot's summary format. The receipt is a request. Payment was not verified.
+
+Run `npm ci` and `npm run render:order` in this directory. The soundtrack is bundled. To regenerate it with local synthetic voices on macOS, run `python3 sound/make_order_demo.py` with FFmpeg installed, then `python3 sound/make_motion_mix.py` to add the packing, phone and printer sounds.
+
+## Earlier 30-second campaign and budget film
+
+[Play the Ah Bakes workflow](../pitch/media/wakilku-workflow.mp4). The buyer asks at 0:00. At 0:04 the seller reviews RM28 for a box of ten. At 0:11 she edits a caption and approves it for manual export. At 0:18 the buyer finds the listing. At 0:24 the budget check gives 20 cookies for RM56 before delivery.
+
+[Remotion composition](src/WorkflowFilm.tsx) · [English captions](../pitch/media/wakilku-workflow.en.vtt) · [Downloaded caption export](public/workflow/campaign-export.txt). The review and campaign images came from the local fictional seller app. The storefront and buyer images are separate local rehearsal captures. The edit does not depict a live sync or a social post. The soundtrack combines synthetic English voices and an original score.
+
+From this directory, install with `npm ci` and render with `npm run render:workflow`. The mix is bundled. To regenerate it on macOS with FFmpeg installed, run `python3 sound/make_workflow.py`.
+
+## Earlier phone concept film
 
 Open the [bundled MP4](../pitch/media/wakilku-social-cut.mp4) to review the 22-second cut. A fresh render is written to `out/wakilku-phone.mp4`. The editable Remotion composition is `WakilKu-Phone`, 1920 × 1080 at 30 fps. It follows one delivery question from a customer's phone to a seller-confirmed Saturday rule. Instagram story replies and a WhatsApp conversation illustrate the seller’s usual inboxes. After the WhatsApp question, “Now with WakilKu.” wipes onto the screen before the Telegram seller-bot scene. All messages are fictional.
 
@@ -18,7 +36,7 @@ One synthetic narrator follows Kak Siti through a delivery question, her decisio
 
 [Watch the 40-second proposed journey](../pitch/media/wakilku-shop-flow.mp4). Mei asks about Saturday pickup. Follow Ah Bakes from the owner’s private chat to the published storefront, then follow the buyer’s consented question to the shop bot and back. The shop bot asks the owner when the storefront lacks the answer. The pickup time and cross-chat exchange are illustrative. The three customer entry points in the proposal are direct messages, a bio link and a buyer assistant. This film follows the bio link into ChatGPT.
 
-Render with `npx remotion render src/index.ts WakilKu-ShopFlow out/wakilku-shop-flow.mp4` from this directory. The stage deck has a separate 22-second slot.
+Render with `npx remotion render src/index.ts WakilKu-ShopFlow out/wakilku-shop-flow.mp4` from this directory. The stage deck has a separate 30-second slot.
 
 ## Three-pillar variant
 

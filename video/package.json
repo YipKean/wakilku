@@ -5,6 +5,8 @@
   "scripts": {
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts WakilKu-Phone out/wakilku-phone.mp4",
+    "render:order": "remotion render src/index.ts WakilKu-OrderDemo ../pitch/media/wakilku-order-motion.mp4 --crf=17",
+    "render:workflow": "remotion render src/index.ts WakilKu-Workflow ../pitch/media/wakilku-workflow.mp4 --crf=18",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
