@@ -1,6 +1,8 @@
 # 0002 · OpenAI Decisions before the agent
 
-**Status** — Isolated server adapter implemented. Channel wiring, policy thresholds and production rollout proposed. T2 owns the code. No public endpoint, browser key, live call or production enforcement.
+**Status** — T2 maintains the server adapter. The online web and Telegram seller demos call it in process. Local services can call the authenticated [Decision API](../../packages/ai-core/server/DECISION-API.md). Production rollout and threshold calibration remain open.
+
+**5 December 2026 · v2.** Hold recognizable credential and contact patterns locally before sending evidence to the provider. The HTTP endpoint derives source from a service credential and returns a route, reason code and policy version. The web and Telegram seller handlers distinguish policy blocks, requests to rephrase and provider failures. The adapter, HTTP and seller channel suites cover these paths.
 
 ## What it decides
 

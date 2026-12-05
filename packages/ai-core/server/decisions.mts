@@ -4,9 +4,18 @@ export type Scores = { prompt_injection: number; commerce_abuse: number };
 export type Screen =
   | { route: "continue_untrusted"; scores: Scores }
   | { route: "hold" | "block"; scores: Scores }
-  | { route: "hold"; reason: "invalid_input" | "unconfigured" | "unavailable" | "invalid_response" };
+  | { route: "hold"; reason: "invalid_input" | "sensitive_input" | "unconfigured" | "unavailable" | "invalid_response" };
 
-export const policyVersion = "wakilku-screen-v1";
+export const policyVersion = "wakilku-screen-v2";
+// Common contact and credential formats in seller text and catalogue copy.
+// Callers still minimise input before screening. A pattern miss does not prove it is public.
+const privatePatterns = [
+  /[\w.+-]{1,64}@[\w.-]{1,253}\.[a-z]{2,63}/i,
+  /(?<![\d\w])(?:\+?60[ -]?|0)1\d[ -]?\d{3,4}[ -]?\d{4}(?!\d)/,
+  /\b(?:sk-[\w-]{16,}|Bearer\s+[A-Za-z0-9._~+/=-]{12,})/i,
+  /\b\d{5,16}:[A-Za-z0-9_-]{20,}/,
+  /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/,
+];
 const endpoint = "https://api.openai.com/v1/decisions";
 const model = "gpt-6-luna";
 // Provisional until evaluated on labelled local examples.
@@ -54,6 +63,7 @@ export function createScreen(apiKey: string | undefined, send: typeof fetch = fe
         typeof text !== "string" || text.length > 8000 || !text.trim()) {
       return { route: "hold", reason: "invalid_input" };
     }
+    if (privatePatterns.some(pattern => pattern.test(text))) return { route: "hold", reason: "sensitive_input" };
     if (!apiKey?.trim()) return { route: "hold", reason: "unconfigured" };
 
     try {
@@ -80,6 +90,15 @@ export function createScreen(apiKey: string | undefined, send: typeof fetch = fe
       return { route: "hold", reason: error instanceof SyntaxError ? "invalid_response" : "unavailable" };
     }
   };
+}
+
+export function summariseDecision(decision: Screen) {
+  const reason = "reason" in decision ? decision.reason : {
+    continue_untrusted: "below_threshold",
+    hold: "risk_uncertain",
+    block: "risk_high",
+  }[decision.route];
+  return { policy_version: policyVersion, route: decision.route, reason_code: reason };
 }
 
 // Bind handlers server-side. External data goes only to a tool-free extractor.

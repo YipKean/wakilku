@@ -1,4 +1,5 @@
 import { createScreen } from "../ai-core/server/decisions.mts";
+import { DemoError } from "./turn.mjs";
 
 const fields = {
   name: { type: ["string", "null"] },
@@ -70,7 +71,13 @@ export function createProvider(key, send = fetch) {
   return {
     async check(input) {
       const decision = await screen("seller", input);
-      if (decision.route !== "continue_untrusted") throw new Error("screen_stopped");
+      if (decision.route === "continue_untrusted") return;
+      if (decision.route === "block") throw new DemoError(403, "I can only help with your listing here.");
+      if (decision.reason === "sensitive_input") {
+        throw new DemoError(422, "Remove contact details and credentials from the message or draft, then try again.");
+      }
+      if (decision.scores) throw new DemoError(422, "Please rephrase the listing detail you want to add or change.");
+      throw new DemoError(502, "Screening is unavailable. Try again later or use offline mode.");
     },
 
     async extract(input) {

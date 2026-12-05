@@ -1,5 +1,7 @@
 # WakilKu
 
+The local Decision API screens seller, buyer and imported text for prompt injection and commerce-policy bypasses. Start it and try a request with the [Decision API guide](packages/ai-core/server/DECISION-API.md).
+
 Run the [local seller demo](packages/seller-agent/README.md) with Node 24. Chat drafts stay in memory. The import and buyer walkthrough uses a fictional catalogue.
 
 The [ChatGPT dot buyer demo](packages/buyer-agent/README.md) runs locally as a read-only MCP plugin. It uses the fictional catalogue fixtures.

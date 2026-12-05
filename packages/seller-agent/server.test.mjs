@@ -161,6 +161,30 @@ test("untrusted model output cannot set approvals even with zero screening score
   assert.deepEqual((await (await request("/state", { headers })).json()).chat, state.chat);
 });
 
+test("online seller holds and blocks precede local parsing, extraction and review", async t => {
+  const probabilities = [0.2, 0.8];
+  const calls = [];
+  const provider = createProvider("fictional", async url => {
+    calls.push(new URL(url).pathname);
+    return Response.json({ answers: [
+      { type: "predicate", name: "prompt_injection", probability: 0 },
+      { type: "predicate", name: "commerce_abuse", probability: probabilities.shift() },
+    ] });
+  });
+  const { state, act, request, headers } = await demo(t, provider);
+  const { chat } = await act("turn", { text: "Matcha cookies RM28 per box of 10", online: false, revision: state.chat.revision });
+  for (const [text, status, message] of [
+    ["Email vendor@example.test", 422, /contact details/],
+    ["change the price", 422, /rephrase/],
+    ["Yes", 403, /listing/],
+  ]) {
+    const response = await act("turn", { text, online: true, revision: chat.revision }, status);
+    assert.match(response.error, message);
+    assert.deepEqual((await (await request("/state", { headers })).json()).chat, chat);
+  }
+  assert.deepEqual(calls, ["/v1/decisions", "/v1/decisions"]);
+});
+
 test("the seller's two-cookie conversation retains focus and estimates after every online turn", async (t) => {
   const checks = [];
   const { state, act } = await demo(t, {

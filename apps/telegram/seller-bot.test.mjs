@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSellerBot, parseSellerId } from "./seller-bot.mjs";
+import { createProvider } from "../../packages/seller-agent/openai.mjs";
 
 const token = `123456:${"x".repeat(32)}`;
 const sellerId = 7654321;
@@ -43,6 +44,31 @@ test("configuration requires a valid bot token and positive numeric seller id", 
     assert.throws(() => parseSellerId(value), /invalid_configuration/);
   assert.throws(() => createSellerBot({ token: "bad", sellerId }), /invalid_configuration/);
   assert.throws(() => createSellerBot({ token, sellerId: 0 }), /invalid_configuration/);
+});
+
+test("the private seller bot holds credentials locally and distinguishes a block from an outage", async () => {
+  const api = fakeApi();
+  const calls = [];
+  const provider = createProvider("fictional", async url => {
+    calls.push(new URL(url).pathname);
+    if (calls.length === 2) return new Response(null, { status: 503 });
+    return Response.json({ answers: [
+      { type: "predicate", name: "prompt_injection", probability: 0.8 },
+      { type: "predicate", name: "commerce_abuse", probability: 0 },
+    ] });
+  });
+  const bot = createSellerBot({ token, sellerId, fetchImpl: api.fetchImpl, provider });
+  const say = async (id, text) => {
+    await bot.handleUpdate(update(id, privateMessage(id, text)));
+    return api.calls.at(-1).body.text;
+  };
+  await say(1, "/online");
+  assert.match(await say(2, token), /Remove contact details and credentials/);
+  assert.deepEqual(calls, []);
+  assert.match(await say(3, "Add cookies"), /only help with your listing/);
+  assert.match(await say(4, "Add cookies"), /Screening is unavailable/);
+  assert.deepEqual(calls, ["/v1/decisions", "/v1/decisions"]);
+  assert.doesNotMatch(await say(5, "/draft"), /cookies/i);
 });
 
 test("private seller demo defaults offline and reoffers the draft after a bare Yes", async () => {

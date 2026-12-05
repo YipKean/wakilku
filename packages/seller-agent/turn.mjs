@@ -82,7 +82,8 @@ export async function sellerTurn(chat, provider, { text, online, revision }) {
   if (input.length > 8000) throw new DemoError(400, "Shorten your message or edit the draft directly.");
   try {
     await provider.check(input);
-  } catch {
+  } catch (error) {
+    if (error instanceof DemoError) throw error;
     throw new DemoError(
       502,
       "OpenAI could not clear this message. Your draft is unchanged. Try rephrasing it.",
