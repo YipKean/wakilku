@@ -91,12 +91,11 @@ Every tool call fetches the configured address and validates the returned shop a
 
 If Yi Hong supplies a file, set `WAKILKU_CATALOGUE_MODE=export`, `WAKILKU_CATALOGUE_FILE` and the same `WAKILKU_BUSINESS_ID`. The server reopens and validates the file against the same published DTO on every request. Replace the file atomically when the seller sends a new snapshot. A snapshot reflects its export time.
 
-The presentation dot uses [Yi Hong’s published Ah Bakes snapshot](../../output/buyer-handoff/ah-bakes-published.json). After building the business package above, run this from the repository root to serve the same shop:
+The presentation dot uses [Yi Hong’s portable SQLite database](../../assets/catalogue-library/wakilku.sqlite). Its published Ah Bakes records come from the [seller-reviewed JSON handoff](../../output/buyer-handoff/ah-bakes-published.json). Both contain the same product IDs, pack sizes and media references. After building T1’s validator above, run this from the repository root to serve the same shop:
 
 ```sh
-WAKILKU_CATALOGUE_MODE=export \
-WAKILKU_CATALOGUE_FILE="$PWD/output/buyer-handoff/ah-bakes-published.json" \
-WAKILKU_BUSINESS_ID=00000000-0000-4000-8000-000000000001 \
+WAKILKU_CATALOGUE_DB="$PWD/assets/catalogue-library/wakilku.sqlite" \
+WAKILKU_SHOP_ID=00000000-0000-4000-8000-000000000001 \
 node packages/buyer-agent/server.mjs
 ```
 

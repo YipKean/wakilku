@@ -1,14 +1,20 @@
 import assert from "node:assert/strict";
-import { access, copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { readCatalogue, search, productDetails, sellerProfile, sellerContact } from "./catalogue.mjs";
 import { sampleDatabase } from "./sqlite-catalogue.mjs";
+import { pictureResult } from "./picture-card.mjs";
+import { buyerReply } from "./replies.mjs";
 
 const product = "22222222-2222-4222-8222-222222222222";
 const shop = "11111111-1111-4111-8111-111111111111";
+const portable = fileURLToPath(new URL("../../assets/catalogue-library/wakilku.sqlite", import.meta.url));
+const handoff = new URL("../../output/buyer-handoff/ah-bakes-published.json", import.meta.url);
+const publishedShop = "00000000-0000-4000-8000-000000000001";
 
 test("default source is the approved SQLite view, including when a rehearsal file exists", async () => {
   const current = await readCatalogue({});
@@ -24,6 +30,43 @@ test("default source is the approved SQLite view, including when a rehearsal fil
   assert.deepEqual(sellerContact(current, { product_id: product, channel: "instagram", buyer_request: "Instagram?" }), { status: "unavailable" });
   assert.doesNotMatch(JSON.stringify(current), /3000|pending_review|ah-bakes\.example|source_url/);
   assert.deepEqual((await readCatalogue({ WAKILKU_SHOP_ID: "another-shop" })).products, []);
+});
+
+test("portable SQLite reproduces the complete approved JSON and the same buyer card bytes", async () => {
+  const json = JSON.parse(await readFile(handoff, "utf8"));
+  const current = await readCatalogue({ WAKILKU_CATALOGUE_DB: portable, WAKILKU_SHOP_ID: publishedShop });
+  assert.deepEqual(current, json);
+
+  const args = { query: "matcha" };
+  async function card(catalogue) {
+    const result = { demo: true, products: search(catalogue, args) };
+    return pictureResult(result, args, buyerReply(result), catalogue);
+  }
+  const expected = await card(json);
+  assert.ok(expected.content.some(block => block.type === "image" && block.mimeType === "image/jpeg"));
+  assert.deepEqual(await card(current), expected);
+});
+
+test("portable SQLite scopes the shop, validates the public DTO and rechecks withdrawals", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "wakilku-portable-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const path = join(dir, "snapshot.sqlite");
+  await copyFile(portable, path);
+  const env = { WAKILKU_CATALOGUE_DB: path, WAKILKU_SHOP_ID: publishedShop };
+  const empty = { businesses: [], products: [] };
+  assert.deepEqual(await readCatalogue({ ...env, WAKILKU_SHOP_ID: shop }), empty);
+  const before = await readCatalogue(env);
+  const item = before.products[0];
+  const db = new DatabaseSync(path);
+  t.after(() => db.close());
+  db.prepare("UPDATE published_products SET product = json_set(product, '$.private_note', 'hidden') WHERE id = ?").run(item.id);
+  await assert.rejects(readCatalogue(env), /invalid_public_catalogue/);
+  db.prepare("DELETE FROM published_products WHERE id = ?").run(item.id);
+  const withdrawn = await readCatalogue(env);
+  assert.deepEqual(withdrawn, { businesses: before.businesses, products: [] });
+  assert.deepEqual(productDetails(withdrawn, { product_ids: [item.id] }), [{ product_id: item.id, status: "unavailable" }]);
+  db.prepare("DELETE FROM published_businesses WHERE id = ?").run(publishedShop);
+  assert.deepEqual(await readCatalogue(env), empty);
 });
 
 test("configured SQLite wins over rehearsal, rechecks withdrawals and never creates a missing file", async t => {
