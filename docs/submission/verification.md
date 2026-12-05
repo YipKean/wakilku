@@ -8,7 +8,7 @@ On 5 December 2026, the submission ran on one Mac with Node 26.13.1, PostgreSQL 
 | --- | --- |
 | Seller publication | A private seed was absent from buyer reads. The seller reviewed the exact RM28 box of ten, confirmed publication and retried with the original key. The retry returned the existing result. |
 | Product image | The original published seed had a legacy media ID with no image bytes. The operator staged the bundled illustration, reviewed it, explicitly withdrew and republished the exact fictional listing. The public JPEG and the image inside the MCP shortlist came from the same approved asset. The image itself says “Demo illustration.” |
-| Buyer discovery | A real local MCP client found the published item, selected it and opened its product page. Twelve pieces required two whole boxes and RM56 before delivery. Selection alone produced no enquiry. |
+| Buyer discovery | A real local MCP client found the published item, selected it and opened its product page. Twelve pieces required two whole boxes and RM56 before delivery, RM6 over the buyer’s RM50 budget. Selection alone produced no enquiry. |
 | Pickup enquiry | An explicit pickup request committed one shop-scoped SQLite receipt. Replaying the same ID returned its receipt. The authenticated seller could read and mark it handled. |
 | Guest order request | The buyer reviewed two boxes, provided fictional contact details and confirmed RM56. The guest and the owning seller could open the receipt. The seller list omitted contact details. Replaying after a lost HTTP acknowledgement produced one request. |
 | Restart | The application processes were stopped and restarted against the same Postgres volume and SQLite file. A fresh seller login could retrieve the published product, original order request and original handling timestamp. |
@@ -32,7 +32,7 @@ On 5 December 2026, the submission ran on one Mac with Node 26.13.1, PostgreSQL 
 | `bash ops/submission/telegram.sh check` | The connected local receiver authenticated the pickup worker configuration. |
 | `npm run typecheck --prefix video` | The merged video compositions passed TypeScript. The pitch deck's embedded local image and video paths resolved. |
 
-The release rehearsal on 5 December returned listing revision **4**, enquiry `726257df-de46-4742-a4e1-7ae4c9003ec3` and order request `ba2f7bfd-e611-4445-86d5-089df5e1c6ed`, totalling **5600 sen**. These references belong to the local fictional database on the presentation Mac. A fresh checkout generates its own.
+The release rehearsal on 5 December returned listing revision **4**, enquiry `7d0c0f93-9cdb-48a1-8ad4-6b190dbbd84a` and order request `4addb3be-3c48-4a92-9958-f69cc7b0ff14`, totalling **5600 sen**. These references belong to the local fictional database on the presentation Mac. A fresh checkout generates its own.
 
 See the [runbook](../../ops/submission/README.md), [portable browser checks](../../apps/local-storefront/README.md) and [source and storage diagrams](diagrams.md).
 

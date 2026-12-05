@@ -69,7 +69,7 @@ async function publishedListing(cookie) {
 
 async function run(cookie) {
   const item = await publishedListing(cookie);
-  const buyer = await runBuyerJourney({ productId: item.id, query: "matcha cookies" });
+  const buyer = await runBuyerJourney({ productId: item.id, query: "matcha cookies", area: "Puchong", pieces: 12, budgetSen: 5000 });
   assert.equal(buyer.subtotal_sen, 5600);
   console.log("PASS MCP search → select → two boxes at RM56 → consented pickup enquiry and retry");
   const { data: inbox } = await api("/api/enquiries", { cookie });
