@@ -1,0 +1,77 @@
+[
+  {
+    "dataset_id": "chocolate-concierge",
+    "source_url": "https://chocconcierge.com/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://instagram.com/chocconcierge"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://facebook.com/chocconcierge"
+      }
+    ]
+  },
+  {
+    "dataset_id": "benns-ethicoa",
+    "source_url": "https://shop.bennsethicoa.com/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/bennsethicoa"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/bennsethicoa.my"
+      }
+    ]
+  },
+  {
+    "dataset_id": "pestle-mortar",
+    "source_url": "https://pestlemortarclothing.com/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://instagram.com/pestlemortarclothing"
+      }
+    ]
+  },
+  {
+    "dataset_id": "machino",
+    "source_url": "https://machino.com.my/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/itsmachino/"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/itsmachino"
+      }
+    ]
+  },
+  {
+    "dataset_id": "innisfree-my",
+    "source_url": "https://innisfree.my/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/innisfree_malaysia/"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/innisfreeMYS"
+      }
+    ]
+  }
+]

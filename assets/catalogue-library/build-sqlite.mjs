@@ -16,15 +16,18 @@ try {
     BEGIN;
     CREATE TABLE stores (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, storefront_url TEXT NOT NULL UNIQUE,
-      locality TEXT, checked_on TEXT NOT NULL, currency TEXT NOT NULL CHECK(currency='MYR')
+      locality TEXT, checked_on TEXT NOT NULL, currency TEXT NOT NULL CHECK(currency='MYR'),
+      verification_status TEXT NOT NULL DEFAULT 'unverified' CHECK(verification_status='unverified')
     ) STRICT;
     CREATE TABLE store_products (
       source_url TEXT PRIMARY KEY, store_id TEXT NOT NULL REFERENCES stores(id),
-      name TEXT NOT NULL, sale_unit TEXT, price_sen INTEGER CHECK(price_sen >= 0)
+      name TEXT NOT NULL, sale_unit TEXT, price_sen INTEGER CHECK(price_sen >= 0),
+      available INTEGER CHECK(available IN (0,1)), image_url TEXT
     ) STRICT;
     CREATE TABLE product_variants (
       product_url TEXT NOT NULL REFERENCES store_products(source_url), name TEXT NOT NULL,
-      price_sen INTEGER NOT NULL CHECK(price_sen >= 0), PRIMARY KEY(product_url, name)
+      price_sen INTEGER NOT NULL CHECK(price_sen >= 0), available INTEGER CHECK(available IN (0,1)),
+      source_variant_id TEXT, options_json TEXT CHECK(options_json IS NULL OR json_valid(options_json)), PRIMARY KEY(product_url, name)
     ) STRICT;
     CREATE TABLE store_links (
       store_id TEXT NOT NULL REFERENCES stores(id), position INTEGER NOT NULL,
@@ -50,19 +53,23 @@ try {
              j.value->>'kind' AS kind, j.value->>'url' AS url
       FROM published_businesses b, json_each(b.profile,'$.links') j;
   `);
-  const store = db.prepare('INSERT INTO stores VALUES(?,?,?,?,?,?)');
-  const product = db.prepare('INSERT INTO store_products VALUES(?,?,?,?,?)');
-  const variant = db.prepare('INSERT INTO product_variants VALUES(?,?,?)');
+  const store = db.prepare('INSERT INTO stores(id,name,storefront_url,locality,checked_on,currency) VALUES(?,?,?,?,?,?)');
+  const product = db.prepare('INSERT INTO store_products VALUES(?,?,?,?,?,?,?)');
+  const variant = db.prepare('INSERT INTO product_variants VALUES(?,?,?,?,?,?)');
   const link = db.prepare('INSERT INTO store_links VALUES(?,?,?,?,?,?)');
-  const batches = ['food', 'retail'];
+  const batches = ['food', 'retail', 'storefront-scrape'];
   const records = [{ dataset_id: 'lavaa', observation: read('seller-sources/lavaa.json') },
     ...batches.flatMap(batch => read('seller-sources/' + batch + '-stores.json'))];
   for (const { dataset_id, observation: o } of records) {
     assert.equal(o.wakilku_seller_confirmation, null);
     store.run(dataset_id, o.storefront_name, o.storefront_url, o.locality_as_listed, o.source_checked_on, o.currency);
     for (const p of o.products) {
-      product.run(p.source_url, dataset_id, p.name, p.source_unit, p.price_minor ?? null);
-      for (const v of p.variants ?? []) variant.run(p.source_url, v.name, v.price_minor);
+      product.run(p.source_url, dataset_id, p.name, p.source_unit, p.price_minor ?? null,
+        p.available == null ? null : Number(p.available), p.image_url ?? null);
+      for (const v of p.variants ?? []) {
+        variant.run(p.source_url, v.name, v.price_minor, v.available == null ? null : Number(v.available),
+          v.source_variant_id ?? null, v.options ? JSON.stringify(v.options) : null);
+      }
     }
   }
   for (const batch of batches) {

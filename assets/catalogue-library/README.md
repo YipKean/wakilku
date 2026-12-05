@@ -36,6 +36,8 @@ Run `python3 assets/catalogue-library/validate.py` from the repository root in a
 
 Open [wakilku.sqlite](wakilku.sqlite) offline. The `stores`, `store_products`, `product_variants` and `store_links` tables contain publicly observed merchant facts with their source URLs. Amounts are MYR sen. A null sale unit means the source did not specify it. Products priced by variant have their prices in `product_variants`.
 
+For the five shops in the storefront scrape, `product_variants` includes every named option in the shop’s public product listings, including sold-out options. Join `product_variants.product_url` to `store_products.source_url`. Each variant records its source ID, option names and values in `options_json`, price in sen, and the observed availability (1 or 0). Earlier records can have null availability.
+
 The separate `published_catalogue` and `published_links` views use the seller-confirmed Ah Bakes demo export. Anyone holding the file can inspect every table. This is a snapshot, so later edits and withdrawals require a fresh export and rebuild.
 
 From the repository root, with Node 24:
