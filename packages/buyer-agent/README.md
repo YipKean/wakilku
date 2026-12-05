@@ -39,6 +39,10 @@ Run the commands below from a second terminal in this directory.
 
 The rehearsal commands replace only this package’s ignored `.demo/catalogue.json`. With no rehearsal file, the adapter reads the team's canonical fictional fixtures and adds one simulated Instagram destination. No tool writes buyer records. No buyer identity, referral, checkout or payment is captured.
 
+## Product cards
+
+Search and product-detail results include a ChatGPT-compatible card resource. A card shows the current price, pack size, availability, shop and service area. The fictional Matcha Cookies fixture has a labelled demo illustration. Seller exports use the catalogue fields alone. Other MCP clients can read the same results as structured data or text. Refresh the registered tools in ChatGPT after updating the server, then try “Use WakilKu to show product cards for biskut near Puchong under RM30.”
+
 ## Tool contract
 
 - `search_products(query, area?, max_price_sen?)` accepts product or shop keywords, an optional service area and an inclusive unit-price ceiling. “biskut” matches “cookies”. Results include product and business IDs, price in sen, currency, unit, pack size and availability. Both the shop and product must be published.

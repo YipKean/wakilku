@@ -60,8 +60,27 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   const tools = (await client.listTools()).tools;
   assert.deepEqual(tools.map(tool => tool.name).sort(), ["get_product_details", "get_seller_contact", "get_seller_profile", "search_products"]);
   assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
+  const uri = "ui://wakilku/product-cards-v1.html";
+  for (const tool of tools) {
+    if (["search_products", "get_product_details"].includes(tool.name)) {
+      assert.equal(tool._meta.ui.resourceUri, uri);
+      assert.equal(tool._meta["openai/outputTemplate"], uri);
+    } else {
+      assert.equal(tool._meta?.ui?.resourceUri, undefined);
+    }
+  }
+  const { resources } = await client.listResources();
+  assert.ok(resources.some(r => r.uri === uri && r.mimeType === "text/html;profile=mcp-app"));
+  const [widget] = (await client.readResource({ uri })).contents;
+  assert.equal(widget.uri, uri);
+  assert.equal(widget.mimeType, "text/html;profile=mcp-app");
+  assert.match(widget.text, /<!doctype html>/i);
+  assert.match(widget.text, /data:image\/png;base64,/);
+  assert.doesNotMatch(widget.text, /__WAKILKU_ICON__/);
   const call = (name, args) => client.callTool({ name, arguments: args });
-  assert.equal((await call("search_products", lookup)).structuredContent.products[0].product_id, product_id);
+  const searchResult = await call("search_products", lookup);
+  assert.equal(searchResult.structuredContent.products[0].product_id, product_id);
+  assert.deepEqual(JSON.parse(searchResult.content[0].text), searchResult.structuredContent);
   assert.equal((await call("get_seller_contact", contact)).structuredContent.status, "available");
   assert.equal((await call("search_products", { query: "cookies", max_price_sen: -1 })).isError, true);
   const browse = (await call("search_products", { business_id: snapshot.businesses[0].id, availability: "in_stock" })).structuredContent.products;

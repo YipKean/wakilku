@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WakilKu catalogue</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ink: light-dark(#203732, #f2f1e9);
+      --muted: light-dark(#53665f, #b4c5bb);
+      --line: light-dark(#d8dfd4, #3c4d44);
+      --accent: light-dark(#153f39, #ffe7b3);
+      --paper: light-dark(#f8f8f1, #17251f);
+      --card: light-dark(#fffefa, #202f28);
+      font: 15px/1.45 "DM Sans", system-ui, sans-serif;
+      color: var(--ink);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { padding: clamp(14px, 3.5vw, 26px); background: var(--paper); border: 1px solid var(--line); border-radius: 18px; }
+    header { display: flex; align-items: center; gap: 11px; }
+    header img { width: 38px; height: 38px; border-radius: 10px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 1.25rem; letter-spacing: -.035em; }
+    #count { margin-left: auto; color: var(--muted); font-size: .8rem; text-align: right; }
+    #notice { color: var(--muted); padding-top: 16px; }
+    ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+    ul:empty { display: none; }
+    li { min-width: 0; padding: 17px; background: var(--card); border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column; }
+    li > * { overflow-wrap: anywhere; }
+    .art { position: relative; margin: -17px -17px 15px; }
+    .art img { display: block; width: 100%; height: clamp(135px, 29vw, 206px); object-fit: cover; border-radius: 12px 12px 0 0; }
+    .art figcaption { position: absolute; bottom: 8px; right: 9px; font-size: .69rem; padding: 2px 6px; border-radius: 4px; background: #fff8e8; color: #334638; }
+    h2 { font-size: 1.15rem; line-height: 1.25; letter-spacing: -.035em; }
+    .seller, .pack { color: var(--muted); font-size: .84rem; }
+    .seller { margin: 5px 0 16px; }
+    .price { display: flex; flex-wrap: wrap; gap: .42em; align-items: baseline; margin-top: auto; }
+    .amount { color: var(--accent); font: 600 1.55rem/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+    .status { align-self: flex-start; margin-top: 12px; padding: 3px 9px; background: light-dark(#edf1e9,#2b3c30); color: var(--muted); border-radius: 99px; font-size: .75rem; }
+    .status.in_stock { background: light-dark(#e4f1df,#30462f); color: light-dark(#285c2b,#d2edc9); }
+    .status.made_to_order { background: light-dark(#fff1cf,#463b25); color: light-dark(#725019,#f2d897); }
+    @media (max-width: 430px) { li { padding: 14px; } .art { margin: -14px -14px 12px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="__WAKILKU_ICON__" alt="" width="38" height="38">
+      <h1>WakilKu</h1>
+      <span id="count"></span>
+    </header>
+    <p id="notice" role="status">Loading the catalogue…</p>
+    <ul id="products" aria-label="Catalogue products"></ul>
+  </main>
+  <script>
+    const list = document.getElementById("products");
+    const notice = document.getElementById("notice");
+    const count = document.getElementById("count");
+    const statusLabels = {
+      in_stock: "In stock", out_of_stock: "Out of stock",
+      made_to_order: "Made to order", unknown: "Availability unconfirmed"
+    };
+    const priceFormat = new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" });
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    }
+
+    const demoArt = "__MATCHA_DEMO_ART__";
+    function card(product) {
+      const item = document.createElement("li");
+      if (demoArt && product.product_id === "00000000-0000-4000-8000-000000000002" && product.name === "Matcha Cookies") {
+        const figure = element("figure", "art", "");
+        const image = document.createElement("img");
+        image.alt = "Illustration of green matcha cookies";
+        image.src = demoArt;
+        figure.append(image, element("figcaption", "", "Demo illustration"));
+        item.append(figure);
+      }
+      item.append(element("h2", "", product.name));
+      const seller = [product.seller, product.service_area].filter(value => typeof value === "string" && value);
+      if (seller.length) item.append(element("p", "seller", seller.join(" · ")));
+      const price = element("p", "price", "");
+      const validPrice = Number.isSafeInteger(product.price_minor) && product.price_minor >= 0 && product.currency === "MYR";
+      price.append(element("span", "amount", validPrice ? priceFormat.format(product.price_minor / 100) : "Price unavailable"));
+      if (typeof product.unit === "string" && product.unit) {
+        const size = Number.isSafeInteger(product.quantity_per_unit) && product.quantity_per_unit > 1
+          ? " of " + product.quantity_per_unit : "";
+        price.append(element("span", "pack", "per " + product.unit + size));
+      }
+      const availability = Object.hasOwn(statusLabels, product.availability) ? product.availability : "unknown";
+      item.append(price, element("span", "status " + availability, statusLabels[availability]));
+      return item;
+    }
+
+    function message(text) {
+      list.replaceChildren();
+      count.textContent = "";
+      notice.textContent = text;
+      notice.hidden = !text;
+    }
+
+    function display(result) {
+      window.clearTimeout(initialTimeout);
+      if (result?.isError) return message("The catalogue could not be loaded. Try the search again.");
+      let output = result?.structuredContent ?? result;
+      if (!Array.isArray(output?.products) && result?.content) {
+        const text = result.content.find(block => block.type === "text")?.text;
+        try { output = JSON.parse(text); } catch {}
+      }
+      if (!Array.isArray(output?.products)) return message("Product information is unavailable.");
+      const products = output.products.filter(product =>
+        product && (product.status === undefined || product.status === "published") && typeof product.name === "string" && product.name
+      );
+      const missing = output.products.length - products.length;
+      if (!products.length) return message(missing ? "These listings are no longer available." : "No published products match this search.");
+      message(missing ? "Some requested listings are no longer available." : "");
+      count.textContent = products.length + (products.length === 1 ? " product" : " products");
+      list.replaceChildren(...products.map(card));
+    }
+
+    const initId = "wakilku-init";
+    let hostOrigin;
+    let initialized = false;
+    let lastHeight;
+    function send(body) {
+      if (window.parent === window) return;
+      window.parent.postMessage({ jsonrpc: "2.0", ...body }, hostOrigin && hostOrigin !== "null" ? hostOrigin : "*");
+    }
+    function reportSize() {
+      const height = Math.ceil(document.querySelector("main").getBoundingClientRect().height);
+      if (height === lastHeight || !initialized) return;
+      lastHeight = height;
+      send({ method: "ui/notifications/size-changed", params: { height } });
+    }
+    function setTheme(theme) {
+      if (theme === "dark" || theme === "light") document.documentElement.style.colorScheme = theme;
+    }
+    const initialTimeout = window.setTimeout(() => message("Search WakilKu in your chat to load products."), 12000);
+    window.addEventListener("message", event => {
+      if (window.parent === window || event.source !== window.parent || (hostOrigin !== undefined && event.origin !== hostOrigin)) return;
+      const data = event.data;
+      if (!data || data.jsonrpc !== "2.0") return;
+      if (data.id === initId && !initialized) {
+        if (data.error || data.result?.protocolVersion !== "2026-01-26") return;
+        initialized = true;
+        hostOrigin = event.origin;
+        setTheme(data.result.hostContext?.theme);
+        send({ method: "ui/notifications/initialized", params: {} });
+        reportSize();
+      } else if (initialized && data.method === "ui/notifications/tool-result") {
+        display(data.params);
+        reportSize();
+      } else if (initialized && data.method === "ui/notifications/tool-cancelled") {
+        window.clearTimeout(initialTimeout);
+        message("Catalogue lookup cancelled.");
+      } else if (initialized && data.method === "ui/notifications/host-context-changed") {
+        setTheme(data.params?.theme);
+      }
+    });
+    window.addEventListener("openai:set_globals", event => {
+      const globals = event.detail?.globals;
+      if (globals?.toolOutput) display(globals.toolOutput);
+      setTheme(globals?.theme);
+    });
+    if (window.ResizeObserver) new ResizeObserver(reportSize).observe(document.querySelector("main"));
+    send({ id: initId, method: "ui/initialize", params: {
+      appInfo: { name: "wakilku-product-cards", version: "0.1.0" },
+      appCapabilities: {}, protocolVersion: "2026-01-26"
+    } });
+    if (window.openai?.toolOutput) display(window.openai.toolOutput);
+    setTheme(window.openai?.theme);
+  </script>
+</body>
+</html>
