@@ -1,0 +1,522 @@
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { Button } from "../../packages/ui/src/components/ui/button.jsx";
+import { Card } from "../../packages/ui/src/components/ui/card.jsx";
+import { wording, pack } from "./copy.mjs";
+import shopArt from "./ah-bakes-art.jpg";
+import "../../output/virtual-connectors/shop-icons.js";
+import logo from "../../assets/brand/logo.svg";
+import "../../output/virtual-connectors/storefront-design.css";
+import "./style.css";
+
+async function api(path, method = "GET", body, key) {
+  const response = await fetch("/api/" + path, {
+    method,
+    headers: {
+      ...(body && { "Content-Type": "application/json" }),
+      ...(key && { "Idempotency-Key": key }),
+    },
+    body: body && JSON.stringify(body),
+  });
+  const value = await response.json();
+  if (!response.ok) throw Error(value.error?.code || "Service unavailable");
+  return value.data;
+}
+const labels = {
+  "en-MY": [
+    "English",
+    "Service area",
+    "Catalogue",
+    "No products are currently listed.",
+    "Shop links",
+    "Made to order",
+    "In stock",
+    "Out of stock",
+    "Ask about availability",
+    "per",
+    "pieces",
+  ],
+  "ms-MY": [
+    "Bahasa Melayu",
+    "Kawasan perkhidmatan",
+    "Katalog",
+    "Belum ada produk disenaraikan.",
+    "Pautan kedai",
+    "Dibuat mengikut tempahan",
+    "Ada stok",
+    "Kehabisan stok",
+    "Tanya tentang ketersediaan",
+    "setiap",
+    "unit",
+  ],
+  "zh-Hans-MY": [
+    "简体中文",
+    "服务地区",
+    "商品目录",
+    "暂无在售商品。",
+    "店铺链接",
+    "接单后制作",
+    "有货",
+    "缺货",
+    "请咨询库存",
+    "每",
+    "件",
+  ],
+  "ta-MY": [
+    "தமிழ்",
+    "சேவைப் பகுதி",
+    "பொருட்கள்",
+    "தற்போது பொருட்கள் பட்டியலிடப்படவில்லை.",
+    "கடை இணைப்புகள்",
+    "ஆர்டரின் பேரில் தயாரிக்கப்படும்",
+    "இருப்பில் உள்ளது",
+    "இருப்பில் இல்லை",
+    "இருப்பைக் கேட்கவும்",
+    "ஒன்றுக்கு",
+    "எண்ணிக்கை",
+  ],
+};
+function Icon({ name }) {
+  return (
+    <span
+      className="icon"
+      dangerouslySetInnerHTML={{ __html: globalThis.ShopIcon(name) }}
+    />
+  );
+}
+function Buyer({ locale }) {
+  const [catalogue, setCatalogue] = useState(),
+    [error, setError] = useState("");
+  useEffect(() => {
+    api("shop")
+      .then(setCatalogue)
+      .catch((e) => setError(e.message));
+  }, []);
+  const t = labels[locale],
+    shop = catalogue?.businesses[0];
+  return (
+    <>
+      {error ? (
+        <p role="alert">{wording(locale, "failure")}</p>
+      ) : !catalogue ? (
+        <p>{wording(locale, "loading")}</p>
+      ) : !shop ? (
+        <p>{wording(locale, "closed")}</p>
+      ) : (
+        <>
+          <header className="merchant-head">
+            <div>
+              <h1>{shop.name}</h1>
+              <p>{shop.description}</p>
+            </div>
+            {shop.id === "00000000-0000-4000-8000-000000000001" && (
+              <img className="merchant-art" src={shopArt} alt="" />
+            )}
+          </header>
+          {shop.service_area && (
+            <p>
+              <Icon name="location" /> <b>{t[1]}</b> · {shop.service_area}
+            </p>
+          )}
+          <section>
+            <h2>{t[2]}</h2>
+            {!catalogue.products.length && <p>{t[3]}</p>}
+            {catalogue.products.map((p) => (
+              <Card key={p.id}>
+                <h3>{p.name}</h3>
+                <p>{p.description}</p>
+                <p>
+                  <strong>{pack(locale, p)}</strong>
+                </p>
+                <p>
+                  {
+                    t[
+                      {
+                        made_to_order: 5,
+                        in_stock: 6,
+                        out_of_stock: 7,
+                        unknown: 8,
+                      }[p.availability]
+                    ]
+                  }
+                </p>
+              </Card>
+            ))}
+          </section>
+          {!!shop.links.length && (
+            <section className="shop-resources">
+              <h2>{t[4]}</h2>
+              <div className="resource-grid">
+                {shop.links
+                  .filter((l) => /^https?:\/\//i.test(l.url))
+                  .map((l) => (
+                    <a key={l.url} href={l.url}>
+                      <Icon name="link" />{" "}
+                      {l.kind === "contact" && l.label === "Contact seller"
+                        ? wording(locale, "contact")
+                        : l.label}{" "}
+                      ↗
+                    </a>
+                  ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+const editable = [
+  "name",
+  "description",
+  "category",
+  "price_minor",
+  "currency",
+  "unit",
+  "quantity_per_unit",
+  "media",
+  "tags",
+  "availability",
+];
+function Owner({ locale }) {
+  const t = (k) => wording(locale, k);
+  const [editing, setEditing] = useState(false);
+  const [price, setPrice] = useState(""),
+    [source, setSource] = useState("");
+  const [record, setRecord] = useState(),
+    [code, setCode] = useState(""),
+    [locked, setLocked] = useState(false);
+  const [fields, setFields] = useState(),
+    [review, setReview] = useState(),
+    [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState("");
+  async function load() {
+    const current = await api("owner");
+    setLocked(false);
+    setRecord(current);
+    setPrice((current.draft.data.price_minor / 100).toFixed(2));
+    setReview(null);
+    setFields(
+      Object.fromEntries(editable.map((k) => [k, current.draft.data[k]]))
+    );
+  }
+  async function run(fn) {
+    setBusy(true);
+    setNotice("");
+    try {
+      await fn();
+    } catch (e) {
+      setNotice(e.message);
+      if (e.message === "owner_session_required") {
+        setLocked(true);
+        setRecord(null);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    run(load);
+  }, []);
+  const published = record?.product.status === "published";
+  const action = published ? "withdraw" : "publish";
+  const dirty =
+    record &&
+    (price !== (record.draft.data.price_minor / 100).toFixed(2) ||
+      editable.some(
+        (k) =>
+          JSON.stringify(record.draft.data[k]) !== JSON.stringify(fields[k])
+      ));
+  const edit = (k, v) => {
+    setReview(null);
+    setFields({ ...fields, [k]: v });
+  };
+  return (
+    <>
+      <header>
+        <h1>{t("workspace")}</h1>
+        <a href="/">{t("public")}</a>
+      </header>
+      <p role="status">{notice && t(notice)}</p>
+      {locked && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(async () => {
+              await api("login", "POST", { code });
+              setCode("");
+              await load();
+            });
+          }}
+        >
+          <label>
+            {t("code")}
+            <input
+              type="password"
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </label>
+          <Button disabled={busy}>{t("login")}</Button>
+        </form>
+      )}
+      {record && (
+        <>
+          {!editing && (
+            <form
+              className="entry-panel"
+              onSubmit={(e) => {
+                e.preventDefault();
+                run(async () => {
+                  await api("import", "POST", {
+                    draft_revision: record.draft.revision,
+                    source_url: source,
+                    snapshot_id: "ah-bakes-v1",
+                  });
+                  await load();
+                  setEditing(true);
+                  setNotice("imported");
+                });
+              }}
+            >
+              <h2>{t("importTitle")}</h2>
+              <p>{t("sampleHelp")}</p>
+              <label>
+                {t("source")}
+                <input
+                  required
+                  type="url"
+                  placeholder="https://ah-bakes.example/"
+                  value={source}
+                  onChange={(e) => setSource(e.target.value)}
+                />
+              </label>
+              <div className="actions">
+                <Button
+                  type="button"
+                  onClick={() => setSource("https://ah-bakes.example/")}
+                >
+                  <Icon name="link" /> {t("sample")}
+                </Button>
+                <Button disabled={busy || dirty}>
+                  {t("import")} <Icon name="arrow" />
+                </Button>
+              </div>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setEditing(true)}
+              >
+                {t("existing")}
+              </button>
+            </form>
+          )}
+          {editing && (
+            <Card>
+              <h2>{t("draft")}</h2>
+              <p>
+                {t(record.product.status)} · {t("revision")}{" "}
+                {record.product.revision} · {t("draftRevision")}{" "}
+                {record.draft.revision}
+              </p>
+              <label>
+                {t("name")}
+                <input
+                  value={fields.name}
+                  onChange={(e) => edit("name", e.target.value)}
+                />
+              </label>
+              <label>
+                {t("description")}
+                <textarea
+                  value={fields.description}
+                  onChange={(e) => edit("description", e.target.value)}
+                />
+              </label>
+              <label>
+                {t("price")}
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={price}
+                  onChange={(e) => {
+                    setReview(null);
+                    setPrice(e.target.value);
+                  }}
+                />
+              </label>
+              <p>
+                {pack(locale, record.draft.data)} ·{" "}
+                {
+                  labels[locale][
+                    {
+                      made_to_order: 5,
+                      in_stock: 6,
+                      out_of_stock: 7,
+                      unknown: 8,
+                    }[record.draft.data.availability]
+                  ]
+                }{" "}
+                · {t("mediaCount")} {record.draft.data.media.length}
+              </p>
+              {published && <p>{t("replace")}</p>}
+              <div className="actions">
+                <Button
+                  disabled={busy || !dirty}
+                  onClick={() =>
+                    run(async () => {
+                      if (!/^\d+(?:\.\d{1,2})?$/.test(price))
+                        throw Error("money");
+                      const [rm, sen = ""] = price.split(".");
+                      await api("draft", "PUT", {
+                        draft_revision: record.draft.revision,
+                        fields: {
+                          ...fields,
+                          price_minor:
+                            Number(rm) * 100 + Number(sen.padEnd(2, "0")),
+                        },
+                      });
+                      await load();
+                      setNotice("saved");
+                    })
+                  }
+                >
+                  {t("save")}
+                </Button>
+                <Button
+                  disabled={busy || dirty}
+                  onClick={() =>
+                    run(async () =>
+                      setReview({
+                        card: await api("review", "POST", {
+                          action,
+                          expected_revision: record.product.revision,
+                          draft_revision: record.draft.revision,
+                        }),
+                        key: crypto.randomUUID(),
+                      })
+                    )
+                  }
+                >
+                  <Icon name="review" />{" "}
+                  {t(published ? "reviewWithdraw" : "reviewPublish")}
+                </Button>
+              </div>
+              <button
+                className="secondary"
+                disabled={busy || dirty}
+                onClick={() => {
+                  setReview(null);
+                  setEditing(false);
+                }}
+              >
+                {t("backImport")}
+              </button>
+            </Card>
+          )}
+          {review && (
+            <Card>
+              <h2>
+                {t(
+                  review.card.action === "publish"
+                    ? "reviewPublish"
+                    : "reviewWithdraw"
+                )}
+              </h2>
+              <h3>{review.card.fields.name}</h3>
+              <p>{review.card.fields.description}</p>
+              <p>
+                {pack(locale, review.card.fields)} ·{" "}
+                {
+                  labels[locale][
+                    {
+                      made_to_order: 5,
+                      in_stock: 6,
+                      out_of_stock: 7,
+                      unknown: 8,
+                    }[review.card.fields.availability]
+                  ]
+                }
+              </p>
+              <details>
+                <summary>{t("details")}</summary>
+                <pre>{JSON.stringify(review.card.fields, null, 2)}</pre>
+              </details>
+              <p>
+                {t("revision")} {review.card.expected_revision} ·{" "}
+                {t("draftRevision")} {review.card.draft_revision}.{" "}
+                {t("expires")}{" "}
+                {new Date(review.card.expires_at).toLocaleTimeString(locale)}.
+              </p>
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    const c = review.card;
+                    await api(
+                      c.action === "publish" ? "publish" : "unpublish",
+                      "POST",
+                      {
+                        approval_id: c.approval_id,
+                        expected_revision: c.expected_revision,
+                        draft_revision: c.draft_revision,
+                        confirmed: true,
+                      },
+                      review.key
+                    );
+                    await load();
+                    setNotice(
+                      c.action === "publish" ? "published" : "unpublished"
+                    );
+                  })
+                }
+              >
+                {t(
+                  review.card.action === "publish"
+                    ? "confirmPublish"
+                    : "confirmWithdraw"
+                )}
+              </Button>
+            </Card>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+function App() {
+  const [locale, setLocale] = useState(() =>
+    Object.hasOwn(labels, localStorage.getItem("wk-language"))
+      ? localStorage.getItem("wk-language")
+      : "ms-MY"
+  );
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    localStorage.setItem("wk-language", locale);
+  }, [locale]);
+
+  const owner = location.pathname === "/owner";
+  return (
+    <>
+      <div className={"site-bar " + (owner ? "owner-bar" : "buyer-bar")}>
+        {owner && <img src={logo} width="140" height="34" alt="WakilKu" />}{" "}
+        <nav className="language-switch" aria-label="Language">
+          {["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"].map((id) => (
+            <Button
+              key={id}
+              lang={id}
+              aria-pressed={id === locale}
+              onClick={() => setLocale(id)}
+            >
+              {labels[id][0]}
+            </Button>
+          ))}
+        </nav>
+      </div>
+      {owner ? <Owner locale={locale} /> : <Buyer locale={locale} />}
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
