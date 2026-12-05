@@ -39,6 +39,8 @@ export function createEnquiryReceiver({ shopId, dbPath, catalogue, cataloguePath
   }
   if (typeof catalogue !== "function") throw new TypeError("A public catalogue reader is required");
   const db = new DatabaseSync(resolve(dbPath));
+  // Allow a short concurrent writer to finish and commit the inbox entry to disk before acknowledging.
+  db.exec("PRAGMA busy_timeout = 2500; PRAGMA synchronous = FULL");
   if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name NOT IN ('product_enquiries','enquiry_notifications') LIMIT 1").get()) {
     db.close();
     throw new Error("Use a separate inbox file");
@@ -80,7 +82,7 @@ export function createEnquiryReceiver({ shopId, dbPath, catalogue, cataloguePath
           stored.terms_version !== input.terms_version || stored.topic !== input.topic) {
         return sendJson(res, 409, { status: "conflict" });
       }
-      return sendJson(res, 200, { status: "accepted", request_id: input.request_id, business_id: shopId, product_id: input.product_id });
+      return sendJson(res, 200, { status: "accepted", request_id: stored.request_id, business_id: stored.business_id, product_id: stored.product_id });
     } catch (error) {
       if (error?.status === 413) return sendJson(res, 413, { status: "too_large" });
       return sendJson(res, 503, { status: "unavailable" });

@@ -25,7 +25,7 @@ async function sendEnquiry(url, enquiry) {
       chunks.push(chunk);
     }
     const ack = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    if (ack.status === "accepted" && ack.request_id === request_id &&
+    if (ack.status === "accepted" && typeof ack.request_id === "string" && ack.request_id.toLowerCase() === request_id.toLowerCase() &&
         ack.business_id === business_id && ack.product_id === product_id) {
       return { status: "acknowledged", ...receipt };
     }

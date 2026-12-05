@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>WakilKu storefront and bot journey</title></head><body>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+#wkjourney{font-family:var(--font-sans,system-ui);color:var(--foreground,CanvasText);display:grid;gap:16px;max-width:800px;margin:auto}#wkjourney *{box-sizing:border-box}#wkjourney h2,#wkjourney h3,#wkjourney p{margin:0}#wkjourney small{display:block;color:var(--muted-foreground,GrayText)}#wkjourney .routes{display:grid;gap:6px}#wkjourney .route{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:7px;background:var(--secondary,ButtonFace);padding:12px;border-radius:var(--radius,10px)}#wkjourney .tabs{display:flex;flex-wrap:wrap;gap:5px}#wkjourney button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--border,GrayText);border-radius:var(--radius,8px);padding:8px 12px}#wkjourney button[aria-pressed=true],#wkjourney .action{background:var(--primary,CanvasText);color:var(--primary-foreground,Canvas)}#wkjourney .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px;align-items:start}#wkjourney .device{border:2px solid var(--border,GrayText);border-radius:23px;padding:16px;display:grid;gap:14px;background:var(--card,Canvas)}#wkjourney .device header{border-bottom:1px solid var(--border,GrayText);padding-bottom:9px}#wkjourney .action{width:100%}#wkjourney .msg{padding:10px;background:var(--secondary,ButtonFace);border-radius:12px}#wkjourney .note{display:grid;gap:10px}#wkjourney .notes{border-inline-start:3px solid var(--border,GrayText);padding-inline-start:12px}#wkjourney [hidden]{display:none}@media(max-width:500px){#wkjourney .body{grid-template-columns:1fr}#wkjourney .route{gap:4px;padding:8px;font-size:.87em}#wkjourney .tabs button{flex:1;padding:8px 5px}}
+</style>
+<div id="wkjourney">
+<h2>Three ways into one shop</h2>
+<div class="routes" aria-label="Proposed customer routes">
+<div class="route"><span>Instagram DM<br>WhatsApp · Telegram</span><b>→</b><span>Shop’s customer bot</span><b>→</b><span>Reply in the same chat</span></div>
+<div class="route"><span>Link in bio<br>Instagram · Linktree</span><b>→</b><span>WakilKu storefront</span><b>→</b><span>Browse · Message · Shop in ChatGPT</span></div>
+<div class="route"><span>ChatGPT or buyer’s Telegram bot</span><b>→</b><span>Buyer bot reads approved listings</span><b>→</b><span>With consent, ask this shop</span></div>
+</div>
+<p class="msg">Shop’s customer bot → approved shop answer or escalation → private seller bot ⇄ owner</p>
+<h2>Walk through the proposed screens</h2>
+<div class="tabs" aria-label="Choose a screen"></div>
+<div class="body">
+<section class="device" aria-live="polite"><header><small id="wk-app"></small></header><h3 id="wk-title"></h3><div id="wk-card" class="msg"></div><p id="wk-detail"></p><button class="action" id="wk-next"></button></section>
+<div class="note"><small>Interaction prototype · Ah Bakes demo</small><div class="notes"><strong id="wk-who"></strong><p id="wk-why"></p></div><div class="notes"><strong>Implementation gap</strong><p id="wk-gap"></p></div></div>
+</div></div>
+<script>
+(()=>{
+const root=document.getElementById('wkjourney');
+const screens=[
+['Start','Seller bot · Private','Set up your shop','Paste your Instagram, Linktree or shop URL','Example · Ah Bakes','Preview my shop','Owner → seller bot','Sign in and claim the shop. A single link starts a private preview.','Current onboarding uses a seeded seller and a saved source. Add new-shop identity, supported link import and manual recovery.'],
+['Preview','Seller bot · Draft preview','Ah Bakes','Matcha Cookies · RM28 per box of 10','Puchong · Service area. Review the price, pack and links before publishing.','Confirm and publish','Owner → seller bot','Make the first reveal a recognisable storefront. Surface missing details individually; attach sources to extracted fields.','Compose the branded preview inside the seller conversation and bind confirmation to the reviewed draft.'],
+['Activate','Seller bot · Shop setup','Your storefront is ready','Seller bot · Manage shop privately','Customer bot · Connect a channel, then send a test enquiry.','Preview public shop','Seller bot → both shop roles','Provision the two roles and bind the customer endpoint to this shop. Show each channel’s actual connection status.','Automate provisioning, channel verification and retry when only part of setup succeeds.'],
+['Storefront','Storefront · Public','Ah Bakes','Matcha Cookies · RM28 per box of 10','Browse offers or message the shop through a connected channel.','Shop in ChatGPT','Customer → storefront','One button opens the shop in Zhi Heng’s buyer experience. Existing users go straight to the shop; first-time users see host setup.','Add a supported launch or setup link, preserve shop identity, handle unsupported accounts and verify first search.'],
+['Buyer bot','Buyer bot · ChatGPT or Telegram','Can RM50 cover 12 cookies?','2 boxes × RM28 = RM56 before delivery','RM6 over budget. Ask Ah Bakes whether Saturday pickup is available?','Send pickup question','Buyer bot → shop’s customer bot','Buyer consents to the handoff. Recheck the listing, route by shop and track the request ID.','Local receiver acknowledgement exists. Verify a real shop channel, answer delivery and buyer receipt.'],
+['Seller bot','Seller bot · Private','Saturday pickup?','A buyer asks about pickup. No approved answer is on file.','Owner replies “Yes, this Saturday after 2.” Review and send this answer for this enquiry.','See buyer reply','Customer bot → seller bot → owner','The owner works in this one private conversation. The customer bot returns the approved reply to the original buyer.','Verify the return path, duplicate handling and separation between a one-off answer and a reusable shop rule.'],
+['Reply','Buyer bot · Original conversation','Ah Bakes replied','“Yes, this Saturday after 2.”','Shop reply · Saturday pickup enquiry','Restart walkthrough','Customer receives the answer','The same route applies to a WhatsApp or Instagram enquiry, with the reply delivered to its original conversation.','Run one full shop-scoped rehearsal with a real connected channel before presenting this outcome as live.']];
+const tabs=root.querySelector('.tabs'); const next=root.querySelector('#wk-next');let current=0;
+function show(i){current=i;const [tab,app,title,card,detail,action,who,why,gap]=screens[i];for(const [k,v] of Object.entries({app,title,card,detail,who,why,gap}))root.querySelector('#wk-'+k).textContent=v;next.textContent=action;[...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));}
+screens.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(i);tabs.append(b)});next.onclick=()=>show((current+1)%screens.length);show(0);
+})();
+</script>
+</body></html>
