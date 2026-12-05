@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en-MY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WakilKu store owner flow</title>
+<style>
+  html, body { margin: 0; background: transparent; }
+  .store-map {
+    --paper: #faf7ef;
+    --ink: #153f39;
+    --card: #fffdf8;
+    --muted: #50645e;
+    --line: #c6d0c6;
+    --accent: #ffe7b3;
+    --wash: #efeee5;
+    color: var(--ink);
+    font: 15px/1.45 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    container-type: inline-size;
+  }
+  .store-map * { box-sizing: border-box; }
+  .store-map :is(h1, h2, h3, p, ul, ol) { margin: 0; }
+  .store-map h1 { font: 400 clamp(28px, 5cqi, 40px)/1.05 Georgia, serif; }
+  .store-map h2 { font: 400 25px/1.15 Georgia, serif; }
+  .store-map h3 { font-size: 17px; line-height: 1.2; }
+  .store-map :is(ul, ol) { padding: 0; list-style: none; }
+  .store-map a { color: inherit; text-underline-offset: .18em; }
+  .store-map a:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  .map-header, .owner-map, .buyer-map { padding: clamp(15px, 3.2cqi, 24px); }
+  .map-header {
+    display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center;
+    justify-content: space-between; background: var(--ink); color: var(--card);
+    border-radius: 12px 12px 0 0;
+  }
+  .map-tag {
+    display: inline-block; padding: 3px 8px; border-radius: 5px;
+    background: var(--accent); color: var(--ink); font-size: 13px; font-weight: 650;
+  }
+  .owner-map {
+    display: grid; gap: 12px; background: var(--paper);
+    border-inline: 1px solid var(--line);
+  }
+  .buyer-map {
+    display: grid; gap: 12px; background: var(--wash);
+    border: 1px solid var(--line); border-radius: 0 0 12px 12px;
+  }
+  .map-intro { color: var(--muted); font-size: 14px; }
+  .map-box {
+    min-width: 0; display: grid; align-content: start; gap: 9px;
+    padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+  }
+  .map-top, .map-branches, .map-buyer-steps { display: grid; gap: 10px; }
+  .map-connector {
+    color: var(--muted); font-size: 13px; display: flex; gap: 8px;
+    align-items: center; padding-inline-start: 14px;
+  }
+  .map-store-list li {
+    padding: 7px 0; border-top: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; gap: 3px 8px; justify-content: space-between;
+  }
+  .map-store-list span { font-size: 13px; color: var(--muted); }
+  .map-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+  .map-tabs a {
+    display: inline-flex; min-height: 44px; align-items: center;
+    padding: 0 9px; border-radius: 6px; background: var(--wash); font-weight: 650;
+  }
+  .map-detail { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .map-steps {
+    counter-reset: map-step; display: grid; gap: 8px;
+    border-inline-start: 1px solid var(--line); margin-inline-start: 10px !important;
+  }
+  .map-steps > li {
+    counter-increment: map-step; position: relative; padding-inline-start: 18px;
+  }
+  .map-steps > li::before {
+    content: counter(map-step); position: absolute; inset: 1px auto auto -10px;
+    inline-size: 19px; block-size: 19px; display: grid; place-items: center;
+    border-radius: 50%; background: var(--accent); font-size: 12px; font-weight: 700;
+  }
+  .map-action { font-weight: 700; }
+  .map-forward { display: none; }
+  @container (min-width: 560px) {
+    .map-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+    .map-connector { padding-inline-start: 0; }
+    .map-forward { display: inline; }
+    .map-down { display: none; }
+    .map-branches, .map-buyer-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .map-storefront { grid-column: 1 / -1; }
+    .map-storefront .map-steps {
+      grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+      border-inline-start: 0; border-block-start: 1px solid var(--line);
+      margin: 10px 0 0 !important;
+    }
+    .map-storefront .map-steps > li { padding: 15px 0 0; }
+    .map-storefront .map-steps > li::before { inset: -10px auto auto 0; }
+  }
+</style>
+</head>
+<body>
+<main class="store-map" aria-labelledby="map-title">
+  <header class="map-header">
+    <h1 id="map-title">WakilKu store owner flow</h1>
+    <span class="map-tag">Multi-store proposal</span>
+  </header>
+  <section class="owner-map" aria-labelledby="owner-title">
+    <h2 id="owner-title">Owner workspace</h2>
+    <div class="map-top">
+      <article class="map-box" id="my-stores">
+        <h3>My stores</h3>
+        <p class="map-detail">Sign in to open a store you manage.</p>
+        <ul class="map-store-list" aria-label="Example stores">
+          <li><strong>Ah Bakes</strong><span>Published</span></li>
+          <li><strong>Sunday Pantry</strong><span>Private draft</span></li>
+        </ul>
+        <p class="map-detail"><strong class="map-action">Create store</strong> · Enter a name and open a private workspace.</p>
+      </article>
+      <p class="map-connector"><span class="map-down" aria-hidden="true">↓</span><span class="map-forward" aria-hidden="true">→</span>Open store</p>
+      <article class="map-box" aria-labelledby="workspace-title">
+        <h3 id="workspace-title">Ah Bakes</h3>
+        <p class="map-detail">Products, orders and storefront belong to this store.</p>
+        <nav class="map-tabs" aria-label="Explore the selected store workspace">
+          <a href="#products">Products</a>
+          <a href="#orders">Orders</a>
+          <a href="#storefront">Storefront</a>
+          <a href="#my-stores">Switch store</a>
+        </nav>
+      </article>
+    </div>
+    <div class="map-branches">
+      <article class="map-box" id="products">
+        <h3>Products</h3>
+        <p><strong>Matcha Cookies</strong><br><span class="map-detail">RM28.00 per box of 10</span></p>
+        <p class="map-detail"><strong class="map-action">Add product</strong> · Enter name, photo, price, pack size and availability. Save a draft for review.</p>
+      </article>
+      <article class="map-box" id="orders">
+        <h3>Orders</h3>
+        <p><strong>Order request</strong><br><span class="map-detail">1 box of Matcha Cookies · RM28.00</span></p>
+        <p class="map-detail"><strong class="map-action">Open order</strong> · Review the request and contact the buyer using the details they shared.</p>
+      </article>
+      <article class="map-box map-storefront" id="storefront">
+        <h3>Storefront</h3>
+        <ol class="map-steps">
+          <li><strong>Import</strong><p class="map-detail">Paste a supported shop link or enter details manually.</p></li>
+          <li><strong>Private preview</strong><p class="map-detail">Review products, prices and public links. Fix missing details.</p></li>
+          <li><strong>Confirm and publish</strong><p class="map-detail">Approve the exact storefront and listing details.</p></li>
+          <li><strong>Public listing</strong><p class="map-detail">Share the published page with customers.</p></li>
+        </ol>
+      </article>
+    </div>
+  </section>
+  <section class="buyer-map" aria-labelledby="buyer-title">
+    <h2 id="buyer-title">Customer path</h2>
+    <p class="map-intro">A customer opens a shared link or finds the store in Shops.</p>
+    <ol class="map-buyer-steps">
+      <li class="map-box"><strong>Browse the public storefront</strong><p class="map-detail">See published products, prices, pack sizes and availability.</p></li>
+      <li class="map-box"><strong>Send an order request</strong><p class="map-detail">Choose a quantity, review the total and share contact details. The request goes to that store’s Orders.</p></li>
+    </ol>
+  </section>
+</main>
+</body>
+</html>
