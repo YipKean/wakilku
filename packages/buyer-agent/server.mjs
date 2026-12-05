@@ -10,9 +10,10 @@ import { illustrationDataUri, pictureResult } from "./picture-card.mjs";
 import { checkProductBudget } from "./budget.mjs";
 import { addCardFile, budgetFields, registerCardResource } from "./card-resource.mjs";
 import { readCatalogue, search, sellerContact, productDetails, sellerProfile } from "./catalogue.mjs";
+import { selectProduct, contactSellerBot, createSellerBot } from "./selection.mjs";
 
 const icon = readFileSync(new URL("./assets/icon-128.png", import.meta.url)).toString("base64");
-const resultUri = "ui://wakilku/buyer-result-v2.html";
+const resultUri = "ui://wakilku/buyer-result-v3.html";
 const resultMime = "text/html;profile=mcp-app";
 const resultHtml = readFileSync(new URL("./buyer-result.html", import.meta.url), "utf8")
   .replace("__BRAND_ICON__", "data:image/png;base64," + icon)
@@ -23,9 +24,9 @@ const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint:
 const term = z.string().trim().min(1).max(120);
 const pictureDelivery = "Include the returned product-card image in the first buyer reply. In dot, attach the original JPEG directly to the conversation with the answer. The named product-card.jpg MCP resource contains the same image bytes and can be read as a file.";
 
-function createPlugin(load, log) {
+function createPlugin(load, log, bot) {
   const server = new McpServer({ name: "wakilku", title: "WakilKu", description: "Find local products and check how many packs fit your budget.", version: "0.2.0", icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }] }, {
-    instructions: "Help shoppers choose from published listings. Reply in the buyer’s language. " + pictureDelivery + " For quantity or price questions, use check_product_budget and attach its final card once. Include the price, pack size or budget outcome in a short sentence. Use IDs internally unless asked. Only quote current listed prices. No tool can approve a discount.",
+    instructions: "Show up to three current published options in the buyer’s language. For one match, say so. Number multiple choices and give a concrete difference such as pack size or availability. " + pictureDelivery + " When the host offers native reply choices, present Choose product and Check my budget as actions. In text-only conversations accept the product number or name. For budget questions, check whole packs. If an old product ID is unavailable, search again before answering. When the buyer picks an option, call select_product with the ID and terms_version from the shown row to reveal the current shop links. Only contact a configured seller bot for a buyer-directed enquiry about the chosen product. Keep IDs internal. Only quote listed prices.",
   });
   server.registerResource("buyer-result", resultUri, { mimeType: resultMime }, () => ({
     contents: [{ uri: resultUri, mimeType: resultMime, text: resultHtml }],
@@ -33,11 +34,16 @@ function createPlugin(load, log) {
 
   registerCardResource(server, load);
 
-  function register(name, description, inputSchema, execute, metadata) {
-    server.registerTool(name, { description, inputSchema, annotations, _meta: metadata }, async args => {
+  function register(name, description, inputSchema, execute, metadata, hints = annotations) {
+    server.registerTool(name, { description, inputSchema, annotations: hints, _meta: metadata }, async args => {
       try {
         const catalogue = await load();
-        const result = { demo: true, ...execute(catalogue, args) };
+        const result = { demo: true, ...await execute(catalogue, args) };
+        if (metadata === resultMeta && bot && result.products) {
+          for (const product of result.products) {
+            if (product.business_id === bot.businessId) product.can_ask_seller_bot = true;
+          }
+        }
         log(name);
         const text = buyerReply(result);
         if (metadata === resultMeta) return addCardFile(await pictureResult(result, args, text, catalogue), args);
@@ -50,9 +56,13 @@ function createPlugin(load, log) {
   }
 
   register("search_products",
-    "Find published products by keyword, area, availability or budget. Prices are per pack in sen (RM1 = 100 sen). Use offset + 20 for the next full page. " + pictureDelivery,
-    { query: term.optional(), business_id: z.uuid().optional(), availability: z.enum(["in_stock","out_of_stock","made_to_order","unknown"]).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(), area: term.optional(), max_price_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional() },
-    (catalogue, args) => ({ products: search(catalogue, args) }), resultMeta);
+    "Find current published products. Put product keywords in query and location in area. The initial shortlist contains up to three options. Use next_offset for more. Prices are per pack in sen (RM1 = 100 sen). " + pictureDelivery,
+    { query: term.optional(), business_id: z.uuid().optional(), availability: z.enum(["in_stock","out_of_stock","made_to_order","unknown"]).optional(), limit: z.number().int().min(1).max(20).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(), area: term.optional(), max_price_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional() },
+    (catalogue, args) => {
+      const limit = args.limit ?? 3;
+      const rows = search(catalogue, { ...args, limit: limit + 1 });
+      return { products: rows.slice(0, limit), next_offset: rows.length > limit ? (args.offset ?? 0) + limit : null };
+    }, resultMeta);
 
   register("get_product_details",
     "Check up to five products from search. Use current prices and pack sizes to compare value. " + pictureDelivery,
@@ -79,6 +89,18 @@ function createPlugin(load, log) {
     "Check a seller’s area, delivery, pickup and hours. A missing detail is unconfirmed.",
     { business_id: z.uuid() }, sellerProfile);
 
+  const choice = { product_id: z.uuid(), seen_terms_version: z.string().regex(/^[a-f0-9]{64}$/).optional() };
+  register("select_product",
+    "Open a product the buyer explicitly chose. Supply the ID and terms version from their displayed choice. Return its current details and seller-published link labels. Selection itself sends no message.",
+    choice, (catalogue, args) => selectProduct(catalogue, args, bot),
+    { ...resultMeta, "openai/widgetAccessible": true });
+
+  register("contact_seller_bot",
+    "Ask the selected shop’s configured bot about availability, pack options or pickup after the buyer chooses to ask. Reuse request_id for retries. Report acknowledgement only when the recipient acknowledges it.",
+    { ...choice, request_id: z.uuid(), confirmed: z.boolean(), topic: z.enum(["availability", "pack_options", "pickup"]).optional() },
+    (catalogue, args) => contactSellerBot(catalogue, args, bot), { "openai/widgetAccessible": true },
+    { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+
   register("get_seller_contact",
     "Look up a requested contact option. Pass the buyer’s own complete message verbatim. Use only for an explicit request for that channel. Supply the terms_version from the listing last shown to this buyer. On review_terms, show the current terms and wait for a new explicit contact request before calling again. Demo links send no messages.",
     { product_id: z.uuid(), channel: z.enum(["instagram", "human_support"]), buyer_request: term, seen_terms_version: z.string().regex(/^[a-f0-9]{64}$/).optional() },
@@ -86,7 +108,7 @@ function createPlugin(load, log) {
   return server;
 }
 
-export function createBuyerServer({ load, log = console.info, allowedOrigin } = {}) {
+export function createBuyerServer({ load, log = console.info, allowedOrigin, bot = createSellerBot() } = {}) {
   let postgres;
   if (!load) {
     const mode = process.env.WAKILKU_CATALOGUE_MODE ?? "demo";
@@ -109,7 +131,7 @@ export function createBuyerServer({ load, log = console.info, allowedOrigin } = 
     if (req.url !== "/mcp") return res.writeHead(404).end();
     if (req.headers.origin && req.headers.origin !== allowedOrigin) return res.writeHead(403).end();
     if (req.method !== "POST") return res.writeHead(405, { Allow: "POST" }).end();
-    const server = createPlugin(load, log);
+    const server = createPlugin(load, log, bot);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.once("close", () => { void server.close(); });
     try {

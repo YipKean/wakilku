@@ -37,12 +37,38 @@ function budgetLine(result) {
 }
 
 export function buyerReply(result) {
+  if (result.status === "selected") {
+    const p = result.product;
+    const lines = [`${p.name} from ${p.seller}. ${listingTerms(p)}`];
+    if (result.links?.length) lines.push(`Links published by ${p.seller}`);
+    for (const link of result.links ?? []) {
+      lines.push(link.simulated ? `${link.label} (demo placeholder)` : `${link.label} — ${link.url}`);
+    }
+    return lines.join("\n");
+  }
+  if (result.status === "review_terms" && !result.channel) {
+    const p = result.products?.[0] ?? result.product;
+    return p ? `Here’s the current listing for ${p.name}. ${listingTerms(p)} Choose it again if it still fits.` : "Please choose a current listing.";
+  }
+  const enquiries = {
+    acknowledged: "The seller’s bot received your product enquiry.",
+    unconfirmed: "I couldn’t confirm that the seller’s bot received your enquiry.",
+    unconfigured: "This shop hasn’t connected a seller bot.",
+    confirmation_required: "Would you like me to ask the seller’s bot about this product?",
+    conflict: "That request was already used for a different enquiry.",
+  };
+  if (Object.hasOwn(enquiries, result.status)) return enquiries[result.status];
   if (Array.isArray(result.products) && result.subtotal_sen === undefined) {
     if (!result.products.length) return "No products match those filters.";
     const visible = result.products.filter(p => p.status !== "unavailable");
     if (!visible.length) return "Those listings are no longer available.";
-    const lines = visible.map(p => `${p.name} from ${p.seller} — ${listingTerms(p)}`);
+    const lines = visible.slice(0, 3).map((p, index) =>
+      `${visible.length > 1 ? (index + 1) + ". " : ""}${p.name} from ${p.seller} — ${listingTerms(p)}`);
     if (visible.length < result.products.length) lines.push("Some listings are no longer available.");
+    if (Object.hasOwn(result, "next_offset")) {
+      lines.push(visible.length === 1 ? "Reply “choose 1” for the shop links." : "Reply with a number to choose a product.");
+      if (result.next_offset !== null) lines.push("Say “more” for other matches.");
+    }
     return lines.join("\n");
   }
   if (result.subtotal_sen !== undefined) return budgetLine(result);

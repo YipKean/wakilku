@@ -87,6 +87,37 @@ function lines(text, columns, limit) {
   return output;
 }
 const format = new Intl.NumberFormat("en-MY", { maximumFractionDigits: 2 });
+export const maxShortlist = 3;
+
+async function renderShortlist(items, products) {
+  const header = 58, row = 156, width = 840, height = header + row * items.length + 12;
+  const rows = items.map((item, index) => {
+    const y = header + index * row;
+    const product = products[index];
+    const terms = Number.isSafeInteger(product.price_minor) && product.price_minor >= 0 && product.currency === "MYR"
+      ? `RM${format.format(product.price_minor / 100)} per ${product.unit}${product.quantity_per_unit > 1 ? " of " + product.quantity_per_unit : ""}`
+      : "Price unavailable";
+    const art = item.artwork === "matcha" ? illustrationDataUri : item.photo;
+    const tile = art
+      ? `<image x="568" y="0" width="240" height="140" clip-path="url(#tile)" preserveAspectRatio="xMidYMid slice" xlink:href="${art}"/>`
+      : `<rect x="568" width="240" height="140" rx="12" fill="#e4ecd9"/><image x="661" y="43" width="54" height="54" xlink:href="data:image/png;base64,${brand}"/>`;
+    const caption = item.artwork === "matcha" ? '<rect x="578" y="108" width="163" height="23" rx="5" fill="#fff8e9"/><text x="586" y="125" font-size="15">Product illustration</text>' : "";
+    const titles = lines(item.name, 29, 2);
+    return `<g transform="translate(0 ${y})">${tile}${caption}
+      <text x="22" y="34" font-size="24" fill="#48665b">${index + 1}.</text>
+      <svg x="58" width="495" height="140" overflow="hidden">
+        <text y="34" font-weight="700" font-size="28">${titles.map((t,i) => `<tspan x="0" dy="${i ? 29 : 0}">${xml(t)}</tspan>`).join("")}</text>
+        <text y="${titles.length > 1 ? 89 : 66}" fill="#536359" font-size="19">${xml(lines(item.seller, 43, 1)[0] ?? "")}</text>
+        <text y="121" font-weight="700" font-size="25">${xml(terms)}</text>
+      </svg>${index < items.length - 1 ? '<path d="M22 148H809" stroke="#d6ddcf"/>' : ""}</g>`;
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" font-family="sans-serif" fill="#153f39">
+    <defs><clipPath id="tile"><rect x="568" width="240" height="140" rx="12"/></clipPath></defs>
+    <rect width="100%" height="100%" rx="18" fill="#faf9ed"/>
+    <image x="23" y="15" width="28" height="28" xlink:href="data:image/png;base64,${brand}"/>
+    <text x="60" y="37" font-weight="700" font-size="22">WakilKu</text>${rows.join("")}</svg>`;
+  return sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toBuffer();
+}
 async function renderPicture(item, product, result) {
   const illustrated = item.artwork === "matcha";
   const width = 840, height = 364;
@@ -123,12 +154,18 @@ async function renderPicture(item, product, result) {
 }
 
 export async function pictureResult(result, args, text, catalogue) {
-  const products = (result.products ?? []).filter(p => p.status !== "unavailable");
   const shops = new Set(catalogue.businesses.filter(shop => shop.status === "published").map(shop => shop.id));
   const publicRecords = new Map(catalogue.products.filter(p => p.status === "published" && shops.has(p.business_id)).map(p => [p.id, p]));
+  const products = [];
+  for (const product of result.products ?? []) {
+    if (product.status !== "unavailable" && publicRecords.get(product.product_id)?.business_id === product.business_id &&
+        !products.some(p => p.product_id === product.product_id)) products.push(product);
+    if (products.length === maxShortlist) break;
+  }
   const items = [];
-  for (const [index, line] of inlineListings(result).entries()) {
+  for (const [index, line] of inlineListings({ ...result, products }).entries()) {
     const product = products[index];
+    if (!product) continue;
     const media = await productArtwork(product, publicRecords.get(product.product_id), process.env.WAKILKU_PUBLIC_ASSETS_DIR);
     const item = { ...line, product_id: product.product_id, ...media };
     if (result.subtotal_sen !== undefined) {
@@ -139,9 +176,8 @@ export async function pictureResult(result, args, text, catalogue) {
   }
   const content = [{ type: "text", text }];
   if (items.length) {
-    // One fixed-size JPEG per call, even when the search page contains 20 listings.
     try {
-      const picture = await renderPicture(items[0], products[0], result);
+      const picture = items.length > 1 ? await renderShortlist(items, products) : await renderPicture(items[0], products[0], result);
       content.push({ type: "image", mimeType: "image/jpeg", data: picture.toString("base64") });
     } catch {
       // A rendering failure still leaves the current catalogue text and HTML view.

@@ -67,6 +67,8 @@ function productWords(text) {
   return words(text).map(word => productAliases.get(word) ?? word);
 }
 
+const shoppingFillers = new Set(["find", "show", "search", "me", "for", "some", "any", "please", "delicious", "tasty", "cari", "carikan", "tolong", "sedap", "yang"]);
+
 function published(catalogue) {
   const shops = new Map(catalogue.businesses.filter(shop => shop.status === "published")
     .map(shop => [shop.id, shop]));
@@ -86,8 +88,8 @@ function card({ product, shop }) {
   return { ...terms, terms_version };
 }
 
-export function search(catalogue, { query = "", area, max_price_sen, business_id, availability, offset = 0 }) {
-  const terms = productWords(query);
+export function search(catalogue, { query = "", area, max_price_sen, business_id, availability, offset = 0, limit = 20 }) {
+  const terms = [...new Set(productWords(query).filter(term => !shoppingFillers.has(term)))];
   const location = area === undefined ? [] : words(area);
   if ((query && !terms.length) || (area !== undefined && !location.length)) return [];
   const matches = [];
@@ -99,10 +101,15 @@ export function search(catalogue, { query = "", area, max_price_sen, business_id
     const keywords = productWords([product.name, product.description, product.category, ...(product.tags ?? []), shop.name].join(" "));
     const serviceArea = words(shop.service_area ?? "");
     if (!terms.every(term => keywords.includes(term)) || !location.every(word => serviceArea.includes(word))) continue;
-    matches.push(card(entry));
+    const name = productWords(product.name);
+    const exactName = terms.length > 0 && name.join(" ") === terms.join(" ");
+    const nameMatches = terms.filter(term => name.includes(term)).length;
+    matches.push({ listing: card(entry), exactName, nameMatches });
   }
-  matches.sort((a, b) => a.price_minor - b.price_minor || a.product_id.localeCompare(b.product_id));
-  return matches.slice(offset, offset + 20);
+  matches.sort((a, b) => Number(b.exactName) - Number(a.exactName) || b.nameMatches - a.nameMatches ||
+    Number(a.listing.availability === "out_of_stock") - Number(b.listing.availability === "out_of_stock") ||
+    a.listing.price_minor - b.listing.price_minor || a.listing.product_id.localeCompare(b.listing.product_id));
+  return matches.slice(offset, offset + limit).map(match => match.listing);
 }
 
 export function productDetails(catalogue, { product_ids }) {

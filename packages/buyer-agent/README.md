@@ -17,23 +17,26 @@ The server listens at `http://127.0.0.1:8787/mcp`. The default catalogue is [Yi 
 
 ## Try the demo
 
-Ask the connected bot a question, then ask a follow-up in the same conversation. Each tool call reads the current catalogue. The host loads the card from the tool’s `_meta.ui.resourceUri` and delivers the result to the embedded view. [MCP Apps overview](https://modelcontextprotocol.io/extensions/apps/overview)
+Ask a shopping question in English or Malay, using the item, location and budget you care about. WakilKu shows up to three published matches with a price, pack size and a useful difference. Numbers refer to the products displayed in that turn. When only one listing matches, it gets one place on the list.
 
-| Ask | Expected answer with the bundled database |
+| Buyer asks | What to expect |
 |---|---|
-| “Ada biskut bawah RM30 dekat Puchong?” | Ah Bakes sells Matcha Cookies at RM28 per box of 10, made to order. |
-| “I need 12 cookies. Is RM50 enough?” | Two boxes give you 20 cookies for RM56 before delivery, RM6 over budget. |
-| “Dua kotak RM50 boleh?” | Dua kotak RM56. Kedai belum senaraikan harga pukal. |
-| “Can I collect them on Sunday?” | The seller hasn’t listed Sunday pickup hours. |
+| “Ada biskut bawah RM30 dekat Puchong?” | With the bundled database, one Matcha Cookies listing from Ah Bakes: RM28 per box of 10, made to order. The shortlist contains no outbound links. |
+| “Pilih 1.” | Recheck that listing and its displayed terms. If still current, show the product and any named public link hub configured for that seller. |
+| “Dua kotak RM50 boleh?” | Two boxes of the same product give 20 cookies for RM56 before delivery, RM6 above budget. The catalogue does not list an approved bulk discount. |
+| “Can I collect them on Sunday?” | Answer from published shop terms. Missing pickup hours stay unconfirmed. |
+| “Ask the seller bot about pickup for this item.” | If the seller bot is configured, submit the selected-product pickup inquiry. A clearly labelled “ask the seller bot” choice confirms it. If no verified bot is configured, explain that the inquiry could not be sent. |
 
-WakilKu has two packaged shopper skills. [Product fit](skills/wakilku-product-fit/SKILL.md) weighs quantity, budget and buyer preferences. [Lower price](skills/wakilku-lower-price/SKILL.md) checks the listed price and looks for an affordable alternative when the buyer wants one. Both use read-only tools. Seller-approved discounts need a pricing service before the plugin can offer them.
+[Product fit](skills/wakilku-product-fit/SKILL.md) handles discovery and choice. [Lower price](skills/wakilku-lower-price/SKILL.md) compares the full pack cost with the buyer’s offer. Neither selecting a product nor adjusting quantity places an order.
 
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| `search_products` | Filter by product, shop, availability, area and price per pack. A full page has 20 results. |
+| `search_products` | Find up to three initial options by product, shop, availability, area and price per pack. Use `next_offset` for more. |
 | `get_product_details` | Recheck up to five products for comparison. |
+| `select_product` | Verify the chosen product and its displayed terms before revealing the seller’s published link collection. |
+| `contact_seller_bot` | Send a confirmed inquiry about availability, pack options or pickup to the selected shop’s configured bot. |
 | `check_product_budget` | Calculate whole packs and the merchandise subtotal for a number of pieces or packs. Supports inclusive and strict budgets in integer sen. |
 | `get_seller_profile` | Look up public shop, pickup and delivery details. Missing details stay unconfirmed. |
 | `get_seller_contact` | Look up a configured demo destination after an explicit buyer request. The SQLite sample has no contact links. |
@@ -50,6 +53,10 @@ WakilKu has two packaged shopper skills. [Product fit](skills/wakilku-product-fi
 ## Connect the presentation dot
 
 The [installation guide](INSTALL.md) covers the local package, listing and icon. The cloud MCP connection needs a reachable HTTPS URL ending in `/mcp` or a Secure MCP Tunnel. For the fictional demo, choose **No authentication**. After a server update, refresh the connection’s tools. Tag WakilKu Demo in the dot and ask “Can I get 12 matcha cookies for RM50?” Check that the reply shows both the subtotal and the product picture.
+
+Run `npm run verify:demo --prefix packages/buyer-agent` from the repository root for a read-only rehearsal of search, image retrieval, whole-pack pricing and selected-shop links. Set `WAKILKU_MCP_URL` to test the presentation’s public MCP address. The command reports whether the chosen shop has a bot configured.
+
+To connect a seller bot, set `WAKILKU_SELLER_BOT_URL` to its verified receiving endpoint and `WAKILKU_SELLER_BOT_BUSINESS_ID` to its shop UUID. The bot receives only the product, shop, displayed terms version, enquiry topic and request ID. Its response must acknowledge that same request, product and shop. It must persist idempotency keys across restarts so retrying a request cannot deliver it twice. [Receiver contract and examples](selection.test.mjs)
 
 Search, details and budget results include an image and a named MCP file, `product-card.jpg`. The host can attach that file directly to a message. Reading it rechecks the listing, price and original image. If the dot sends only the subtotal, “Attach the original WakilKu picture card here” requests the image in the same conversation.
 

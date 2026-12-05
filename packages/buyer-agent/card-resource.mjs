@@ -4,7 +4,7 @@ import { McpError } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { checkProductBudget, maxBudgetQuantity } from "./budget.mjs";
 import { productDetails } from "./catalogue.mjs";
-import { pictureResult } from "./picture-card.mjs";
+import { maxShortlist, pictureResult } from "./picture-card.mjs";
 
 const base = "wakilku://cards/";
 const filename = "product-card.jpg";
@@ -16,17 +16,23 @@ export const budgetFields = {
   budget_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
   strict_budget: z.boolean().optional(),
 };
-const selection = z.strictObject({
-  product_id: z.uuid(), terms_version: hash, jpeg_sha256: hash, budget: z.strictObject(budgetFields).optional(),
+const listing = z.strictObject({ product_id: z.uuid(), terms_version: hash });
+const selection = listing.extend({
+  jpeg_sha256: hash, budget: z.strictObject(budgetFields).optional(),
+  additional: z.array(listing).min(1).max(maxShortlist - 1).optional(),
 });
 
 export function addCardFile(reply, args) {
   const image = reply.content.find(block => block.type === "image");
-  const chosen = reply._meta?.["wakilku/display"]?.items[0];
-  if (!image || !chosen) return reply;
-  const product = reply.structuredContent.products.find(p => p.product_id === chosen.product_id && p.status !== "unavailable");
+  const items = reply._meta?.["wakilku/display"]?.items;
+  if (!image || !items?.length) return reply;
+  const displayed = items.map(item => {
+    const product = reply.structuredContent.products.find(p => p.product_id === item.product_id && p.status !== "unavailable");
+    return { product_id: product.product_id, terms_version: product.terms_version };
+  });
   const bytes = Buffer.from(image.data, "base64");
-  const requested = { product_id: product.product_id, terms_version: product.terms_version, jpeg_sha256: digest(bytes) };
+  const requested = { ...displayed[0], jpeg_sha256: digest(bytes) };
+  if (displayed.length > 1) requested.additional = displayed.slice(1);
   if (reply.structuredContent.subtotal_sen !== undefined) {
     const { quantity, quantity_unit, budget_sen, strict_budget } = args;
     requested.budget = { quantity, quantity_unit, budget_sen, strict_budget };
@@ -46,11 +52,16 @@ export function registerCardResource(server, load) {
     // configured catalogue and compare both listing terms and picture bytes.
     const missing = () => new McpError(-32002, "This product picture is unavailable. Run a fresh lookup.");
     try {
-      if (typeof key !== "string" || !/^[A-Za-z0-9_-]{1,800}$/.test(key)) throw missing();
+      if (typeof key !== "string" || !/^[A-Za-z0-9_-]{1,1200}$/.test(key)) throw missing();
       const reference = selection.parse(JSON.parse(Buffer.from(key, "base64url").toString("utf8")));
+      if (reference.additional && reference.budget) throw missing();
+      const displayed = [reference, ...(reference.additional ?? [])];
+      const ids = displayed.map(entry => entry.product_id);
+      if (new Set(ids).size !== ids.length) throw missing();
       const catalogue = await load();
-      const products = productDetails(catalogue, { product_ids: [reference.product_id] });
-      if (products[0].status !== "published" || products[0].terms_version !== reference.terms_version) throw missing();
+      const products = productDetails(catalogue, { product_ids: ids });
+      if (products.length !== ids.length || products.some((p, i) => p.product_id !== ids[i] ||
+          p.status !== "published" || p.terms_version !== displayed[i].terms_version)) throw missing();
       const args = { product_id: reference.product_id, ...reference.budget };
       const result = reference.budget ? { ...checkProductBudget(catalogue, args), products } : { products };
       const card = await pictureResult(result, args, "", catalogue);

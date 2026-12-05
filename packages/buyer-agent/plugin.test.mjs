@@ -60,11 +60,11 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   await client.connect(new StreamableHTTPClientTransport(endpoint));
   t.after(() => client.close());
   const tools = (await client.listTools()).tools;
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ["check_product_budget", "get_product_details", "get_seller_contact", "get_seller_profile", "recalculate_product_budget", "search_products"]);
-  assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
-  const uri = "ui://wakilku/buyer-result-v2.html";
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["check_product_budget", "contact_seller_bot", "get_product_details", "get_seller_contact", "get_seller_profile", "recalculate_product_budget", "search_products", "select_product"]);
+  for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, tool.name !== "contact_seller_bot");
+  const uri = "ui://wakilku/buyer-result-v3.html";
   for (const tool of tools) {
-    if (["search_products", "get_product_details", "check_product_budget"].includes(tool.name)) {
+    if (["search_products", "get_product_details", "check_product_budget", "select_product"].includes(tool.name)) {
       assert.equal(tool._meta.ui.resourceUri, uri);
       assert.equal(tool._meta["openai/outputTemplate"], uri);
     } else {
@@ -85,7 +85,7 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   const call = (name, args) => client.callTool({ name, arguments: args });
   const searchResult = await call("search_products", lookup);
   assert.equal(searchResult.structuredContent.products[0].product_id, product_id);
-  assert.equal(searchResult.content[0].text, "Matcha Cookies from Ah Bakes (fictional) — RM28 per box of 10. Made to order.");
+  assert.equal(searchResult.content[0].text, "Matcha Cookies from Ah Bakes (fictional) — RM28 per box of 10. Made to order.\nReply “choose 1” for the shop links.");
   assert.deepEqual(searchResult._meta["wakilku/display"].items, [{
     name: "Matcha Cookies", seller: "Ah Bakes (fictional) · Puchong, Selangor", terms: "RM28 per box of 10. Made to order.", product_id, artwork: "matcha",
   }]);

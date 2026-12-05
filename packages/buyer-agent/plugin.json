@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "wakilku",
   "version": "0.2.0",
-  "description": "Shop published Malaysian seller catalogues by area, budget and availability.",
+  "description": "Find local products and compare prices and pack sizes.",
   "author": {
     "name": "WakilKu"
   },
@@ -17,20 +17,21 @@
     "com.openai": {
       "interface": {
         "displayName": "WakilKu",
-        "shortDescription": "Find local sellers and compare prices and pack sizes.",
-        "longDescription": "Tell WakilKu what you're looking for, where you're shopping and how much you'd like to spend. Browse product cards, compare prices and pack sizes, or ask what a seller has published about pickup and delivery.",
+        "shortDescription": "Find local products and compare prices and pack sizes.",
+        "longDescription": "Search published products by area and budget. Compare up to three options, then choose one to see its current price, pack size and the seller’s available links.",
         "developerName": "WakilKu",
         "category": "Shopping",
         "capabilities": [
-          "Read"
+          "Read",
+          "Write"
         ],
         "brandColor": "#153F39",
         "composerIcon": "./assets/icon-128.png",
         "logo": "./assets/icon-256.png",
         "defaultPrompt": [
           "Ada biskut bawah RM30 dekat Puchong?",
-          "I need 12 matcha cookies. Will RM50 cover them?",
-          "Dua kotak RM50 boleh?"
+          "I need 12 matcha cookies for RM50. What fits?",
+          "What can I get from Ah Bakes? Show me up to three choices."
         ]
       }
     }
