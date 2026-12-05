@@ -1,0 +1,104 @@
+# Local seller confirmation and PostgreSQL MCP
+
+This demo wires T2's actual sellerConfirmation handler and catalogueApprovals port to T1 HTTP routes. A provisioned fictional session supplies server-side identity. T3's existing PostgreSQL MCP mode reads the resulting publication on each call. There is no identity provider, password login, browser UI or production authentication claim.
+
+## Start a fresh local demo
+
+Use a new Compose project name if you already changed the seed records in another rehearsal. Only one project can use port 55439 at a time.
+
+```sh
+docker compose -p wakilku-seller-demo -f packages/business/compose.yaml up -d --wait
+export DATABASE_URL=postgres://postgres@127.0.0.1:55439/wakilku_t1
+npm --prefix packages/business ci
+npm --prefix packages/buyer-agent ci
+npm --prefix packages/business run migrate
+npm --prefix packages/business run seed
+mkdir -p packages/business/.demo
+node packages/business/local-session.mjs seller packages/business/.demo/seller.curl
+npm --prefix packages/business run seller:start
+```
+
+Keep the seller terminal open. The server listens only on 127.0.0.1:8790. The operator creates the session file; there is no unauthenticated session creation route. Provisioning accepts only seller, buyer or other-seller fictional personas and requires their seeded database membership. Files are created with mode 0600 and cannot overwrite an existing file.
+
+The token is random, stored only as a SHA-256 digest in PostgreSQL, and expires after one hour. The raw token is in the ignored curl config, not in source, logs or command-line arguments. Choose a fresh filename when provisioning again. Revoking local_demo_sessions.revoked_at or expiring the row denies subsequent requests. Membership is reloaded by the session resolver and again inside the catalogue transaction.
+
+## Review, then explicitly publish
+
+From another terminal at the repository root:
+
+```sh
+curl --fail-with-body --config packages/business/.demo/seller.curl \
+  -H 'Content-Type: application/json' \
+  --data '{"action":"publish","expected_revision":1,"draft_revision":1}' \
+  http://127.0.0.1:8790/v1/products/00000000-0000-4000-8000-000000000002/review \
+  > packages/business/.demo/review.json
+cat packages/business/.demo/review.json
+```
+
+Review the returned name, 2800 MYR sen, box/10 and made_to_order availability. Nothing is published yet. After deciding to confirm those exact fields, build and submit the request:
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+folder = Path('packages/business/.demo')
+card = json.loads((folder / 'review.json').read_text())['data']
+body = {key: card[key] for key in ['approval_id', 'expected_revision', 'draft_revision']}
+body['confirmed'] = True
+(folder / 'confirm.json').write_text(json.dumps(body))
+PY
+curl --fail-with-body --config packages/business/.demo/seller.curl \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: seller-publish-1' \
+  --data-binary @packages/business/.demo/confirm.json \
+  http://127.0.0.1:8790/v1/products/00000000-0000-4000-8000-000000000002/publish
+```
+
+The product returns canonical ID ending 0002 and revision 2. Repeating that exact request with the same key returns the same result without another event. Changed data with that key fails. Challenges expire after T2's five-minute local-demo lifetime. A stale challenge requires a new review.
+
+## Read through the real T3 MCP server
+
+Create a view-only fictional database login once on this fresh cluster:
+
+```sh
+docker compose -p wakilku-seller-demo -f packages/business/compose.yaml exec -T catalogue-db \
+  psql -U postgres -d wakilku_t1 -v ON_ERROR_STOP=1 \
+  -c 'CREATE ROLE wakilku_buyer_read LOGIN;' \
+  -c 'GRANT SELECT ON published_businesses,published_catalogue TO wakilku_buyer_read;'
+DATABASE_URL=postgres://wakilku_buyer_read@127.0.0.1:55439/wakilku_t1 \
+  WAKILKU_CATALOGUE_MODE=postgres \
+  WAKILKU_BUSINESS_ID=00000000-0000-4000-8000-000000000001 \
+  WAKILKU_CATALOGUE_FILE= \
+  npm start --prefix packages/buyer-agent
+```
+
+Use the existing MCP client with http://127.0.0.1:8787/mcp. The integration test exercises initialize and tools/call over real HTTP. A search returns RM28 per box of 10 after publication. The login has no SELECT grant on products, drafts, approvals or session tables. Trust authentication remains restricted to this loopback fictional container.
+
+## Withdraw
+
+Request a new review with action withdraw, expected_revision 2 and draft_revision 1. Review it, create a confirmation body exactly as above, and POST it to the same product's /unpublish route with a new Idempotency-Key, for example seller-withdraw-1. If a private edit advanced the draft revision, use that current revision instead.
+
+The next MCP read returns no product. Replaying the earlier publication command returns its historical result but never republishes the product. Stopping the HTTP/MCP processes and restarting them does not reset PostgreSQL records.
+
+## Request boundaries
+
+POST /v1/products/{id}/review accepts only action, expected_revision and draft_revision. POST /publish and /unpublish accept only approval_id, expected_revision, draft_revision and confirmed=true, plus an Idempotency-Key header. Actor, shop and role fields in the body are rejected. X-Request-ID is generated server-side. Responses use the seed success/error envelope, no-store caching and generic messages for unexpected database errors.
+
+The session uses an explicit Authorization bearer header, never cookies or URL tokens. Browsers do not attach it automatically. No CORS access is granted; foreign Origin and cross-site fetch requests are rejected. This avoids ambient-cookie CSRF for this demo. The default permitted browser origin is http://127.0.0.1:8790. A future cookie/session UI requires its own reviewed CSRF design. Confirmation routes are not registered as model-callable tools; confirmed=true records the explicit request but cannot prove a human operated an arbitrary HTTP client.
+
+## Verification and ownership
+
+```sh
+export DATABASE_URL=postgres://postgres@127.0.0.1:55439/wakilku_t1
+npm --prefix packages/business run typecheck
+npm --prefix packages/business test
+npm --prefix packages/business run test:integration
+node --test packages/buyer-agent/integration/postgres.mjs
+```
+
+The new suite checks a clean database and an upgrade from tracked migration 001, checksum mismatch rejection, real HTTP session expiry/revocation/membership, buyer and cross-shop denial, body-identity injection, request origins, expired/stale challenges, concurrent confirmation/replay, transaction rollback and current T3 MCP publication/withdrawal. PostgreSQL is real; persona provisioning is deliberately fictional.
+
+Migration 002 is byte-for-byte T2's proposed catalogue-approvals.sql. Migration 003 adds the local demo session store and revokes PUBLIC privileges on both private tables. Existing tracked 001 databases upgrade without changing their records. An untracked manually installed approval table is not silently adopted; migrate that test setup through its owning lane.
+
+T2 follow-up: its existing test setup still executes the proposal CREATE TABLE after migrate(). It now fails with duplicate relation 42P07. T2 should remove that redundant DDL and its unused readFile import. T1 did not edit T2 files. T1's new HTTP integration suite exercises the real T2 handler and port in the meantime. This is a test ownership update, not a new human product decision.
+
+Human approval remains necessary before production identity/session policy, approval retention/expiry and the shared interface freeze. None blocks this local fictional demo. Stop the local servers with Ctrl-C and stop the database with the matching Compose project; its volume is retained.

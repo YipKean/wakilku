@@ -8,19 +8,24 @@ export async function transaction<T>(pool: pg.Pool, run: (tx: pg.PoolClient) => 
   catch (error) { await tx.query('ROLLBACK'); throw error }
   finally { tx.release() }
 }
-export async function migrate(pool: pg.Pool) {
-  const sql = await readFile(new URL('../migrations/001_catalogue.sql', import.meta.url), 'utf8')
-  const checksum = createHash('sha256').update(sql).digest('hex')
+const migrations = ['001_catalogue.sql', '002_catalogue_approvals.sql', '003_local_demo_sessions.sql']
+export async function migrate(pool: pg.Pool, through = migrations.length) {
+  if (!Number.isInteger(through) || through < 1 || through > migrations.length) throw new Error('invalid_migration_target')
   await transaction(pool, async tx => {
     await tx.query("SELECT pg_advisory_xact_lock(47119001)")
     await tx.query('CREATE TABLE IF NOT EXISTS catalogue_migrations (version integer PRIMARY KEY, checksum text NOT NULL)')
-    const result = await tx.query('SELECT checksum FROM catalogue_migrations WHERE version=1')
-    if (result.rows.length) {
-      if (result.rows[0].checksum !== checksum) throw new Error('migration_checksum_mismatch')
-      return
+    for (let index = 0; index < through; index++) {
+      const version = index + 1
+      const sql = await readFile(new URL('../migrations/' + migrations[index], import.meta.url), 'utf8')
+      const checksum = createHash('sha256').update(sql).digest('hex')
+      const result = await tx.query('SELECT checksum FROM catalogue_migrations WHERE version=$1', [version])
+      if (result.rows.length) {
+        if (result.rows[0].checksum !== checksum) throw new Error('migration_checksum_mismatch')
+        continue
+      }
+      await tx.query(sql)
+      await tx.query('INSERT INTO catalogue_migrations VALUES($1,$2)', [version,checksum])
     }
-    await tx.query(sql)
-    await tx.query('INSERT INTO catalogue_migrations VALUES(1,$1)', [checksum])
   })
 }
 export function localPool(): pg.Pool {

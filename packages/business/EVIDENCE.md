@@ -1,5 +1,24 @@
 # PostgreSQL execution evidence
 
+## Seller session integration at base 31859c9
+
+Executed 2026-12-05 on local PostgreSQL 17.12. New migration 002 matches T2's proposal byte-for-byte; migration 003 stores fictional session hashes. Clean installation and upgrade from tracked 001 preserved the seed and passed checksum checks.
+
+Commands executed with DATABASE_URL=postgres://postgres@127.0.0.1:55439/wakilku_t1:
+
+- npm --prefix packages/business run test:integration: 2 tests passed, including the full HTTP-to-MCP workflow and clean/upgrade checks.
+- npm --prefix packages/business test: 6 catalogue tests passed.
+- node --test packages/buyer-agent/integration/postgres.mjs: 1 existing T3 PostgreSQL MCP test passed.
+- npm --prefix packages/business run typecheck: passed.
+- uv run --with jsonschema python agamennon-codex/scripts/validate_contracts.py: seed/reference checks passed.
+- Real CLI session provisioning produced a mode-0600 curl config. The running seller server reviewed and published the canonical product at 2800 MYR sen, box/10, revision 2.
+
+The new workflow uses actual T2 sellerConfirmation/catalogueApprovals and T3's actual PostgreSQL MCP mode with a view-only database login. It checks absent/forged/expired/revoked sessions, live membership changes, buyer/other-shop denial, rejected body identity, browser origin checks, explicit confirmation, expired/stale approvals, concurrent retries, changed replay, injected outbox rollback, private RM30 isolation and withdrawal. It initializes MCP and invokes tools over local HTTP. No external dot account or provider is involved.
+
+Known owner follow-up: all 4 T2 standalone tests fail during setup with PostgreSQL 42P07 because they run their proposed CREATE TABLE after migrate() now installs migration 002. T2 must remove the redundant table-creation call and unused readFile import. No T2 files were modified. This is not an all-suites-green claim; the new integration suite exercises the real T2 port successfully.
+
+No production identity or shared-contract freeze is claimed. The one-hour opaque session and T2's five-minute approval are local-demo policies. Production identity, session policy and approval retention require human owner agreement. See SELLER-HTTP.md for the reproducible runbook. Original slice evidence follows.
+
 Executed locally on 2026-12-05. PostgreSQL 17.12 in Docker, image digest sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9. Real database operations; mock authenticated identity and test approval adapter. No external accounts or providers.
 
 ## Checks

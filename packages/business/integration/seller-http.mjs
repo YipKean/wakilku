@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { once } from 'node:events'
+import test from 'node:test'
+import { Pool,localPool,migrate } from '../dist/database.js'
+import { seed,fixture } from '../dist/seed.js'
+import { Catalogue } from '../dist/catalogue.js'
+import { catalogueApprovals } from '../../seller-approval/approvals.mjs'
+import { createSellerServer } from '../seller-server.mjs'
+import { provisionSession,tokenHash } from '../local-session.mjs'
+import { createBuyerServer } from '../../buyer-agent/server.mjs'
+
+async function database(run) {
+  const admin=localPool()
+  const db='wakilku_http_'+randomUUID().replaceAll('-','')
+  const url=new URL(process.env.DATABASE_URL);url.pathname='/'+db
+  let pool
+  try {
+    await admin.query(`CREATE DATABASE ${db}`)
+    pool=new Pool({connectionString:url.href})
+    await run(pool,url)
+  } finally {
+    if(pool) await pool.end()
+    await admin.query(`DROP DATABASE IF EXISTS ${db}`)
+    await admin.end()
+  }
+}
+async function listen(server) {server.listen(0,'127.0.0.1');await once(server,'listening');return `http://127.0.0.1:${server.address().port}`}
+async function close(server) {if(server?.listening){server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}}
+
+test('allocated SQL matches T2; clean and 001 upgrade preserve records and migration checksums',async()=>{
+  assert.equal(await readFile(new URL('../migrations/002_catalogue_approvals.sql',import.meta.url),'utf8'),await readFile(new URL('../../seller-approval/proposals/catalogue-approvals.sql',import.meta.url),'utf8'))
+  for(const upgrade of [false,true]) await database(async pool=>{
+    if(upgrade) {await migrate(pool,1);await seed(pool)}
+    await migrate(pool);await seed(pool);await migrate(pool)
+    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3])
+    assert.equal((await pool.query('SELECT data FROM products WHERE id=$1',[fixture.productId])).rows[0].data.price_minor,2800)
+    assert.equal((await pool.query('SELECT count(*)::int AS n FROM catalogue_approvals')).rows[0].n,0)
+    await pool.query("UPDATE catalogue_migrations SET checksum='altered' WHERE version=2")
+    await assert.rejects(migrate(pool),/migration_checksum_mismatch/)
+  })
+})
+
+test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP reads',async()=>database(async(pool,url)=>{
+  await migrate(pool);await seed(pool)
+  const roles='buyer_http_'+randomUUID().replaceAll('-','')
+  const oldEnv={DATABASE_URL:process.env.DATABASE_URL,WAKILKU_CATALOGUE_MODE:process.env.WAKILKU_CATALOGUE_MODE,WAKILKU_BUSINESS_ID:process.env.WAKILKU_BUSINESS_ID,WAKILKU_CATALOGUE_FILE:process.env.WAKILKU_CATALOGUE_FILE}
+  let sellerServer,buyerServer,readPool
+  try {
+    await pool.query(`CREATE ROLE ${roles} LOGIN`)
+    await pool.query(`GRANT SELECT ON published_businesses,published_catalogue TO ${roles}`)
+    const readUrl=new URL(url);readUrl.username=roles;readUrl.password=''
+    readPool=new Pool({connectionString:readUrl.href})
+    for(const table of ['products','product_drafts','catalogue_approvals','local_demo_sessions'])
+      await assert.rejects(readPool.query(`SELECT * FROM ${table}`),error=>error.code==='42501')
+    process.env.DATABASE_URL=readUrl.href
+    process.env.WAKILKU_CATALOGUE_MODE='postgres'
+    process.env.WAKILKU_BUSINESS_ID=fixture.businessId
+    delete process.env.WAKILKU_CATALOGUE_FILE
+    sellerServer=createSellerServer({pool,allowedOrigin:'http://seller.local.test'})
+    buyerServer=createBuyerServer({log(){}})
+    const sellerUrl=await listen(sellerServer),buyerUrl=await listen(buyerServer)
+    const seller=await provisionSession(pool,'seller'),buyer=await provisionSession(pool,'buyer'),other=await provisionSession(pool,'other-seller')
+    const route=`/v1/products/${fixture.productId}`
+    const initial={action:'publish',expected_revision:1,draft_revision:1}
+    async function post(token,path,body,headers={}) {
+      const response=await fetch(sellerUrl+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...headers},body:JSON.stringify(body)})
+      assert.equal(response.headers.get('cache-control'),'no-store')
+      return {status:response.status,body:await response.json()}
+    }
+    let rpcId=0
+    async function rpc(method,params) {
+      const response=await fetch(buyerUrl+'/mcp',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream'},body:JSON.stringify({jsonrpc:'2.0',id:++rpcId,method,params})})
+      assert.equal(response.status,200)
+      const body=await response.json();assert.equal(body.error,undefined)
+      return body.result
+    }
+    await rpc('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'t1-http-proof',version:'1'}})
+    async function search() {
+      const result=await rpc('tools/call',{name:'search_products',arguments:{query:'matcha'}})
+      assert.ok(!result.isError)
+      assert.doesNotMatch(JSON.stringify(result),/approval_id|actorId|token_hash|local_demo_sessions/)
+      return result.structuredContent.products
+    }
+    assert.deepEqual(await search(),[])
+    assert.equal((await post(null,route+'/review',initial)).status,401)
+    assert.equal((await post('0'.repeat(64),route+'/review',initial)).status,401)
+    assert.equal((await post(buyer,route+'/review',initial)).status,403)
+    assert.equal((await post(other,route+'/review',initial)).status,404)
+    assert.equal((await post(seller,route+'/review',{...initial,actorId:fixture.sellerId})).status,400)
+    assert.equal((await post(seller,route+'/review',initial,{Origin:'https://untrusted.example'})).status,403)
+    assert.equal((await post(seller,route+'/review',initial,{'Sec-Fetch-Site':'cross-site'})).status,403)
+    const expired=await provisionSession(pool,'seller')
+    await pool.query("UPDATE local_demo_sessions SET expires_at=clock_timestamp()-interval '1 second' WHERE token_hash=$1",[tokenHash(expired)])
+    assert.equal((await post(expired,route+'/review',initial)).status,401)
+    const revoked=await provisionSession(pool,'seller')
+    await pool.query('UPDATE local_demo_sessions SET revoked_at=clock_timestamp() WHERE token_hash=$1',[tokenHash(revoked)])
+    assert.equal((await post(revoked,route+'/review',initial)).status,401)
+    await pool.query("UPDATE memberships SET role='buyer' WHERE actor_id=$1 AND business_id=$2",[fixture.sellerId,fixture.businessId])
+    assert.equal((await post(seller,route+'/review',initial)).status,403)
+    await pool.query("UPDATE memberships SET role='seller' WHERE actor_id=$1 AND business_id=$2",[fixture.sellerId,fixture.businessId])
+    const expiredCard=(await post(seller,route+'/review',initial)).body.data
+    await pool.query("UPDATE catalogue_approvals SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",[expiredCard.approval_id])
+    assert.equal((await post(seller,route+'/publish',{approval_id:expiredCard.approval_id,expected_revision:1,draft_revision:1,confirmed:true},{'Idempotency-Key':'expired'})).status,409)
+    const card=(await post(seller,route+'/review',initial)).body.data
+    const confirm={approval_id:card.approval_id,expected_revision:1,draft_revision:1,confirmed:true}
+    const service=new Catalogue(pool,catalogueApprovals)
+    const context={actorId:fixture.sellerId,businessId:fixture.businessId}
+    const draft=await service.getDraft(context,fixture.productId)
+    const fields=Object.fromEntries(['name','description','category','price_minor','currency','unit','quantity_per_unit','media','tags','availability'].map(k=>[k,draft.data[k]]))
+    await service.saveDraft(context,fixture.productId,1,{...fields,price_minor:3000})
+    const key={'Idempotency-Key':'stale'}
+    assert.equal((await post(seller,route+'/publish',confirm,key)).status,409)
+    await service.saveDraft(context,fixture.productId,2,fields)
+    const ready=await post(seller,route+'/review',{...initial,draft_revision:3})
+    assert.equal(ready.status,200);assert.equal(ready.body.data.fields.price_minor,2800)
+    const payload={...confirm,approval_id:ready.body.data.approval_id,draft_revision:3}
+    const headers={'Idempotency-Key':'publish-once'}
+    assert.equal((await post(seller,route+'/publish',{...payload,confirmed:false},headers)).status,400)
+    assert.equal((await post(buyer,route+'/publish',payload,headers)).status,403)
+    assert.equal((await post(other,route+'/publish',payload,headers)).status,404)
+    await pool.query('ALTER TABLE catalogue_outbox ADD CONSTRAINT http_failure CHECK (false)')
+    const failed=await post(seller,route+'/publish',payload,headers)
+    assert.equal(failed.status,500);assert.equal(failed.body.error.code,'service_unavailable')
+    assert.equal((await pool.query('SELECT consumed_at FROM catalogue_approvals WHERE id=$1',[payload.approval_id])).rows[0].consumed_at,null)
+    assert.deepEqual(await search(),[])
+    await pool.query('ALTER TABLE catalogue_outbox DROP CONSTRAINT http_failure')
+    const [result,racingRetry]=await Promise.all([post(seller,route+'/publish',payload,headers),post(seller,route+'/publish',payload,headers)])
+    assert.deepEqual(racingRetry.body.data,result.body.data)
+    assert.equal(result.status,200);assert.equal(result.body.data.revision,2)
+    assert.deepEqual((await post(seller,route+'/publish',payload,headers)).body.data,result.body.data)
+    assert.equal((await post(seller,route+'/publish',{...payload,draft_revision:4},headers)).status,409)
+    assert.deepEqual((await search()).map(p=>[p.product_id,p.price_minor,p.unit,p.quantity_per_unit]),[[fixture.productId,2800,'box',10]])
+    const foreign=await rpc('tools/call',{name:'search_products',arguments:{business_id:fixture.otherBusinessId}})
+    assert.deepEqual(foreign.structuredContent.products,[])
+    await service.saveDraft(context,fixture.productId,3,{...fields,price_minor:3000})
+    assert.equal((await search())[0].price_minor,2800)
+    const withdrawal=await post(seller,route+'/review',{action:'withdraw',expected_revision:2,draft_revision:4})
+    const withdraw={approval_id:withdrawal.body.data.approval_id,expected_revision:2,draft_revision:4,confirmed:true}
+    const wHeaders={'Idempotency-Key':'withdraw-once'}
+    assert.equal((await post(seller,route+'/unpublish',withdraw,wHeaders)).status,200)
+    assert.equal((await post(seller,route+'/unpublish',withdraw,wHeaders)).status,200)
+    assert.deepEqual(await search(),[])
+    assert.equal((await post(seller,route+'/publish',payload,headers)).status,200)
+    assert.deepEqual(await search(),[])
+    for(const table of ['catalogue_audit','catalogue_outbox','command_results']) assert.equal((await pool.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n,2)
+  } finally {
+    await close(sellerServer);await close(buyerServer)
+    if(readPool) await readPool.end()
+    // Let T3's server-close hook finish its pool shutdown before removing its grants.
+    await pool.query(`DROP OWNED BY ${roles}`)
+    await pool.query(`DROP ROLE ${roles}`)
+    for(const [key,value] of Object.entries(oldEnv)) {if(value===undefined) delete process.env[key];else process.env[key]=value}
+  }
+}))

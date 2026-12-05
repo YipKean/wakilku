@@ -2,6 +2,8 @@
 
 T1's persistent catalogue reads the imported JSON Schemas directly and preserves the canonical Ah Bakes UUIDs. The SQLite sample stays an independent offline fixture. Interfaces remain candidates for owner review, as recorded in [the decision](../../proposal/decisions/0006-postgres-catalogue-candidate.md).
 
+For the integrated seller route, use [the session and MCP runbook](SELLER-HTTP.md). It wires T2's real handler through a server-verified fictional session and tests T3's PostgreSQL MCP mode. The original demo below still uses the isolated test approval adapter.
+
 ## Local setup
 
 Requires Docker Compose, Node.js 20.18 or newer and npm. From the repository root:
@@ -18,7 +20,7 @@ npm --prefix packages/business test
 
 The disposable container binds port 55439 to loopback. Trust authentication is only for fictional local testing. Do not expose it externally. Local scripts refuse non-loopback hosts and database names without the wakilku_ prefix.
 
-Migration 001 is transactional and checksum-tracked. Repeating migration or seed does not reset records. Seed creates a published fictional business, a private pending-review product at 2800 sen per box of 10, a fictional owned asset and seller/buyer/other-shop memberships. The media UUID is a fixture reference only. No image is downloaded. Availability is made_to_order; no stock quantity is invented.
+Migrations are transactional and checksum-tracked. Repeating migration or seed does not reset records. Seed creates a published fictional business, a private pending-review product at 2800 sen per box of 10, a fictional owned asset and seller/buyer/other-shop memberships. The media UUID is a fixture reference only. No image is downloaded. Availability is made_to_order; no stock quantity is invented.
 
 Tests create fresh wakilku_test_* databases and delete only those databases afterward. The local user needs CREATEDB. The supplied container user has it.
 
@@ -50,7 +52,7 @@ To rehearse afresh, stop this project and use another Compose project name with 
 
 ## Candidate ports
 
-Construct Catalogue(pool, approvals). Context is { actorId, businessId } from a trusted authentication adapter. PostgreSQL membership determines the role; a caller-provided role grants no authority. No HTTP endpoint or login service exists here.
+Construct Catalogue(pool, approvals). Context is { actorId, businessId } from a trusted authentication adapter. PostgreSQL membership determines the role; a caller-provided role grants no authority. The core port has no login service; local HTTP routes are described in SELLER-HTTP.md.
 
 | Method | Behavior |
 | --- | --- |
