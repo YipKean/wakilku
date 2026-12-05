@@ -1,6 +1,6 @@
 # WakilKu buyer plugin
 
-Ask WakilKu what a local seller has, how much you need to buy and whether it fits your budget. Search and comparison results include product cards. Clients that display plain text get a short answer with the same price and pack size.
+Ask WakilKu what a local seller has, how much you need to buy and whether it fits your budget. Searches, comparisons and budget checks appear in the conversation. MCP Apps hosts can display a read-only result card. Text-only clients receive the answer in the tool’s text response.
 
 ## Run locally
 
@@ -17,11 +17,11 @@ The server listens at `http://127.0.0.1:8787/mcp`. The default catalogue is [Yi 
 
 ## Try the demo
 
-Open `/demo` on the running server for a browser preview of the same card and live budget calculation. In a compatible chat host, **Ask about pickup** starts a follow-up in the current conversation. It does not message the seller.
+Ask the connected bot a question, then ask a follow-up in the same conversation. Each tool call reads the current catalogue. The host loads the card from the tool’s `_meta.ui.resourceUri` and delivers the result to the embedded view. [MCP Apps overview](https://modelcontextprotocol.io/extensions/apps/overview)
 
 | Ask | Expected answer with the bundled database |
 |---|---|
-| “Ada biskut bawah RM30 dekat Puchong?” | Ah Bakes sells Matcha Cookies at RM28 per box of 10, made to order. Open **Check my budget** on the illustrated card to change the quantity or budget and calculate a fresh total. |
+| “Ada biskut bawah RM30 dekat Puchong?” | Ah Bakes sells Matcha Cookies at RM28 per box of 10, made to order. |
 | “I need 12 cookies. Is RM50 enough?” | Two boxes give you 20 cookies for RM56 before delivery, RM6 over budget. |
 | “Dua kotak RM50 boleh?” | Dua kotak RM56. Kedai belum senaraikan harga pukal. |
 | “Can I collect them on Sunday?” | The seller hasn’t listed Sunday pickup hours. |
