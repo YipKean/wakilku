@@ -11,6 +11,7 @@
 | [Earlier specification](WakilKu-Project-Specification.html) and [demo plan](WakilKu-Demo-Plan.html) | Telegram design and demo history. The current channel decision resolves conflicting scope. |
 | [archive/lanes](archive/lanes/) | Historical A/B/C rehearsal and payment notes. Use the [T1–T3 briefs](proposal/README.md#dedicated-lanes) for current assignments. |
 | [packages/ai-core/server](packages/ai-core/server/) | Isolated TypeScript input screen, offline tests and opt-in provider evaluation. |
+| [primitives/link-import](primitives/link-import/README.md) | Isolated URL-to-review-draft experiment with sourced fields, ordering and social links, bounded fetching, and offline tests. Not yet wired into C7 or the application. |
 
 ## Planned application boundaries
 
