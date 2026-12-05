@@ -1,6 +1,8 @@
 # 0008 · Catalogue API v1 compatibility baseline
 
-5 December 2026. The frontend and backend will preserve the catalogue v1 wire format at commit 21dba87fa63671abc2f388f6ea258d27881dfa7b. Yi Hong approved this baseline for T1 at 12:10 MYT on 5 December. The T2 and T3 owners' decisions are pending.
+5 December 2026. The frontend and backend will preserve the catalogue v1 wire format at commit 21dba87fa63671abc2f388f6ea258d27881dfa7b. Yi Hong approved this baseline for T1 at 12:10 MYT on 5 December. On the same date, zhi Heng approved T3 buyer visibility on condition that all four PostgreSQL checks passed. The checks passed for shop isolation, published-only discovery, private draft prices and removal on the next read after withdrawal. [PostgreSQL and buyer MCP evidence](../../packages/buyer-agent/integration/withdrawal-replay.md)
+
+Kean’s T2 decision on seller confirmation and retries is pending.
 
 | Interface | Existing v1 operation |
 | --- | --- |

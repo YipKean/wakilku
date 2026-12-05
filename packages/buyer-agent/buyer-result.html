@@ -5,17 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WakilKu buyer result</title>
   <style>
-    :root { color-scheme: light dark; font: 1rem/1.45 system-ui, sans-serif; }
+    :root { color-scheme: light dark; font: 15px/1.45 "DM Sans", system-ui, sans-serif; --ink: light-dark(#153f39,#edf4e9); --muted: light-dark(#52675e,#b5c6bb); --line: light-dark(#d2dcd3,#41584d); }
     * { box-sizing: border-box; }
-    body { margin: 0; color: light-dark(#153f39, #f5f4eb); }
-    main { border: 1px solid light-dark(#c6d0c6, #41584d); border-radius: 12px; background: light-dark(#fffdf8, #1b2924); overflow-wrap: anywhere; }
-    article, .notice { padding: 14px 18px; }
-    article + article, article + .notice { border-top: 1px solid light-dark(#c6d0c6, #41584d); }
-    h2, p { margin: 0; }
-    h2 { font-size: 1.12rem; line-height: 1.35; }
-    .seller { margin-top: 3px; font-size: .9rem; color: light-dark(#50645e, #b9c8c0); }
-    .terms { margin-top: 7px; font-variant-numeric: tabular-nums; }
-    .notice { white-space: pre-line; }
+    body { margin: 0; color: var(--ink); }
+    main { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); gap: 10px; }
+    article,.notice { border: 1px solid var(--line); border-radius: 14px; background: light-dark(#fffdf7,#1d2a23); overflow-wrap: anywhere; overflow: hidden; }
+    figure { margin: 0; position: relative; }
+    .photo img { width: 100%; height: clamp(130px,28vw,205px); object-fit: cover; display: block; }
+    figcaption { position: absolute; right: 10px; bottom: 8px; padding: 2px 7px; border-radius: 5px; color: #253a30; background: #fff9eb; font-size: 12px; }
+    .brand { background: light-dark(#ecf0e2,#293b2e); padding: 12px 16px; display: flex; align-items: center; gap: 8px; font-size: .9rem; font-weight: 650; }
+    .brand img { display: block; width: 30px; height: 30px; border-radius: 7px; }
+    .body,.notice { padding: 14px 16px; }
+    h2,p { margin: 0; }
+    h2 { font-size: 1.17rem; line-height: 1.25; letter-spacing: -.025em; }
+    .seller { margin-top: 4px; color: var(--muted); font-size: .9rem; }
+    .terms { margin-top: 9px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .notice { grid-column: 1 / -1; white-space: pre-line; }
+    details { margin-top: 12px; border-top: 1px solid var(--line); }
+    summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 600; }
+    form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    label { display: grid; gap: 3px; min-width: 0; color: var(--muted); font-size: .85rem; }
+    input,select,button { min-width: 0; width: 100%; min-height: 44px; border-radius: 7px; padding: 6px 9px; border: 1px solid var(--line); font: inherit; }
+    button { cursor: pointer; background: #153f39; color: #fff; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    button:disabled { opacity: .65; }
+    .feedback { grid-column: 1 / -1; }
   </style>
 </head>
 <body>
@@ -29,17 +43,118 @@
       return node;
     }
 
+    const imageSources = {
+      brand: "__BRAND_ICON__",
+      matcha: "__MATCHA_ART__",
+    };
+    let canCallTools = false, sequence = 0;
+    const calls = new Map();
+    function recalculate(args) {
+      if (!canCallTools) return window.openai.callTool("recalculate_product_budget", args);
+      const id = ++sequence;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => { calls.delete(id); reject(Error("Timeout")); }, 12000);
+        calls.set(id, reply => {
+          clearTimeout(timer);
+          if (reply.error) reject(Error("Host rejected request"));
+          else resolve(reply.result);
+        });
+        send({ id, method: "tools/call", params: { name: "recalculate_product_budget", arguments: args } });
+      });
+    }
+
+    function calculator(item, article) {
+      const details = document.createElement("details");
+      const form = document.createElement("form");
+      const request = item.request ?? {};
+      function input(title, tag) {
+        const label = line("label", "", title);
+        const control = document.createElement(tag);
+        label.append(control);
+        form.append(label);
+        return control;
+      }
+      const count = input("Quantity", "input");
+      Object.assign(count, { type: "number", min: "1", max: "1000000", step: "1", required: true, value: request.quantity ?? 1 });
+      const unit = input("Count as", "select");
+      unit.append(new Option("Packs","packs"), new Option("Pieces","pieces"));
+      unit.value = request.quantity_unit ?? "packs";
+      const cap = input(request.strict_budget ? "Stay under (RM)" : "Budget in RM (optional)", "input");
+      cap.inputMode = "decimal";
+      if (Number.isSafeInteger(request.budget_sen)) cap.value = (request.budget_sen / 100).toFixed(2);
+      const submit = line("button", "", "Check total");
+      submit.type = "submit";
+      const feedback = line("p", "feedback", "");
+      feedback.setAttribute("role", "status");
+      form.append(submit, feedback);
+      form.addEventListener("input", () => { feedback.textContent = ""; });
+      form.onsubmit = async event => {
+        event.preventDefault();
+        if (submit.disabled || !form.reportValidity()) return;
+        const args = { product_id: item.product_id, quantity: Number(count.value), quantity_unit: unit.value };
+        if (cap.value.trim()) {
+          const match = /^(\d{1,14})(?:\.(\d{1,2}))?$/.exec(cap.value.trim());
+          const cents = match ? Number(match[1] + (match[2] ?? "").padEnd(2,"0")) : NaN;
+          if (!Number.isSafeInteger(cents)) { feedback.textContent = "Enter an RM amount with up to two decimal places."; return; }
+          args.budget_sen = cents;
+          args.strict_budget = Boolean(request.strict_budget);
+        }
+        for (const control of form.elements) control.disabled = true;
+        feedback.textContent = "Checking the current price…";
+        try {
+          const response = await recalculate(args);
+          if (!form.isConnected) return;
+          const value = response?.structuredContent;
+          if (response.isError || value?.product_id !== item.product_id) throw Error("Unavailable");
+          if (value.status === "unavailable") {
+            article.replaceChildren(line("p","notice","This listing is no longer available."));
+            return;
+          }
+          const text = response.content?.find(block => block.type === "text")?.text;
+          if (value.status !== "published" || !text) throw Error("Missing total");
+          feedback.textContent = text;
+        } catch { feedback.textContent = "Couldn’t refresh the current total. Try again."; }
+        finally { for (const control of form.elements) control.disabled = false; }
+      };
+      details.append(line("summary","","Check my budget"), form);
+      return details;
+    }
+
+    function card(item) {
+      const row = document.createElement("article");
+      const image = document.createElement("img");
+      const figure = document.createElement("figure");
+      if (item.artwork === "photo" && typeof item.photo === "string" &&
+          /^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(item.photo)) {
+        figure.className = "photo";
+        image.src = item.photo;
+        image.alt = String(item.name);
+        figure.append(image);
+      } else if (item.artwork === "matcha") {
+        figure.className = "photo";
+        image.src = imageSources.matcha;
+        image.alt = "Illustration of green matcha cookies on baking paper";
+        figure.append(image, line("figcaption","","Product illustration"));
+      } else {
+        figure.className = "brand";
+        image.src = imageSources.brand;
+        image.alt = "";
+        figure.append(image, line("span","","WakilKu"));
+      }
+      const body = line("div","body","");
+      body.append(line("h2","",item.name));
+      if (item.seller) body.append(line("p","seller",item.seller));
+      body.append(line("p","terms",item.terms));
+      if (item.product_id && (canCallTools || typeof window.openai?.callTool === "function")) body.append(calculator(item,row));
+      row.append(figure,body);
+      return row;
+    }
+
     function show(toolResult) {
       clearTimeout(loadingTimer);
       const display = toolResult?._meta?.["wakilku/display"];
-      const items = toolResult?.isError ? [] : display?.items ?? [];
-      const rows = items.map(item => {
-        const row = document.createElement("article");
-        row.append(line("h2", "", item.name));
-        if (item.seller) row.append(line("p", "seller", item.seller));
-        row.append(line("p", "terms", item.terms));
-        return row;
-      });
+      const items = !toolResult?.isError && Array.isArray(display?.items) ? display.items : [];
+      const rows = items.map(card);
       if (!rows.length) {
         const text = toolResult?.content?.find(block => block.type === "text")?.text;
         rows.push(line("p", "notice", text || display?.text || "The result is unavailable."));
@@ -70,12 +185,16 @@
       if (hostOrigin === undefined) {
         if (message.id !== "init" || message.result?.protocolVersion !== version) return;
         hostOrigin = event.origin;
+        canCallTools = Boolean(message.result.hostCapabilities?.serverTools);
         theme(message.result.hostContext?.theme);
         send({ method: "ui/notifications/initialized", params: {} });
         reportSize();
         return;
       }
       if (event.origin !== hostOrigin) return;
+      if (!message.method && calls.has(message.id)) {
+        const done = calls.get(message.id); calls.delete(message.id); done(message); return;
+      }
       if (message.method === "ui/notifications/tool-result") show(message.params);
       if (message.method === "ui/notifications/tool-cancelled") show({ content: [{ type: "text", text: "Lookup cancelled." }] });
       if (message.method === "ui/notifications/host-context-changed") theme(message.params?.theme);
@@ -83,14 +202,15 @@
     });
     new ResizeObserver(reportSize).observe(result);
     send({ id: "init", method: "ui/initialize", params: {
-      appInfo: { name: "wakilku-buyer-result", version: "1.0.0" }, appCapabilities: {}, protocolVersion: version,
+      appInfo: { name: "wakilku-buyer-result", version: "1.0.0" }, appCapabilities: { availableDisplayModes: ["inline"] }, protocolVersion: version,
     } });
 
     // ChatGPT hosts may deliver the same tool output through their globals bridge.
     function showGlobals(globals) {
-      if (globals?.toolResponseMetadata?.["wakilku/display"]) show({
-        _meta: globals.toolResponseMetadata, structuredContent: globals.toolOutput,
-      });
+      const metadata = globals?.toolResponseMetadata;
+      const nested = metadata?.mcp_tool_result ?? metadata?.call_tool_result;
+      if (nested?._meta?.["wakilku/display"]) show(nested);
+      else if (metadata?.["wakilku/display"]) show({ _meta: metadata, structuredContent: globals?.toolOutput });
       theme(globals?.theme);
     }
     window.addEventListener("openai:set_globals", event => showGlobals(event.detail?.globals));

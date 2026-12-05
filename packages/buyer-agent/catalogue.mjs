@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 import { readPublishedCatalogue } from "./sqlite-catalogue.mjs";
@@ -75,11 +76,14 @@ function published(catalogue) {
 }
 
 function card({ product, shop }) {
-  return {
+  const terms = {
     product_id: product.id, business_id: shop.id, name: product.name, seller: shop.name,
     service_area: shop.service_area, price_minor: product.price_minor, currency: product.currency,
     unit: product.unit, quantity_per_unit: product.quantity_per_unit, availability: product.availability,
   };
+  // Bind the comparison to exactly the public listing terms available to the buyer.
+  const terms_version = createHash("sha256").update(JSON.stringify(terms)).digest("hex");
+  return { ...terms, terms_version };
 }
 
 export function search(catalogue, { query = "", area, max_price_sen, business_id, availability, offset = 0 }) {
@@ -133,13 +137,17 @@ const requests = {
   ]),
 };
 
-export function sellerContact(catalogue, { product_id, channel, buyer_request }) {
+export function sellerContact(catalogue, { product_id, channel, buyer_request, seen_terms_version }) {
   const request = buyer_request.trim().toLowerCase().replace(/[?.!]$/, "").replace(/\s+/g, " ");
   if (!requests[channel].has(request)) return { status: "clarification_needed" };
   const entry = published(catalogue).find(({ product }) => product.id === product_id);
   const destination = demoChannels[channel];
-  if (!entry?.shop.links.some(link => link.kind === destination.kind && link.url === destination.url)) {
+  if (!entry?.shop.links?.some(link => link.kind === destination.kind && link.url === destination.url)) {
     return { status: "unavailable" };
+  }
+  const listing = card(entry);
+  if (listing.terms_version !== seen_terms_version) {
+    return { status: "review_terms", listing, channel };
   }
   return { status: "available", channel, url: destination.url, simulated: true };
 }

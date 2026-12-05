@@ -72,3 +72,27 @@ npm start --prefix packages/buyer-agent
 Each tool call reads the configured shop through T1’s in-process catalogue port. A client-supplied business ID can only narrow results. Database and projection errors return a generic tool error. The server uses only seller links already present in the published projection and the existing simulated-contact allowlist.
 
 To repeat the MCP integration test, point `DATABASE_URL` at the disposable T1 instance using its local administrator role and run `node --test packages/buyer-agent/integration/postgres.mjs`. The test creates and removes its own database and view-only login. It uses T1’s fictional identity and approval adapter, a real PostgreSQL instance and a local MCP SDK client.
+
+## Read Yi Hong’s published HTTP catalogue
+
+Choose `WAKILKU_CATALOGUE_MODE=http` for a shared, read-only seller handoff. Build T1’s pinned DTO validator first. From the repository root:
+
+```sh
+npm ci --prefix primitives/link-import
+npm ci --prefix packages/business
+npm run build --prefix packages/business
+```
+
+Set `WAKILKU_BUSINESS_ID` to the seller’s business UUID and `WAKILKU_CATALOGUE_URL` to its full public catalogue endpoint or canonical JSON export URL. For example, a local seller service can expose `http://127.0.0.1:8790/v1/public/businesses/00000000-0000-4000-8000-000000000001/catalogue`. For a shared deployment, supply the actual HTTPS address from the seller-service owner. Start the buyer server with `npm start --prefix packages/buyer-agent`.
+
+Every tool call fetches the configured address and validates the returned shop and products against T1’s published DTO. The endpoint may return T1’s success envelope or the bare published snapshot. Each read has a five-second deadline and a 2 MiB decoded-body limit. The reader sends no credentials, follows no redirects and returns a tool error when the source fails.
+
+If Yi Hong supplies a file, set `WAKILKU_CATALOGUE_MODE=export`, `WAKILKU_CATALOGUE_FILE` and the same `WAKILKU_BUSINESS_ID`. The server reopens and validates the file against the same published DTO on every request. Replace the file atomically when the seller sends a new snapshot. A snapshot reflects its export time.
+
+To repeat the integration proof, point `DATABASE_URL` at a dedicated local PostgreSQL administrator connection to a `wakilku_` database and run `node --test packages/buyer-agent/integration/public-http.mjs`. It starts the real seller HTTP service and buyer MCP server on ephemeral loopback ports.
+
+## Seller-approved photos
+
+The public v1 catalogue identifies each image by asset UUID. To show seller photos, set `WAKILKU_PUBLIC_ASSETS_DIR` on the buyer server to a directory of approved files. Name each file with the lowercase published asset UUID followed by `.jpg`, `.jpeg`, `.png` or `.webp`. The buyer checks media in catalogue order and displays the first available photo for each published listing. Keep this directory separate from private draft uploads.
+
+The inline card and its JPEG preview use the same resized photo. A missing or unreadable file shows WakilKu branding. The reader accepts regular files up to 8 MiB and 25 megapixels, skips symbolic links and drops image metadata. The JPEG preview follows the order of the search results. When the directory is unset, the bundled fictional Matcha Cookies demo uses its labelled illustration.

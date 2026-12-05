@@ -51,6 +51,12 @@ export function buyerReply(result) {
       ([result.delivery_terms, result.pickup_terms, result.opening_hours].filter(Boolean).join(" · ") ||
        "The seller hasn’t listed delivery, pickup or opening hours.");
   }
+  if (result.status === "review_terms") {
+    const p = result.listing;
+    const area = p.service_area ? ` in ${p.service_area}` : "";
+    const request = result.channel === "instagram" ? "Instagram kedai ni?" : "Nak cakap dengan manusia";
+    return `${p.name} from ${p.seller}${area} — ${listingTerms(p)} If you still want that contact option, ask “${request}”.`;
+  }
   if (result.status === "available") return `Demo ${result.channel === "instagram" ? "Instagram" : "support"} link: ${result.url}`;
   if (result.status === "clarification_needed") return "Which contact option would you like?";
   return "That information isn’t available.";

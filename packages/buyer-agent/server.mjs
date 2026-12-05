@@ -4,14 +4,18 @@ import { pathToFileURL } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
-import { buyerReply, inlineListings } from "./replies.mjs";
+import { publicCatalogueReader, publishedFileReader } from "./public-http.mjs";
+import { buyerReply } from "./replies.mjs";
+import { illustrationDataUri, pictureResult } from "./picture-card.mjs";
 import { checkProductBudget, maxBudgetQuantity } from "./budget.mjs";
 import { readCatalogue, search, sellerContact, productDetails, sellerProfile } from "./catalogue.mjs";
 
 const icon = readFileSync(new URL("./assets/icon-128.png", import.meta.url)).toString("base64");
-const resultUri = "ui://wakilku/buyer-result-v1.html";
+const resultUri = "ui://wakilku/buyer-result-v2.html";
 const resultMime = "text/html;profile=mcp-app";
-const resultHtml = readFileSync(new URL("./buyer-result.html", import.meta.url), "utf8");
+const resultHtml = readFileSync(new URL("./buyer-result.html", import.meta.url), "utf8")
+  .replace("__BRAND_ICON__", "data:image/png;base64," + icon)
+  .replace("__MATCHA_ART__", illustrationDataUri);
 const resultMeta = { ui: { resourceUri: resultUri }, "openai/outputTemplate": resultUri };
 
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
@@ -28,12 +32,12 @@ function createPlugin(load, log) {
   function register(name, description, inputSchema, execute, metadata) {
     server.registerTool(name, { description, inputSchema, annotations, _meta: metadata }, async args => {
       try {
-        const result = { demo: true, ...execute(await load(), args) };
+        const catalogue = await load();
+        const result = { demo: true, ...execute(catalogue, args) };
         log(name);
         const text = buyerReply(result);
-        const reply = { content: [{ type: "text", text }], structuredContent: result };
-        if (metadata) reply._meta = { "wakilku/display": { text, items: inlineListings(result) } };
-        return reply;
+        if (metadata === resultMeta) return await pictureResult(result, args, text, catalogue);
+        return { content: [{ type: "text", text }], structuredContent: result };
       } catch {
         log(name + " unavailable");
         return { isError: true, content: [{ type: "text", text: "I couldn’t load the catalogue. Please try again." }] };
@@ -59,15 +63,26 @@ function createPlugin(load, log) {
   };
   register("check_product_budget",
     "Check whole packs and the subtotal before delivery. Use strict_budget for a price below a limit. Answer with the pack count, subtotal and budget outcome in chat.",
-    budgetSchema, checkProductBudget, resultMeta);
+    budgetSchema, (catalogue, args) => {
+      const result = checkProductBudget(catalogue, args);
+      if (result.status === "published") {
+        result.products = productDetails(catalogue, { product_ids: [args.product_id] });
+      }
+      return result;
+    }, resultMeta);
+
+  register("recalculate_product_budget", "Refresh the quantity and subtotal on the open product card.",
+    budgetSchema, checkProductBudget, {
+      ui: { visibility: ["app"] }, "openai/visibility": "private", "openai/widgetAccessible": true,
+    });
 
   register("get_seller_profile",
     "Check a seller’s area, delivery, pickup and hours. A missing detail is unconfirmed.",
     { business_id: z.uuid() }, sellerProfile);
 
   register("get_seller_contact",
-    "Look up a requested contact option. Pass the buyer’s own complete message verbatim. Use only for an explicit request for that channel. Demo links send no messages.",
-    { product_id: z.uuid(), channel: z.enum(["instagram", "human_support"]), buyer_request: term },
+    "Look up a requested contact option. Pass the buyer’s own complete message verbatim. Use only for an explicit request for that channel. Supply the terms_version from the listing last shown to this buyer. On review_terms, show the current terms and wait for a new explicit contact request before calling again. Demo links send no messages.",
+    { product_id: z.uuid(), channel: z.enum(["instagram", "human_support"]), buyer_request: term, seen_terms_version: z.string().regex(/^[a-f0-9]{64}$/).optional() },
     sellerContact);
   return server;
 }
@@ -77,6 +92,8 @@ export function createBuyerServer({ load, log = console.info, allowedOrigin } = 
   if (!load) {
     const mode = process.env.WAKILKU_CATALOGUE_MODE ?? "demo";
     if (mode === "demo") load = readCatalogue;
+    else if (mode === "http") load = publicCatalogueReader(process.env.WAKILKU_CATALOGUE_URL, process.env.WAKILKU_BUSINESS_ID);
+    else if (mode === "export") load = publishedFileReader(process.env.WAKILKU_CATALOGUE_FILE, process.env.WAKILKU_BUSINESS_ID);
     else if (mode === "postgres") {
       const businessId = process.env.WAKILKU_BUSINESS_ID;
       if (!z.uuid().safeParse(businessId).success || process.env.WAKILKU_CATALOGUE_FILE) {
