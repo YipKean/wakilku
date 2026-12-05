@@ -96,5 +96,5 @@ test("MCP tools follow committed publications for the server-bound shop", async 
   await pool.query('REVOKE SELECT ON published_catalogue FROM ' + role);
   const failed = await client.callTool({ name: "search_products", arguments: {} });
   assert.equal(failed.isError, true);
-  assert.deepEqual(failed.content, [{ type: "text", text: "Catalogue unavailable. Try again." }]);
+  assert.deepEqual(failed.content, [{ type: "text", text: "I couldn’t load the catalogue. Please try again." }]);
 });
