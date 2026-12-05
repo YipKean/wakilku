@@ -46,7 +46,7 @@ test("contact requires a matching request and configured demo destination", () =
 test("MCP client discovers the tools, sees withdrawal on the next call and receives safe errors", async t => {
   const snapshot = structuredClone(data);
   let unavailable = false;
-  const server = createBuyerServer({ publicDemoUrl: "https://wakilku.example/demo", load: async () => {
+  const server = createBuyerServer({ load: async () => {
     if (unavailable) throw new Error("private error detail");
     return snapshot;
   }, log() {} });
@@ -58,9 +58,9 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   await client.connect(new StreamableHTTPClientTransport(endpoint));
   t.after(() => client.close());
   const tools = (await client.listTools()).tools;
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ["check_product_budget", "get_product_details", "get_seller_contact", "get_seller_profile", "recalculate_product_budget", "search_products"]);
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["check_product_budget", "get_product_details", "get_seller_contact", "get_seller_profile", "search_products"]);
   assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
-  const uri = "ui://wakilku/product-cards-v3.html";
+  const uri = "ui://wakilku/buyer-result-v1.html";
   for (const tool of tools) {
     if (["search_products", "get_product_details", "check_product_budget"].includes(tool.name)) {
       assert.equal(tool._meta.ui.resourceUri, uri);
@@ -69,19 +69,23 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
       assert.equal(tool._meta?.ui?.resourceUri, undefined);
     }
   }
-  assert.deepEqual(tools.find(tool => tool.name === "recalculate_product_budget")._meta.ui.visibility, ["app"]);
   const { resources } = await client.listResources();
   assert.ok(resources.some(r => r.uri === uri && r.mimeType === "text/html;profile=mcp-app"));
   const [widget] = (await client.readResource({ uri })).contents;
   assert.equal(widget.uri, uri);
   assert.equal(widget.mimeType, "text/html;profile=mcp-app");
   assert.match(widget.text, /<!doctype html>/i);
-  assert.match(widget.text, /data:image\/png;base64,/);
-  assert.doesNotMatch(widget.text, /__WAKILKU_ICON__/);
+  assert.doesNotMatch(widget.text, /<(?:form|button|input|a)\b/i);
+  for (const route of ["/demo", "/demo/cards", "/demo/products", "/demo/budget"]) {
+    assert.equal((await fetch(new URL(route, endpoint))).status, 404);
+  }
   const call = (name, args) => client.callTool({ name, arguments: args });
   const searchResult = await call("search_products", lookup);
   assert.equal(searchResult.structuredContent.products[0].product_id, product_id);
   assert.equal(searchResult.content[0].text, "Matcha Cookies from Ah Bakes (fictional) — RM28 per box of 10. Made to order.");
+  assert.deepEqual(searchResult._meta["wakilku/display"].items, [{
+    name: "Matcha Cookies", seller: "Ah Bakes (fictional) · Puchong, Selangor", terms: "RM28 per box of 10. Made to order.",
+  }]);
   assert.equal((await call("get_seller_contact", contact)).structuredContent.status, "available");
   assert.equal((await call("search_products", { query: "cookies", max_price_sen: -1 })).isError, true);
   const browse = (await call("search_products", { business_id: snapshot.businesses[0].id, availability: "in_stock" })).structuredContent.products;
@@ -91,23 +95,17 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   assert.deepEqual(details.map(p => p.name), browse.slice(0, 2).map(p => p.name));
   const budget = await call("check_product_budget", { product_id, quantity: 12, quantity_unit: "pieces", budget_sen: 5000 });
   assert.equal(budget.structuredContent.subtotal_sen, 5600);
-  const fallback = new URL(budget.structuredContent.card_url);
-  assert.equal(fallback.origin + fallback.pathname, "https://wakilku.example/demo");
-  const args = JSON.parse(new URLSearchParams(fallback.hash.slice(1)).get("calculation"));
-  assert.deepEqual(args, { product_id, quantity: 12, quantity_unit: "pieces", budget_sen: 5000 });
-  assert.deepEqual(budget.structuredContent.budget_request, args);
-  assert.equal(budget.structuredContent.products[0].product_id, product_id);
-  assert.equal(budget.content[0].text, "2 packs (20 pieces) cost RM56 before delivery. That’s RM6 over budget. [Open your budget card](" + fallback.href + ")");
-  const update = await call("recalculate_product_budget", { ...args, quantity: 1 });
-  assert.equal(update.structuredContent.subtotal_sen, 2800);
-  assert.equal(update.structuredContent.card_url, undefined);
-  assert.equal(update.structuredContent.budget_request, undefined);
+  assert.equal(budget.content[0].text, "2 packs (20 pieces) cost RM56 before delivery. That’s RM6 over budget.");
+  assert.deepEqual(budget._meta["wakilku/display"].items, [{ name: "Matcha Cookies", terms: budget.content[0].text }]);
+  assert.doesNotMatch(JSON.stringify(budget), /https?:|card_url|budget_request/);
   const profile = (await call("get_seller_profile", { business_id: browse[0].business_id })).structuredContent;
   assert.equal(profile.delivery_terms, null);
   assert.equal(profile.service_area, "Puchong, Selangor");
   assert.ok(client.getServerVersion().icons[0].src.startsWith("data:image/png;base64,"));
   snapshot.products[0].status = "unpublished";
-  assert.deepEqual((await call("search_products", lookup)).structuredContent.products, []);
+  const withdrawn = await call("search_products", lookup);
+  assert.deepEqual(withdrawn.structuredContent.products, []);
+  assert.deepEqual(withdrawn._meta["wakilku/display"], { text: "No products match those filters.", items: [] });
   assert.equal((await call("get_seller_contact", contact)).structuredContent.status, "unavailable");
   unavailable = true;
   const failure = await call("search_products", lookup);
