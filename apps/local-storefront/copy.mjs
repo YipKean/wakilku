@@ -1,5 +1,15 @@
 const languages = ["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"];
 const copy = {
+  googleLogin:
+    "Log masuk dengan Google|Sign in with Google|使用 Google 登录|Google மூலம் உள்நுழைக",
+  logout: "Log keluar|Sign out|退出登录|வெளியேறு",
+  rehearsal:
+    "Kod latihan tempatan|Local rehearsal code|本地演练访问码|உள்ளூர் ஒத்திகைக் குறியீடு",
+  emulatorHelp:
+    "Dalam emulator tempatan, pilih Ah Bakes Seller.|In the local emulator, choose Ah Bakes Seller.|请在本地模拟器中选择 Ah Bakes Seller。|உள்ளூர் எமுலேட்டரில் Ah Bakes Seller கணக்கைத் தேர்ந்தெடுக்கவும்.",
+  forbidden:
+    "Akaun ini tiada akses penjual untuk kedai ini.|This account has no seller access to this shop.|此账号没有此店铺的卖家权限。|இந்தக் கணக்கிற்கு இந்தக் கடையின் விற்பனையாளர் அணுகல் இல்லை.",
+
   observations:
     "Rujukan kedai|Storefront sources|店铺来源|கடைத் தரவு ஆதாரங்கள்",
   viewSource:

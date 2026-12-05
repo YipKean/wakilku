@@ -13,6 +13,10 @@ import {
   resolveSession,
   SessionError,
 } from "../../packages/business/local-session.mjs";
+import {
+  createFirebaseSellerAuth,
+  provisionFirebaseSellerMapping,
+} from "../../packages/business/firebase-seller-auth.mjs";
 import { createSellerServer } from "../../packages/business/seller-server.mjs";
 
 const origin = "http://127.0.0.1:4317";
@@ -23,12 +27,35 @@ await migrate(pool);
 await seed(pool);
 await cleanRehearsalProfile(pool);
 await loadLavaaObservation(pool);
-const observationBearer = await provisionObservationSession(pool, "lavaa");
-const bearer = await provisionSession(pool, "seller");
-const ownerCode = randomBytes(24).toString("hex");
-const ownerSession = randomBytes(32).toString("hex");
+const projectId = "demo-wakilku";
+if (process.env.FIREBASE_AUTH_EMULATOR_HOST !== "127.0.0.1:9099")
+  throw Error("Local Auth Emulator required");
+const firebaseSessions = createFirebaseSellerAuth({
+  pool,
+  projectId,
+  mode: "emulator",
+});
+// Operator setup binds one fixed emulator UID to the existing seller membership.
+await provisionFirebaseSellerMapping(pool, {
+  projectId,
+  uid: "wakilku-demo-seller",
+  actorId: fixture.sellerId,
+  businessId: fixture.businessId,
+});
+const rehearsal = process.env.WAKILKU_OPERATOR_REHEARSAL === "yes";
+const ownerCode = rehearsal ? randomBytes(24).toString("hex") : null;
 const deadline = Date.now() + 3600000;
-const upstream = createSellerServer({ pool, allowedOrigin: origin });
+const sessions = new Map();
+const prune = setInterval(() => {
+  for (const [key, value] of sessions)
+    if (value.expiry <= Date.now()) sessions.delete(key);
+}, 60000);
+prune.unref();
+const upstream = createSellerServer({
+  pool,
+  allowedOrigin: origin,
+  firebaseSessions,
+});
 await new Promise((resolve) => upstream.listen(0, "127.0.0.1", resolve));
 const product = "/v1/products/" + fixture.productId;
 const seller = "/v1/seller/products/" + fixture.productId;
@@ -63,7 +90,10 @@ const server = createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" +
+      (req.url === "/owner"
+        ? "; script-src 'self' https://apis.google.com; frame-src 'self' http://127.0.0.1:9099; connect-src 'self' http://127.0.0.1:9099"
+        : "")
   );
   try {
     if ("http://" + req.headers.host !== origin)
@@ -76,13 +106,39 @@ const server = createServer(async (req, res) => {
     )
       return fail(403, "origin_or_content_type");
     const target = routes.get(req.method + " " + req.url);
-    const login = req.url === "/api/login" && req.method === "POST";
-    if (target || login) {
-      const authenticated =
-        req.headers.cookie?.split("; ").includes("wk_owner=" + ownerSession) &&
-        Date.now() < deadline;
-      if (!login && req.url !== "/api/shop" && !authenticated)
+    if (!write && req.url === "/api/auth-options") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ data: { rehearsal } }));
+      return;
+    }
+    const login =
+      req.method === "POST" &&
+      (req.url === "/api/google-login" ||
+        (rehearsal && req.url === "/api/login"));
+    const logout = req.method === "POST" && req.url === "/api/logout";
+    if (target || login || logout) {
+      const key = req.headers.cookie
+        ?.split(/;\s*/)
+        .find((c) => c.startsWith("wk_owner="))
+        ?.slice("wk_owner=".length);
+      const session = sessions.get(key);
+      if (
+        !login &&
+        !logout &&
+        req.url !== "/api/shop" &&
+        (!session || session.expiry <= Date.now())
+      )
         return fail(401, "owner_session_required");
+      if (logout) {
+        if (session?.google) await firebaseSessions.revoke(session.token);
+        sessions.delete(key);
+        res.setHeader(
+          "Set-Cookie",
+          "wk_owner=; Path=/api; HttpOnly; SameSite=Strict; Max-Age=0"
+        );
+        res.end("{}");
+        return;
+      }
       const chunks = [];
       let bytes = 0;
       if (write) {
@@ -94,13 +150,49 @@ const server = createServer(async (req, res) => {
       }
       const body = write ? Buffer.concat(chunks) : undefined;
       if (login) {
-        if (Date.now() >= deadline || JSON.parse(body).code !== ownerCode)
-          return fail(403, "invalid_operator_code");
+        let input;
+        try {
+          input = JSON.parse(body);
+        } catch {
+          return fail(400, "invalid_json");
+        }
+        const google = req.url === "/api/google-login";
+        let token, expiry;
+        if (google) {
+          if (typeof input?.idToken !== "string")
+            return fail(400, "invalid_body");
+          const issued = await firebaseSessions.exchange(input.idToken);
+          if (issued.businessId !== fixture.businessId) {
+            await firebaseSessions.revoke(issued.token);
+            return fail(403, "forbidden");
+          }
+          token = issued.token;
+          expiry = Date.parse(issued.expiresAt);
+        } else {
+          if (Date.now() >= deadline || input?.code !== ownerCode)
+            return fail(403, "invalid_operator_code");
+          token = await provisionSession(pool, "seller");
+          expiry = Date.now() + 3600000;
+        }
+        const ownerSession = randomBytes(32).toString("hex");
+        const observationBearer = await provisionObservationSession(
+          pool,
+          "lavaa"
+        );
+        if (session?.google) await firebaseSessions.revoke(session.token);
+        sessions.delete(key);
+        sessions.set(ownerSession, {
+          google,
+          token,
+          expiry,
+          observationBearer,
+        });
         res.setHeader(
           "Set-Cookie",
           "wk_owner=" +
             ownerSession +
-            "; HttpOnly; SameSite=Strict; Path=/api; Max-Age=3600"
+            "; HttpOnly; SameSite=Strict; Path=/api; Max-Age=" +
+            Math.floor((expiry - Date.now()) / 1000)
         );
         res.end("{}");
         return;
@@ -108,10 +200,10 @@ const server = createServer(async (req, res) => {
       const headers = {};
       if (req.url === "/api/source") {
         // The observation grant belongs to this operator. Check the seller session before using it.
-        await resolveSession(pool, "Bearer " + bearer);
-        headers.Authorization = "Bearer " + observationBearer;
+        await resolveSession(pool, "Bearer " + session.token, firebaseSessions);
+        headers.Authorization = "Bearer " + session.observationBearer;
       } else if (req.url !== "/api/shop")
-        headers.Authorization = "Bearer " + bearer;
+        headers.Authorization = "Bearer " + session.token;
       if (write) headers["Content-Type"] = "application/json";
       if (req.headers["idempotency-key"])
         headers["Idempotency-Key"] = req.headers["idempotency-key"];
@@ -141,7 +233,7 @@ const server = createServer(async (req, res) => {
     if (error instanceof SessionError)
       return fail(
         error.message === "forbidden" ? 403 : 401,
-        "owner_session_required"
+        error.message === "forbidden" ? "forbidden" : "owner_session_required"
       );
     if (!res.headersSent) fail(500, "service_unavailable");
     else res.end();
@@ -151,10 +243,9 @@ await new Promise((resolve, reject) => {
   server.once("error", reject);
   server.listen(4317, "127.0.0.1", resolve);
 });
-await mkdir(".local", { recursive: true, mode: 0o700 });
-await writeFile(".local/owner-code", ownerCode + "\n", { mode: 0o600 });
-await chmod(".local/owner-code", 0o600);
-console.log(
-  origin +
-    "  Owner: /owner (code in apps/local-storefront/.local/owner-code; valid for one hour)"
-);
+if (rehearsal) {
+  await mkdir(".local", { recursive: true, mode: 0o700 });
+  await writeFile(".local/owner-code", ownerCode + "\n", { mode: 0o600 });
+  await chmod(".local/owner-code", 0o600);
+}
+console.log(origin + "  Owner: /owner (Firebase Auth Emulator)");

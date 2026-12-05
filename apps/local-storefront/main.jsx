@@ -9,6 +9,7 @@ import logo from "../../assets/brand/logo.svg";
 import "../../output/virtual-connectors/storefront-design.css";
 import "./style.css";
 
+const OwnerLogin = React.lazy(() => import("./OwnerLogin.jsx"));
 async function api(path, method = "GET", body, key) {
   const response = await fetch("/api/" + path, {
     method,
@@ -323,7 +324,6 @@ function Owner({ locale }) {
   const [price, setPrice] = useState(""),
     [source, setSource] = useState("");
   const [record, setRecord] = useState(),
-    [code, setCode] = useState(""),
     [locked, setLocked] = useState(false);
   const [fields, setFields] = useState(),
     [review, setReview] = useState(),
@@ -346,7 +346,11 @@ function Owner({ locale }) {
       await fn();
     } catch (e) {
       setNotice(e.message);
-      if (e.message === "owner_session_required") {
+      if (
+        ["owner_session_required", "unauthenticated", "forbidden"].includes(
+          e.message
+        )
+      ) {
         setLocked(true);
         setRecord(null);
       }
@@ -373,29 +377,38 @@ function Owner({ locale }) {
   return (
     <>
       <a href="/">{t("public")}</a>
-      <p role="status">{notice && t(notice)}</p>
+      <p role="status">
+        {notice && notice !== "owner_session_required" && t(notice)}
+      </p>
       {locked && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
+        <React.Suspense fallback={<p>{t("loading")}</p>}>
+          <OwnerLogin
+            locale={locale}
+            t={t}
+            api={api}
+            busy={busy}
+            run={run}
+            load={load}
+          />
+        </React.Suspense>
+      )}
+      {record && (
+        <button
+          className="secondary"
+          disabled={busy}
+          onClick={() =>
             run(async () => {
-              await api("login", "POST", { code });
-              setCode("");
-              await load();
-            });
-          }}
+              await api("logout", "POST", {});
+              setRecord(null);
+              setFields(null);
+              setReview(null);
+              setEditing(false);
+              setLocked(true);
+            })
+          }
         >
-          <label>
-            {t("code")}
-            <input
-              type="password"
-              required
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-          </label>
-          <Button disabled={busy}>{t("login")}</Button>
-        </form>
+          {t("logout")}
+        </button>
       )}
       {record && (
         <>

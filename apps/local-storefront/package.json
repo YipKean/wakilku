@@ -1,0 +1,12 @@
+{
+  "name": "@wakilku/local-storefront",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@firebase/app": "0.16.7",
+    "@firebase/auth": "1.13.11"
+  },
+  "devDependencies": {
+    "firebase-tools": "15.38.1"
+  }
+}

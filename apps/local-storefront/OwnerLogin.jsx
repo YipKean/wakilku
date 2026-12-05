@@ -1,0 +1,77 @@
+import React, { useEffect, useState } from "react";
+import { initializeApp } from "@firebase/app";
+import {
+  initializeAuth,
+  connectAuthEmulator,
+  GoogleAuthProvider,
+  signInWithPopup,
+  browserPopupRedirectResolver,
+  inMemoryPersistence,
+  signOut,
+} from "@firebase/auth";
+import { Button } from "../../packages/ui/src/components/ui/button.jsx";
+
+const app = initializeApp({
+  apiKey: "demo-wakilku",
+  projectId: "demo-wakilku",
+  authDomain: "demo-wakilku.firebaseapp.com",
+});
+const auth = initializeAuth(app, { persistence: inMemoryPersistence });
+connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+export default function OwnerLogin({ locale, t, busy, run, api, load }) {
+  const [code, setCode] = useState(""),
+    [rehearsal, setRehearsal] = useState(false);
+  useEffect(() => {
+    api("auth-options")
+      .then((data) => setRehearsal(data.rehearsal))
+      .catch(() => {});
+  }, [api]);
+  async function googleLogin() {
+    auth.languageCode = locale;
+    try {
+      const { user } = await signInWithPopup(
+        auth,
+        new GoogleAuthProvider(),
+        browserPopupRedirectResolver
+      );
+      await api("google-login", "POST", { idToken: await user.getIdToken() });
+    } finally {
+      await signOut(auth);
+    }
+    await load();
+  }
+  return (
+    <section className="entry-panel">
+      <p>{t("emulatorHelp")}</p>
+      <Button disabled={busy} onClick={() => run(googleLogin)}>
+        {t("googleLogin")}
+      </Button>
+      {rehearsal && (
+        <details>
+          <summary>{t("rehearsal")}</summary>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(async () => {
+                await api("login", "POST", { code });
+                setCode("");
+                await load();
+              });
+            }}
+          >
+            <label>
+              {t("code")}
+              <input
+                type="password"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </label>
+            <Button disabled={busy}>{t("login")}</Button>
+          </form>
+        </details>
+      )}
+    </section>
+  );
+}
