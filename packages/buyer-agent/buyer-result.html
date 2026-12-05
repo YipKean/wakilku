@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en-MY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WakilKu buyer result</title>
+  <style>
+    :root { color-scheme: light dark; font: 1rem/1.45 system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: light-dark(#153f39, #f5f4eb); }
+    main { border: 1px solid light-dark(#c6d0c6, #41584d); border-radius: 12px; background: light-dark(#fffdf8, #1b2924); overflow-wrap: anywhere; }
+    article, .notice { padding: 14px 18px; }
+    article + article, article + .notice { border-top: 1px solid light-dark(#c6d0c6, #41584d); }
+    h2, p { margin: 0; }
+    h2 { font-size: 1.12rem; line-height: 1.35; }
+    .seller { margin-top: 3px; font-size: .9rem; color: light-dark(#50645e, #b9c8c0); }
+    .terms { margin-top: 7px; font-variant-numeric: tabular-nums; }
+    .notice { white-space: pre-line; }
+  </style>
+</head>
+<body>
+  <main id="result" aria-label="WakilKu buyer result" aria-live="polite"><p class="notice">Loading the result…</p></main>
+  <script>
+    const result = document.getElementById("result");
+    function line(tag, className, text) {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    }
+
+    function show(toolResult) {
+      clearTimeout(loadingTimer);
+      const display = toolResult?._meta?.["wakilku/display"];
+      const items = toolResult?.isError ? [] : display?.items ?? [];
+      const rows = items.map(item => {
+        const row = document.createElement("article");
+        row.append(line("h2", "", item.name));
+        if (item.seller) row.append(line("p", "seller", item.seller));
+        row.append(line("p", "terms", item.terms));
+        return row;
+      });
+      if (!rows.length) {
+        const text = toolResult?.content?.find(block => block.type === "text")?.text;
+        rows.push(line("p", "notice", text || display?.text || "The result is unavailable."));
+      } else if (toolResult.structuredContent?.products?.some(p => p.status === "unavailable")) {
+        rows.push(line("p", "notice", "Some listings are no longer available."));
+      }
+      result.replaceChildren(...rows);
+    }
+
+    const loadingTimer = setTimeout(() => {
+      result.replaceChildren(line("p", "notice", "Waiting for the result from chat."));
+    }, 12000);
+    const version = "2026-01-26";
+    let hostOrigin;
+    function send(message) {
+      if (parent === window) return;
+      parent.postMessage({ jsonrpc: "2.0", ...message }, hostOrigin && hostOrigin !== "null" ? hostOrigin : "*");
+    }
+    function theme(value) {
+      if (value === "dark" || value === "light") document.documentElement.style.colorScheme = value;
+    }
+    function reportSize() {
+      if (hostOrigin !== undefined) send({ method: "ui/notifications/size-changed", params: { height: Math.ceil(result.getBoundingClientRect().height) } });
+    }
+    window.addEventListener("message", event => {
+      if (parent === window || event.source !== parent || event.data?.jsonrpc !== "2.0") return;
+      const message = event.data;
+      if (hostOrigin === undefined) {
+        if (message.id !== "init" || message.result?.protocolVersion !== version) return;
+        hostOrigin = event.origin;
+        theme(message.result.hostContext?.theme);
+        send({ method: "ui/notifications/initialized", params: {} });
+        reportSize();
+        return;
+      }
+      if (event.origin !== hostOrigin) return;
+      if (message.method === "ui/notifications/tool-result") show(message.params);
+      if (message.method === "ui/notifications/tool-cancelled") show({ content: [{ type: "text", text: "Lookup cancelled." }] });
+      if (message.method === "ui/notifications/host-context-changed") theme(message.params?.theme);
+      if (message.method === "ui/resource-teardown") send({ id: message.id, result: {} });
+    });
+    new ResizeObserver(reportSize).observe(result);
+    send({ id: "init", method: "ui/initialize", params: {
+      appInfo: { name: "wakilku-buyer-result", version: "1.0.0" }, appCapabilities: {}, protocolVersion: version,
+    } });
+
+    // ChatGPT hosts may deliver the same tool output through their globals bridge.
+    function showGlobals(globals) {
+      if (globals?.toolResponseMetadata?.["wakilku/display"]) show({
+        _meta: globals.toolResponseMetadata, structuredContent: globals.toolOutput,
+      });
+      theme(globals?.theme);
+    }
+    window.addEventListener("openai:set_globals", event => showGlobals(event.detail?.globals));
+    showGlobals(window.openai);
+  </script>
+</body>
+</html>

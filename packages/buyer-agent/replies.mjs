@@ -9,9 +9,31 @@ const availability = {
   unknown: "Stock unconfirmed.",
 };
 
-function productLine(p) {
+function listingTerms(p) {
   const pack = p.quantity_per_unit > 1 ? ` of ${p.quantity_per_unit}` : "";
-  return `${p.name} from ${p.seller} — RM${money.format(p.price_minor / 100)} per ${p.unit}${pack}. ${availability[p.availability] ?? "Stock unconfirmed."}`;
+  return `RM${money.format(p.price_minor / 100)} per ${p.unit}${pack}. ${availability[p.availability] ?? "Stock unconfirmed."}`;
+}
+
+// Display metadata stays with this tool result and uses the same amounts as its chat text.
+export function inlineListings(result) {
+  if (result.subtotal_sen !== undefined) {
+    return [{ name: result.name, terms: budgetLine(result) }];
+  }
+  return (result.products ?? []).filter(p => p.status !== "unavailable").map(p => ({
+    name: p.name, seller: [p.seller, p.service_area].filter(Boolean).join(" · "), terms: listingTerms(p),
+  }));
+}
+
+function budgetLine(result) {
+  const unit = result.pack_count === 1 ? "pack" : "packs";
+  let text = `${result.pack_count} ${unit} (${result.pieces_supplied} pieces) ${result.pack_count === 1 ? "costs" : "cost"} RM${money.format(result.subtotal_sen / 100)} before delivery.`;
+  if (result.within_budget === false) {
+    text += result.subtotal_sen === result.budget_sen
+      ? " That reaches your limit. You asked to stay below it."
+      : ` That’s RM${money.format((result.subtotal_sen - result.budget_sen) / 100)} over budget.`;
+  }
+  if (result.within_budget === true) text += ` That fits your RM${money.format(result.budget_sen / 100)} budget.`;
+  return text;
 }
 
 export function buyerReply(result) {
@@ -19,21 +41,11 @@ export function buyerReply(result) {
     if (!result.products.length) return "No products match those filters.";
     const visible = result.products.filter(p => p.status !== "unavailable");
     if (!visible.length) return "Those listings are no longer available.";
-    const lines = visible.slice(0, 3).map(productLine);
-    if (visible.length > lines.length) lines.push(`Plus ${visible.length - lines.length} more in these results.`);
+    const lines = visible.map(p => `${p.name} from ${p.seller} — ${listingTerms(p)}`);
     if (visible.length < result.products.length) lines.push("Some listings are no longer available.");
     return lines.join("\n");
   }
-  if (result.subtotal_sen !== undefined) {
-    const unit = result.pack_count === 1 ? "pack" : "packs";
-    let text = `${result.pack_count} ${unit} (${result.pieces_supplied} pieces) ${result.pack_count === 1 ? "costs" : "cost"} RM${money.format(result.subtotal_sen / 100)} before delivery.`;
-    if (result.within_budget === false) {
-      text += result.subtotal_sen === result.budget_sen
-        ? " That reaches your limit. You asked to stay below it."
-        : ` That’s RM${money.format((result.subtotal_sen - result.budget_sen) / 100)} over budget.`;
-    }
-    return text;
-  }
+  if (result.subtotal_sen !== undefined) return budgetLine(result);
   if (result.status === "published") {
     return [result.name, result.service_area].filter(Boolean).join(" · ") + ". " +
       ([result.delivery_terms, result.pickup_terms, result.opening_hours].filter(Boolean).join(" · ") ||
