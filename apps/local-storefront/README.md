@@ -17,7 +17,11 @@ Open **Buyer enquiries** to read a receipt and mark it handled. To connect an ex
 
 The startup command launches the Google provider emulator at 127.0.0.1:9099 for project `demo-wakilku`. Its account chooser uses the Google iframe client script. Authentication runs locally. Lavaa observation reads also require an active mapped seller session. The browser holds a separate HttpOnly cookie. Firebase and dataset bearer credentials are not stored in browser storage.
 
-For the alternate operator-code rehearsal, start with `WAKILKU_OPERATOR_REHEARSAL=yes bash apps/local-storefront/start.sh`, open **Local rehearsal code**, and use the generated `apps/local-storefront/.local/owner-code`.
+For a fully local browser login, start with `WAKILKU_OPERATOR_REHEARSAL=yes bash apps/local-storefront/start.sh`, use the expanded **Local rehearsal code** form and read the private code from `apps/local-storefront/.local/owner-code`.
+
+The public directory is at `/shops`. A shop link such as `/shops#shop=00000000-0000-4000-8000-000000000001` loads that shop’s published projection.
+
+The isolated first-release profile starts with `WAKILKU_OPERATOR_REHEARSAL=yes bash apps/local-storefront/start.sh --onboarding` while the default emulator is running. Open `http://127.0.0.1:4320/owner/setup` and read the code from `apps/local-storefront/.local/wakilku_onboarding-owner-code`. Choose **Import saved Ah Bakes page** for the fictional local snapshot, or enter an authorized public URL. Both paths require source screening. Without a configured screening provider they hold and the draft remains private. **Edit draft manually** opens the existing private draft. When the saved snapshot clears, select current availability, save it, review the shop and product, then explicitly confirm the first publication. The separate proof profile writes its code to `.local/wakilku_onboarding_proof-owner-code`.
 
 The seller selects the saved source explicitly. Other URLs use manual entry. The public shop displays the approved Ah Bakes illustration from the walkthrough design.
 
@@ -27,7 +31,7 @@ The startup script builds the existing business service and React components, st
 docker compose -p wakilku_local_storefront -f apps/local-storefront/compose.yaml stop
 ```
 
-Start the local Decision API and give the storefront server the same `WAKILKU_DECISION_EXTERNAL_TOKEN`. Choose **Use the Ah Bakes link**, then **Create draft from link** to screen the saved snapshot. A cleared import updates name, price and unit in the private draft. Check the retained pack size, media and availability. If screening stops the import, choose **Open current draft** to enter the details manually. [Import setup](../../primitives/link-import/README.md)
+Start the local Decision API and give the storefront server the same `WAKILKU_DECISION_EXTERNAL_TOKEN`. On **Shop setup**, **Import saved Ah Bakes page** screens the bundled snapshot. A cleared import updates name, price and unit in the private draft. Check the retained pack size, media and availability. If screening holds the import, **Edit draft manually** opens the seller workspace. [Import setup](../../primitives/link-import/README.md)
 
 Change the name, description or price in RM in the owner view and choose **Save private draft**. Review the publication card and confirm. Reload the buyer view to see the published product. Review withdrawal and confirm it to remove the product from the public catalogue. An expired or stale review requires a fresh review. For conflicting edits, reload the workspace to obtain the current draft.
 
@@ -36,11 +40,11 @@ The browser uses same-origin JSON endpoints. The Node server verifies the owner 
 
 **Improve storefront** uses the current public profile and published products to suggest missing details. **Edit shop links** opens a separate private draft. Select a channel, enter a title and an HTTPS destination, then save. Review the ordered list and location setting before confirming what buyers will see. Maps, bookings and other labeled destinations use the catalogue's custom link kind. Confirming shop links leaves products as they are. The directory displays source links separately on each merchant's private observation.
 
-The **Seller assistant** tab opens the signed-in listing at `/owner/assistant`. Review and save a private change there. The assistant shows a separate publication or withdrawal review before changing the public listing.
+The **Seller assistant** opens the signed-in listing at `/owner/assistant`. Review and save a private change there. The assistant shows a separate publication or withdrawal review before changing the public listing.
 
 ## Request a published product
 
-On the public shop, enter the number of sale units and choose **Review order request**. Check the product revision, pack size and total, then choose **Send order request**. The receipt shows the reference that the seller sees under **Order requests** in the owner workspace. Refresh that section to see a new request. A request awaits seller handling and takes no payment.
+On the public shop, choose **Request an order**. Enter the number of sale units, your name and a phone number or email. Review the total and contact details, then choose **Send order request**. The buyer and the owning seller see the same reference. The seller can open the receipt under **Customer orders** to read the buyer’s contact details. A request awaits seller handling and takes no payment.
 
 To repeat the Chromium walkthrough, point it at an isolated Ah Bakes storefront launched with operator rehearsal enabled. The check publishes the seeded listing if needed and creates one fictional order request. Install the matching Chromium build with `packages/ui/node_modules/.bin/playwright install chromium --only-shell`, then run from the repository root:
 
@@ -48,6 +52,14 @@ To repeat the Chromium walkthrough, point it at an isolated Ah Bakes storefront 
 WAKILKU_BROWSER_TEST_ORIGIN=http://127.0.0.1:14317 \
 WAKILKU_TEST_OWNER_CODE_FILE=apps/local-storefront/.local/owner-code \
 node apps/local-storefront/check-order-ui.mjs
+```
+
+The first-release Chromium check uses a fresh, dedicated `wakilku_onboarding` database and the previously built `.local/onboarding` browser bundle. It starts a temporary local app and a test Decision listener, first holding the sample and then allowing only the exact inputs from the committed fixture. The check publishes that fictional shop. From the repository root:
+
+```sh
+(cd apps/local-storefront && node ../../packages/ui/node_modules/vite/bin/vite.js build --outDir .local/onboarding)
+WAKILKU_SETUP_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:PORT/wakilku_onboarding \
+node apps/local-storefront/integration/setup.mjs
 ```
 
 ## Buyer and seller APIs

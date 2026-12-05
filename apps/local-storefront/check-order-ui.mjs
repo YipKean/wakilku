@@ -21,7 +21,9 @@ try {
     await page.addInitScript(() => localStorage.setItem("wk-language", "en-MY"));
   }
   await owner.goto(origin + "/owner");
-  await owner.getByText("Local rehearsal code", { exact: true }).click();
+  await owner.getByText("Local rehearsal code", { exact: true }).waitFor();
+  if (!await owner.getByLabel("Operator code").isVisible())
+    await owner.getByText("Local rehearsal code", { exact: true }).click();
   await owner.getByLabel("Operator code").fill(code.trim());
   await owner.getByRole("button", { name: "Open workspace" }).click();
   await owner.locator(".listing-summary").getByRole("button", { name: "Open current draft" }).click();
@@ -45,11 +47,14 @@ try {
   const card = buyer.locator("article").filter({ has: buyer.getByRole("heading", { name: product.name, exact: true }) });
   const orders = async () => (await (await owner.request.get(origin + "/api/orders")).json()).data.order_requests;
   const initialCount = (await orders()).length;
-  await card.getByLabel("Quantity in sale units").fill("2");
-  await card.getByRole("button", { name: "Review order request" }).press("Enter");
+  await card.getByRole("button", { name: "Request an order" }).press("Enter");
+  await card.getByRole("spinbutton").fill("2");
+  await card.getByLabel("Your name").fill("Test Buyer");
+  await card.getByLabel("Phone number or email").fill("buyer@example.test");
   await card.getByRole("button", { name: "Send order request" }).waitFor();
-  assert.match(await card.locator(".order-details").innerText(), /2 × RM28\.00 per box of 10/);
-  assert.match(await card.locator(".order-details").innerText(), /RM56\.00/);
+  assert.match(await card.locator("form").innerText(), /box of 10/);
+  assert.match(await card.locator("form").innerText(), /RM\s?56\.00/);
+  assert.match(await card.locator("form").innerText(), new RegExp("Listing revision " + product.revision));
   assert.equal((await orders()).length, initialCount);
 
   // Drop the first response after the server commits, then retry from a fresh page.
@@ -62,25 +67,26 @@ try {
     await route.abort();
   });
   await card.getByRole("button", { name: "Send order request" }).click();
-  await card.getByRole("alert").filter({ hasText: "Receipt unconfirmed" }).waitFor();
+  await card.getByRole("alert").filter({ hasText: "Receipt unavailable" }).waitFor();
   assert.equal((await orders()).length, initialCount + 1);
   await buyer.unroute(endpoint);
   await buyer.reload();
-  await card.getByRole("button", { name: "Send order request" }).click();
-  await card.getByText(receiptId, { exact: true }).waitFor();
+  await card.getByRole("button", { name: "Retry order request" }).click();
+  await card.getByText(receiptId.slice(-8).toUpperCase(), { exact: false }).waitFor();
   assert.equal((await orders()).length, initialCount + 1);
   await buyer.reload();
-  await card.getByText(receiptId, { exact: true }).waitFor();
+  await card.getByText(receiptId.slice(-8).toUpperCase(), { exact: false }).waitFor();
   for (const locale of ["ms-MY", "zh-Hans-MY", "ta-MY", "en-MY"]) {
     await buyer.getByRole("combobox").selectOption(locale);
     assert.ok(await buyer.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   await owner.goto(origin + "/owner/orders");
-  await owner.getByRole("heading", { name: "Order requests", exact: true }).waitFor();
-  await owner.getByText(receiptId, { exact: true }).waitFor();
-  const sellerReceipt = owner.getByRole("listitem").filter({ hasText: receiptId });
-  assert.match(await sellerReceipt.innerText(), /Request received · Awaiting seller/);
-  assert.match(await sellerReceipt.innerText(), /RM56\.00/);
+  const shortReference = receiptId.slice(-8).toUpperCase();
+  await owner.getByRole("listitem").filter({ hasText: shortReference }).getByRole("button").click();
+  await owner.getByText("buyer@example.test", { exact: true }).waitFor();
+  assert.match(await owner.locator("dl").innerText(), /RM\s?56\.00/);
+  const list = await orders();
+  assert.ok(!Object.hasOwn(list.find(r => r.id === receiptId), "contact"));
   assert.deepEqual(errors, []);
   console.log("Seller confirmation, buyer review, retry after reload and matching seller receipt passed.");
 } finally {
