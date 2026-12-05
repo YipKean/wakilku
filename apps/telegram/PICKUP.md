@@ -23,6 +23,20 @@ Run `apps/telegram/start-local.sh check` to verify the catalogue item and the au
 
 Buyer chat IDs stay in the buyer worker’s SQLite file. Keep the private state directory in `apps/telegram/.local/ah-bakes/` across restarts. The service key is created once there. To use a different private directory or port, set `WAKILKU_LOCAL_DIR` or `WAKILKU_LOCAL_PORT` to the same values for all three processes. If Telegram accepts an answer but its acknowledgement is lost, the buyer can retrieve it with `/pickups`. Previously submitted enquiries without a saved return chat require a fresh question.
 
+The private seller can send `/enquiries` to see recent receipts, topics and handling status for the configured shop. The next-page command loads ten more receipts. The owner workspace and bot read the same inbox when `WAKILKU_ENQUIRY_DB` points at its SQLite file.
+
+## Use a running local catalogue
+
+The three-command launcher above uses the bundled SQLite catalogue. To follow publications and withdrawals on a running PostgreSQL storefront, use its local public catalogue URL and the submission's buyer MCP service. Configure the following processes in their own terminals.
+
+| Process | Command | Local configuration |
+| --- | --- | --- |
+| Enquiry receiver | `node packages/seller-agent/enquiries.mjs` | Set `WAKILKU_CATALOGUE_URL`, `WAKILKU_ENQUIRY_SHOP_ID`, `WAKILKU_ENQUIRY_DB`, `WAKILKU_ENQUIRY_PORT` and a private `WAKILKU_PICKUP_SECRET` of 32–128 base64url characters. Leave `WAKILKU_CATALOGUE_DB` unset. |
+| Buyer Telegram worker | `node packages/buyer-agent/telegram/bot.mjs` | Set `WAKILKU_MCP_URL` to the local buyer MCP endpoint, `WAKILKU_PICKUP_ROUTE_DB` to its private return-routing file, `WAKILKU_PICKUP_URL` to the receiver’s `/telegram/pickup` endpoint, `WAKILKU_SELLER_BOT_BUSINESS_ID` to the shop UUID, and the receiver’s `WAKILKU_PICKUP_SECRET`. Set the buyer bot token. |
+| Seller Telegram worker | `node apps/telegram/seller-bot.mjs --start` | Set `WAKILKU_PICKUP_INBOX` and `WAKILKU_ENQUIRY_DB` to the receiver’s inbox file. Use its `WAKILKU_ENQUIRY_SHOP_ID`, the seller bot token, and the verified private seller user ID. |
+
+The owner workspace can share this inbox through `WAKILKU_ENQUIRY_DB`. The receiver must be ready before starting the workers. Only the optional Telegram workers need Telegram connectivity.
+
 ## Run the round-trip test
 
 ```sh
