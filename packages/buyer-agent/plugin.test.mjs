@@ -99,8 +99,20 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
     assert.deepEqual([decoded.format, decoded.width, decoded.height], ["jpeg", 840, 364]);
     return images[0].data;
   }
+  async function fileOf(reply) {
+    const file = reply.content.find(block => block.type === "resource_link");
+    assert.equal(file.name, "product-card.jpg");
+    assert.equal(file.mimeType, "image/jpeg");
+    const read = (await client.readResource({ uri: file.uri })).contents[0];
+    assert.deepEqual([read.uri, read.mimeType], [file.uri, file.mimeType]);
+    assert.equal(read.blob, reply.content.find(block => block.type === "image").data);
+    assert.equal(Buffer.from(read.blob, "base64").length, file.size);
+    return file.uri;
+  }
+  const searchFile = await fileOf(searchResult);
   const originalImage = await picture(searchResult);
   snapshot.products[0].price_minor = 2700;
+  await assert.rejects(client.readResource({ uri: searchFile }), /unavailable/i);
   const repriced = await call("get_product_details", { product_ids: [product_id] });
   assert.match(repriced.content[0].text, /RM27 per box/);
   assert.notEqual(await picture(repriced), originalImage);
@@ -114,6 +126,7 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   assert.deepEqual(details.map(p => p.name), browse.slice(0, 2).map(p => p.name));
   const budget = await call("check_product_budget", { product_id, quantity: 12, quantity_unit: "pieces", budget_sen: 5000 });
   assert.equal(budget.structuredContent.subtotal_sen, 5600);
+  const budgetFile = await fileOf(budget);
   assert.equal(budget.content[0].text, "2 packs (20 pieces) cost RM56 before delivery. That’s RM6 over budget.");
   const [budgetItem] = budget._meta["wakilku/display"].items;
   assert.deepEqual([budgetItem.name, budgetItem.terms, budgetItem.artwork], ["Matcha Cookies", budget.content[0].text, "matcha"]);
@@ -131,6 +144,7 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   assert.equal(profile.service_area, "Puchong, Selangor");
   assert.ok(client.getServerVersion().icons[0].src.startsWith("data:image/png;base64,"));
   snapshot.products[0].status = "unpublished";
+  await assert.rejects(client.readResource({ uri: budgetFile }), /unavailable/i);
   const withdrawn = await call("search_products", lookup);
   assert.deepEqual(withdrawn.structuredContent.products, []);
   assert.equal(withdrawn.content.some(block => block.type === "image"), false);

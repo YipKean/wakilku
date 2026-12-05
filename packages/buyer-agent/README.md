@@ -49,7 +49,9 @@ WakilKu has two packaged shopper skills. [Product fit](skills/wakilku-product-fi
 
 ## Connect the presentation dot
 
-The [installation guide](INSTALL.md) covers the local package, listing and icon. The cloud MCP connection needs a reachable HTTPS URL ending in `/mcp` or a Secure MCP Tunnel. For the fictional demo, choose **No authentication**. After a server update, refresh the connection’s tools and ask the presentation dot to run the first demo question. The terminal logs the tool name on success. For an end-to-end check, confirm that the dot displays the price from the published product.
+The [installation guide](INSTALL.md) covers the local package, listing and icon. The cloud MCP connection needs a reachable HTTPS URL ending in `/mcp` or a Secure MCP Tunnel. For the fictional demo, choose **No authentication**. After a server update, refresh the connection’s tools. Tag WakilKu Demo in the dot and ask “Can I get 12 matcha cookies for RM50?” Check that the reply shows both the subtotal and the product picture.
+
+Search, details and budget results include an image and a named MCP file, `product-card.jpg`. The host can attach that file directly to a message. Reading it rechecks the listing, price and original image. If the dot sends only the subtotal, “Attach the original WakilKu picture card here” requests the image in the same conversation.
 
 [ChatGPT MCP connections](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
 ## Read from T1 PostgreSQL

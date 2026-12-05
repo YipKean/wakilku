@@ -7,7 +7,8 @@ import { z } from "zod";
 import { publicCatalogueReader, publishedFileReader } from "./public-http.mjs";
 import { buyerReply } from "./replies.mjs";
 import { illustrationDataUri, pictureResult } from "./picture-card.mjs";
-import { checkProductBudget, maxBudgetQuantity } from "./budget.mjs";
+import { checkProductBudget } from "./budget.mjs";
+import { addCardFile, budgetFields, registerCardResource } from "./card-resource.mjs";
 import { readCatalogue, search, sellerContact, productDetails, sellerProfile } from "./catalogue.mjs";
 
 const icon = readFileSync(new URL("./assets/icon-128.png", import.meta.url)).toString("base64");
@@ -20,7 +21,7 @@ const resultMeta = { ui: { resourceUri: resultUri }, "openai/outputTemplate": re
 
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const term = z.string().trim().min(1).max(120);
-const pictureDelivery = "Include the returned product-card image in the first buyer reply. In dot, attach the original JPEG directly to the conversation with the answer.";
+const pictureDelivery = "Include the returned product-card image in the first buyer reply. In dot, attach the original JPEG directly to the conversation with the answer. The named product-card.jpg MCP resource contains the same image bytes and can be read as a file.";
 
 function createPlugin(load, log) {
   const server = new McpServer({ name: "wakilku", title: "WakilKu", description: "Find local products and check how many packs fit your budget.", version: "0.2.0", icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }] }, {
@@ -30,6 +31,8 @@ function createPlugin(load, log) {
     contents: [{ uri: resultUri, mimeType: resultMime, text: resultHtml }],
   }));
 
+  registerCardResource(server, load);
+
   function register(name, description, inputSchema, execute, metadata) {
     server.registerTool(name, { description, inputSchema, annotations, _meta: metadata }, async args => {
       try {
@@ -37,7 +40,7 @@ function createPlugin(load, log) {
         const result = { demo: true, ...execute(catalogue, args) };
         log(name);
         const text = buyerReply(result);
-        if (metadata === resultMeta) return await pictureResult(result, args, text, catalogue);
+        if (metadata === resultMeta) return addCardFile(await pictureResult(result, args, text, catalogue), args);
         return { content: [{ type: "text", text }], structuredContent: result };
       } catch {
         log(name + " unavailable");
@@ -56,12 +59,7 @@ function createPlugin(load, log) {
     { product_ids: z.array(z.uuid()).min(1).max(5) },
     (catalogue, args) => ({ products: productDetails(catalogue, args) }), resultMeta);
 
-  const budgetSchema = {
-    product_id: z.uuid(), quantity: z.number().int().min(1).max(maxBudgetQuantity),
-    quantity_unit: z.enum(["pieces", "packs"]),
-    budget_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
-    strict_budget: z.boolean().optional(),
-  };
+  const budgetSchema = { product_id: z.uuid(), ...budgetFields };
   register("check_product_budget",
     "Check whole packs and the subtotal before delivery. Use strict_budget for a price below a limit. " + pictureDelivery,
     budgetSchema, (catalogue, args) => {
