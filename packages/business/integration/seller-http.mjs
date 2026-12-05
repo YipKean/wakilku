@@ -11,6 +11,7 @@ import { createSellerServer } from '../seller-server.mjs'
 import { provisionSession,tokenHash } from '../local-session.mjs'
 import { createBuyerServer } from '../../buyer-agent/server.mjs'
 import { cleanRehearsalProfile } from '../rehearsal-profile.mjs'
+import { loadLavaaObservation, provisionObservationSession } from '../source-observations.mjs'
 
 async function database(run) {
   const admin=localPool()
@@ -29,6 +30,56 @@ async function database(run) {
 }
 async function listen(server) {server.listen(0,'127.0.0.1');await once(server,'listening');return `http://127.0.0.1:${server.address().port}`}
 async function close(server) {if(server?.listening){server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}}
+
+test('real-source observations are private, persistent and independent of seller catalogue identity',async()=>database(async(pool,url)=>{
+  await migrate(pool)
+  const loaded=await loadLavaaObservation(pool)
+  assert.deepEqual(await loadLavaaObservation(pool),loaded)
+  for(const table of ['businesses','products','memberships','catalogue_approvals'])
+    assert.equal((await pool.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n,0)
+  await seed(pool)
+  const before=(await pool.query('SELECT * FROM products')).rows
+  const token=await provisionObservationSession(pool)
+  const seller=await provisionSession(pool,'seller')
+  let server=createSellerServer({pool}),base=await listen(server),reopened
+  async function request(path,auth,method='GET') {
+    const response=await fetch(base+path,{method,headers:auth?{Authorization:'Bearer '+auth}:{}})
+    assert.equal(response.headers.get('cache-control'),'no-store')
+    return {status:response.status,body:await response.json()}
+  }
+  const path='/v1/source-observations/lavaa'
+  try {
+    assert.equal((await request(path)).status,401)
+    assert.equal((await request(path,seller)).status,401)
+    assert.equal((await request('/v1/source-observations/other',token)).status,401)
+    assert.equal((await request(path,token,'POST')).status,405)
+    assert.equal((await request(`/v1/seller/products/${fixture.productId}`,token)).status,401)
+    const result=await request(path,token)
+    assert.equal(result.status,200,JSON.stringify(result.body))
+    const expected=JSON.parse(await readFile(new URL('../../../assets/catalogue-library/seller-sources/lavaa.json',import.meta.url),'utf8'))
+    assert.deepEqual(result.body.data.observation,expected)
+    assert.equal(result.body.data.observation.products[0].price_minor,120)
+    assert.equal(result.body.data.observation.products[0].source_unit,'1 PCS')
+    assert.equal(result.body.data.observation.products[1].source_unit,'1 QTY')
+    assert.deepEqual(result.body.data.observation.products[3].variants.map(v=>v.price_minor),[3200,3500])
+    assert.equal(result.body.data.visibility,'private_observation')
+    assert.doesNotMatch(JSON.stringify(result.body.data),/business_id|product_id|asset_id|availability|street_address|stock/)
+    assert.deepEqual((await pool.query('SELECT * FROM products')).rows,before)
+    const publicRead=await request(`/v1/public/businesses/${fixture.businessId}/catalogue`)
+    assert.doesNotMatch(JSON.stringify(publicRead.body),/Lavaa|Ladoo/)
+    await close(server)
+    reopened=new Pool({connectionString:url.href})
+    server=createSellerServer({pool:reopened});base=await listen(server)
+    assert.deepEqual((await request(path,token)).body.data,result.body.data)
+    await pool.query('UPDATE source_observation_sessions SET revoked_at=clock_timestamp() WHERE token_hash=$1',[tokenHash(token)])
+    assert.equal((await request(path,token)).status,401)
+    const expired=await provisionObservationSession(pool)
+    await pool.query("UPDATE source_observation_sessions SET expires_at=clock_timestamp()-interval '1 second' WHERE token_hash=$1",[tokenHash(expired)])
+    assert.equal((await request(path,expired)).status,401)
+    await pool.query("UPDATE source_observations SET source_sha256=repeat('0',64) WHERE dataset_id='lavaa'")
+    await assert.rejects(loadLavaaObservation(pool),/source_revision_conflict/)
+  } finally {await close(server);if(reopened) await reopened.end()}
+}))
 
 test('sample import persists extracted evidence privately and guards scope, revisions and rollback',async()=>database(async pool=>{
   await migrate(pool);await seed(pool)
@@ -88,6 +139,11 @@ test('rehearsal profile cleanup preserves merchant edits and records exact old f
   assert.deepEqual((await pool.query('SELECT data FROM rehearsal_profile_history')).rows[0].data,original)
   assert.equal((await cleanRehearsalProfile(pool)).changed,false)
   assert.deepEqual((await pool.query('SELECT * FROM products')).rows,products)
+  const prior={...original,name:'Ah Bakes',description:'Home bakery in Puchong',links:original.links.map(link=>({...link,label:'Contact seller'})),revision:2}
+  await pool.query('UPDATE businesses SET data=$2 WHERE id=$1',[fixture.businessId,prior])
+  assert.deepEqual(await cleanRehearsalProfile(pool),{changed:true,revision:3})
+  assert.equal((await pool.query('SELECT data FROM businesses WHERE id=$1',[fixture.businessId])).rows[0].data.description,'Home bakery')
+  assert.deepEqual((await pool.query('SELECT data FROM rehearsal_profile_history WHERE revision=2')).rows[0].data,prior)
 }))
 
 test('allocated SQL matches T2; clean and 001 upgrade preserve records and migration checksums',async()=>{
@@ -95,7 +151,7 @@ test('allocated SQL matches T2; clean and 001 upgrade preserve records and migra
   for(const upgrade of [false,true]) await database(async pool=>{
     if(upgrade) {await migrate(pool,1);await seed(pool)}
     await migrate(pool);await seed(pool);await migrate(pool)
-    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4])
+    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4,5])
     assert.equal((await pool.query('SELECT data FROM products WHERE id=$1',[fixture.productId])).rows[0].data.price_minor,2800)
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM catalogue_approvals')).rows[0].n,0)
     await pool.query("UPDATE catalogue_migrations SET checksum='altered' WHERE version=2")
@@ -113,7 +169,7 @@ test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP
     await pool.query(`GRANT SELECT ON published_businesses,published_catalogue TO ${roles}`)
     const readUrl=new URL(url);readUrl.username=roles;readUrl.password=''
     readPool=new Pool({connectionString:readUrl.href})
-    for(const table of ['products','product_drafts','catalogue_approvals','local_demo_sessions'])
+    for(const table of ['products','product_drafts','catalogue_approvals','local_demo_sessions','source_observations','source_observation_sessions'])
       await assert.rejects(readPool.query(`SELECT * FROM ${table}`),error=>error.code==='42501')
     process.env.DATABASE_URL=readUrl.href
     process.env.WAKILKU_CATALOGUE_MODE='postgres'

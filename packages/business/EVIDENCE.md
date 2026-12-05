@@ -1,5 +1,13 @@
 # PostgreSQL execution evidence
 
+## Lavaa private source observations
+
+5 December 2026: source dataset supplied by PM at commit 1d3529c, loaded without live calls into separate migration-005 tables. Node 24.13.1 on the isolated wakilku-catalogue-read-routes PostgreSQL container: 6 HTTP integration tests, 8 catalogue/DTO tests, 2 pinned catalogue-v1 compatibility tests, typecheck and root seed/reference validation passed. Commands use the same DATABASE_URL and Node path recorded below.
+
+The normal GET /v1/source-observations/lavaa response matches every input source row, including Ladoo at 120 sen / 1 PCS, unresolved 1 QTY units and Almond London variant prices. A new server/database pool reads the same persisted observation. Tests reject missing, seller, wrong-dataset, expired and revoked observation credentials; observation credentials cannot read seller drafts. Loading creates no catalogue identities or approvals, does not modify seeded products, and never exposes Lavaa through public views. The buyer database role cannot read either new private table. Repeat identical load is idempotent; changed source conflicts. No live seller authentication or seller confirmation is claimed.
+
+The separately requested synthetic label correction also passed: fresh Ah Bakes uses Home bakery; exact prior cleanup at revision 2 advances to 3 with old JSON saved privately. Merchant-edited profiles remain skipped. No presenter state was reset. Frontend integration and UX evidence remain with Seller engineering; see SOURCE-OBSERVATIONS.md for operator exports and commands.
+
 ## Explicit sample import and rehearsal profile
 
 5 December 2026: PM approved the separately labelled Ah Bakes sample import. With Node 24.13.1 and the isolated wakilku-catalogue-read-routes PostgreSQL container, all 5 HTTP integration tests and 8 catalogue/DTO tests passed. Typecheck, 2 pinned catalogue-v1 compatibility tests and the root seed/reference validator passed. Initial integration execution with default Node 20 failed because the current buyer package imports node:sqlite; rerunning with installed Node 24 passed. Use Node 24 for release checks.

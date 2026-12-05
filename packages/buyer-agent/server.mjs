@@ -10,7 +10,7 @@ import { checkProductBudget, maxBudgetQuantity } from "./budget.mjs";
 import { readCatalogue, search, sellerContact, productDetails, sellerProfile } from "./catalogue.mjs";
 
 const icon = readFileSync(new URL("./assets/icon-128.png", import.meta.url)).toString("base64");
-const cardUri = "ui://wakilku/product-cards-v2.html";
+const cardUri = "ui://wakilku/product-cards-v3.html";
 const cardMime = "text/html;profile=mcp-app";
 const demoArt = process.env.WAKILKU_CATALOGUE_DB || process.env.WAKILKU_CATALOGUE_FILE || process.env.WAKILKU_CATALOGUE_MODE === "postgres" ? "" : "data:image/webp;base64," +
   readFileSync(new URL("./assets/matcha-demo.webp", import.meta.url)).toString("base64");
@@ -22,7 +22,7 @@ const cardToolMeta = { ui: { resourceUri: cardUri }, "openai/outputTemplate": ca
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const term = z.string().trim().min(1).max(120);
 
-function createPlugin(load, log) {
+function createPlugin(load, log, publicDemoUrl) {
   const server = new McpServer({ name: "wakilku", title: "WakilKu", description: "Find local products and check how many packs fit your budget.", version: "0.2.0", icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }] }, {
     instructions: "Help shoppers choose from published listings. Reply in the buyer’s language. Lead with the answer and one reason it fits. When cards are visible, skip repeating their details. Use IDs internally unless asked. Use check_product_budget for quantity totals and price requests. Only quote current listed prices. No tool can approve a discount.",
   });
@@ -35,7 +35,9 @@ function createPlugin(load, log) {
       try {
         const result = { demo: true, ...execute(await load(), args) };
         log(name);
-        return { content: [{ type: "text", text: buyerReply(result) }], structuredContent: result };
+        let text = buyerReply(result);
+        if (result.card_url) text += " [Open your budget card](" + result.card_url + ")";
+        return { content: [{ type: "text", text }], structuredContent: result };
       } catch {
         log(name + " unavailable");
         return { isError: true, content: [{ type: "text", text: "I couldn’t load the catalogue. Please try again." }] };
@@ -53,14 +55,31 @@ function createPlugin(load, log) {
     { product_ids: z.array(z.uuid()).min(1).max(5) },
     (catalogue, args) => ({ products: productDetails(catalogue, args) }), cardToolMeta);
 
+  const budgetSchema = {
+    product_id: z.uuid(), quantity: z.number().int().min(1).max(maxBudgetQuantity),
+    quantity_unit: z.enum(["pieces", "packs"]),
+    budget_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+    strict_budget: z.boolean().optional(),
+  };
   register("check_product_budget",
-    "Check how many whole packs a buyer needs and their subtotal before delivery. A strict budget means the subtotal must be below the limit. This uses the listed price.",
-    {
-      product_id: z.uuid(), quantity: z.number().int().min(1).max(maxBudgetQuantity),
-      quantity_unit: z.enum(["pieces", "packs"]),
-      budget_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
-      strict_budget: z.boolean().optional(),
-    }, checkProductBudget, { ui: { visibility: ["app", "model"] }, "openai/widgetAccessible": true });
+    "Check whole packs and the subtotal before delivery. Use strict_budget for a price below a limit. Show the returned budget card link in chat if a widget is unavailable.",
+    budgetSchema, (catalogue, args) => {
+      const result = checkProductBudget(catalogue, args);
+      result.products = productDetails(catalogue, { product_ids: [args.product_id] });
+      result.budget_request = args;
+      if (publicDemoUrl && result.status === "published") {
+        const link = new URL(publicDemoUrl);
+        link.hash = new URLSearchParams({ calculation: JSON.stringify(args) }).toString();
+        result.card_url = link.href;
+      }
+      return result;
+    }, cardToolMeta);
+
+  // The card updates in place. This app-only tool does not declare a UI template.
+  register("recalculate_product_budget", "Recalculate the open budget card using current catalogue prices.",
+    budgetSchema, checkProductBudget, {
+      ui: { visibility: ["app"] }, "openai/visibility": "private", "openai/widgetAccessible": true,
+    });
 
   register("get_seller_profile",
     "Check a seller’s area, delivery, pickup and hours. A missing detail is unconfirmed.",
@@ -73,7 +92,14 @@ function createPlugin(load, log) {
   return server;
 }
 
-export function createBuyerServer({ load, log = console.info, allowedOrigin } = {}) {
+export function createBuyerServer({ load, log = console.info, allowedOrigin, publicDemoUrl = process.env.WAKILKU_PUBLIC_DEMO_URL } = {}) {
+  if (publicDemoUrl) {
+    const url = new URL(publicDemoUrl);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || !["/", "/demo", "/demo/"].includes(url.pathname)) {
+      throw new Error("WAKILKU_PUBLIC_DEMO_URL must be an HTTPS origin or its /demo URL.");
+    }
+    publicDemoUrl = new URL("/demo", url.origin).href;
+  }
   let postgres;
   if (!load) {
     const mode = process.env.WAKILKU_CATALOGUE_MODE ?? "demo";
@@ -92,12 +118,12 @@ export function createBuyerServer({ load, log = console.info, allowedOrigin } = 
   }
   const httpServer = createServer(async (req, res) => {
     if (req.url === "/demo" || req.url?.startsWith("/demo/")) {
-      return serveDemo(req, res, () => createPlugin(load, log), cardTemplate);
+      return serveDemo(req, res, () => createPlugin(load, log, publicDemoUrl), cardTemplate);
     }
     if (req.url !== "/mcp") return res.writeHead(404).end();
     if (req.headers.origin && req.headers.origin !== allowedOrigin) return res.writeHead(403).end();
     if (req.method !== "POST") return res.writeHead(405, { Allow: "POST" }).end();
-    const server = createPlugin(load, log);
+    const server = createPlugin(load, log, publicDemoUrl);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.once("close", () => { void server.close(); });
     try {

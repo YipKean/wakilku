@@ -9,6 +9,7 @@ import { DomainError, uuid } from './dist/model.js'
 import { parseReviewRequest, parseConfirmationRequest, parseDraftSaveRequest, reviewResponse } from './dist/dto.js'
 import { resolveSession, SessionError } from './local-session.mjs'
 import { importSample } from './snapshot-import.mjs'
+import { readSourceObservation } from './source-observations.mjs'
 
 class RequestError extends Error {
   constructor(message,status=400) { super(message);this.status=status }
@@ -44,6 +45,11 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790'})
     }
     try {
       if(req.headers.origin && req.headers.origin!==allowedOrigin || req.headers['sec-fetch-site']==='cross-site') throw new RequestError('origin_denied',403)
+      const observationRoute=/^\/v1\/source-observations\/([a-z0-9-]+)$/.exec(req.url??'')
+      if(observationRoute) {
+        if(req.method!=='GET') return respond(405,'method_not_allowed')
+        return respond(200,await readSourceObservation(pool,req.headers.authorization,observationRoute[1]))
+      }
       const publicRoute=/^\/v1\/public\/businesses\/([a-f0-9-]+)\/catalogue$/.exec(req.url??'')
       if(publicRoute) {
         if(req.method!=='GET') return respond(405,'method_not_allowed')

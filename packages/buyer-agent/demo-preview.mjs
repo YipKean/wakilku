@@ -16,7 +16,8 @@ export async function serveDemo(req, res, createPlugin, cards) {
     return res.writeHead(200, { ...headers, "content-type": "text/html; charset=utf-8", "content-security-policy": policy }).end(card ? cards : preview);
   }
   const search = url.pathname === "/demo/products";
-  if (!search && url.pathname !== "/demo/budget") return res.writeHead(404, headers).end();
+  const recalculate = url.pathname === "/demo/recalculate";
+  if (!search && !recalculate && url.pathname !== "/demo/budget") return res.writeHead(404, headers).end();
   let args;
   try {
     args = search ? {} : JSON.parse(url.searchParams.get("args") ?? "");
@@ -31,7 +32,8 @@ export async function serveDemo(req, res, createPlugin, cards) {
   try {
     await plugin.connect(serverTransport);
     await client.connect(clientTransport);
-    const result = await client.callTool({ name: search ? "search_products" : "check_product_budget", arguments: args });
+    const tool = search ? "search_products" : recalculate ? "recalculate_product_budget" : "check_product_budget";
+    const result = await client.callTool({ name: tool, arguments: args });
     res.writeHead(200, { ...headers, "content-type": "application/json" }).end(JSON.stringify(result));
   } catch {
     res.writeHead(502, headers).end("WakilKu could not complete this request.");

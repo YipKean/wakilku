@@ -15,7 +15,7 @@ function productLine(p) {
 }
 
 export function buyerReply(result) {
-  if (Array.isArray(result.products)) {
+  if (Array.isArray(result.products) && result.subtotal_sen === undefined) {
     if (!result.products.length) return "No products match those filters.";
     const visible = result.products.filter(p => p.status !== "unavailable");
     if (!visible.length) return "Those listings are no longer available.";

@@ -91,7 +91,7 @@
     const illustratedFixtures = new Set([
       "22222222-2222-4222-8222-222222222222", "00000000-0000-4000-8000-000000000002",
     ]);
-    function card(product) {
+    function card(product, calculation) {
       const item = document.createElement("li");
       if (demoArt && illustratedFixtures.has(product.product_id) && product.name === "Matcha Cookies") {
         const figure = element("figure", "art", "");
@@ -114,7 +114,7 @@
       }
       const availability = Object.hasOwn(statusLabels, product.availability) ? product.availability : "unknown";
       item.append(price, element("span", "status " + availability, statusLabels[availability]));
-      if (typeof product.product_id === "string" && product.product_id) item.append(budgetCheck(product.product_id));
+      if (typeof product.product_id === "string" && product.product_id) item.append(budgetCheck(product.product_id, calculation));
       if (supportsMessages || typeof window.openai?.sendFollowUpMessage === "function") addPickup(item, product);
       return item;
     }
@@ -145,8 +145,8 @@
 
     function callBudget(args) {
       const legacy = typeof window.openai?.callTool === "function"
-        ? () => window.openai.callTool("check_product_budget", args) : null;
-      return requestHost("tools/call", { name: "check_product_budget", arguments: args }, initialized && (hostProxy || !legacy), legacy);
+        ? () => window.openai.callTool("recalculate_product_budget", args) : null;
+      return requestHost("tools/call", { name: "recalculate_product_budget", arguments: args }, initialized && (hostProxy || !legacy), legacy);
     }
 
     function addPickup(item, product) {
@@ -196,12 +196,14 @@
       let text = packs + " · " + pieces + " · " + priceFormat.format(value.subtotal_sen / 100) + " before delivery.";
       if (args.budget_sen !== undefined) {
         if (typeof value.within_budget !== "boolean" || !Number.isSafeInteger(value.over_budget_sen)) throw new Error("Missing comparison");
-        text += value.within_budget ? " Within your budget." : " Over budget by " + priceFormat.format(value.over_budget_sen / 100) + ".";
+        if (value.within_budget) text += " Within your budget.";
+        else if (value.over_budget_sen === 0) text += " That reaches your limit. You asked to stay below it.";
+        else text += " Over budget by " + priceFormat.format(value.over_budget_sen / 100) + ".";
       }
       return text;
     }
 
-    function budgetCheck(productId) {
+    function budgetCheck(productId, calculation) {
       const details = element("details", "budget-check", "");
       const form = document.createElement("form");
       const fields = document.createElement("fieldset");
@@ -221,12 +223,20 @@
         option.value = value;
         unit.append(option);
       }
-      const budget = field("Budget in RM (optional)", document.createElement("input"), "wide");
+      const initial = calculation?.budget_request;
+      const budget = field(initial?.strict_budget ? "Stay below (RM)" : "Budget in RM (optional)", document.createElement("input"), "wide");
       Object.assign(budget, { name: "budget", inputMode: "decimal", maxLength: 18, placeholder: "e.g. 50.00" });
       const button = element("button", "", "Calculate total");
       button.type = "submit";
       const output = element("p", "budget-result", "");
       output.setAttribute("role", "status");
+      if (initial) {
+        quantity.value = String(initial.quantity);
+        unit.value = initial.quantity_unit;
+        if (initial.budget_sen !== undefined) budget.value = (initial.budget_sen / 100).toFixed(2);
+        details.open = true;
+        output.textContent = budgetOutcome(calculation, initial);
+      }
       fields.append(button);
       form.append(fields, output);
       form.addEventListener("input", () => { output.textContent = ""; });
@@ -243,6 +253,7 @@
             return;
           }
           args.budget_sen = sen;
+          if (initial?.strict_budget) args.strict_budget = true;
         }
         fields.disabled = true;
         button.disabled = true;
@@ -285,7 +296,7 @@
       if (!products.length) return message(missing ? "These listings are no longer available." : "No published products match this search.");
       message(missing ? "Some requested listings are no longer available." : "");
       count.textContent = products.length + (products.length === 1 ? " product" : " products");
-      list.replaceChildren(...products.map(card));
+      list.replaceChildren(...products.map(product => card(product, output.budget_request?.product_id === product.product_id ? output : undefined)));
     }
 
     const initId = "wakilku-init";

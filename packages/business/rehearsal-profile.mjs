@@ -9,10 +9,11 @@ export async function cleanRehearsalProfile(pool) {
   const original = JSON.parse(await readFile(new URL('../../agamennon-codex/contracts/fixtures/business.json', import.meta.url), 'utf8'))
   return transaction(pool, async tx => {
     const row = (await tx.query('SELECT data FROM businesses WHERE id=$1 FOR UPDATE', [fixture.businessId])).rows[0]
-    if (!row || !isDeepStrictEqual(row.data, original)) return { changed: false, reason: 'not_exact_original_fixture' }
-    const next = { ...rehearsalProfile(original), revision: original.revision + 1 }
+    const priorCleanup = { ...rehearsalProfile(original), description:'Home bakery in Puchong', revision:2 }
+    if (!row || ![original,priorCleanup].some(expected=>isDeepStrictEqual(row.data,expected))) return { changed: false, reason: 'not_exact_original_fixture' }
+    const next = { ...rehearsalProfile(row.data), revision: row.data.revision + 1 }
     validate('business', next)
-    await tx.query('INSERT INTO rehearsal_profile_history(business_id,revision,data) VALUES($1,$2,$3)', [fixture.businessId,original.revision,original])
+    await tx.query('INSERT INTO rehearsal_profile_history(business_id,revision,data) VALUES($1,$2,$3)', [fixture.businessId,row.data.revision,row.data])
     await tx.query('UPDATE businesses SET data=$2 WHERE id=$1', [fixture.businessId,next])
     return { changed: true, revision: next.revision }
   })
