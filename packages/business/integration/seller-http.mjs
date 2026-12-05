@@ -159,3 +159,59 @@ test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP
     for(const [key,value] of Object.entries(oldEnv)) {if(value===undefined) delete process.env[key];else process.env[key]=value}
   }
 }))
+
+test('frontend reads both seller revisions, saves privately, and public GET follows visibility',async()=>database(async(pool)=>{
+  await migrate(pool);await seed(pool)
+  const server=createSellerServer({pool})
+  const base=await listen(server)
+  try {
+    const seller=await provisionSession(pool,'seller'),buyer=await provisionSession(pool,'buyer'),other=await provisionSession(pool,'other-seller')
+    const ownerPath=`/v1/seller/products/${fixture.productId}`
+    const publicPath=`/v1/public/businesses/${fixture.businessId}/catalogue`
+    async function request(path,token,method='GET',body,extraHeaders={}) {
+      const response=await fetch(base+path,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...extraHeaders},...(body?{body:JSON.stringify(body)}:{})})
+      assert.equal(response.headers.get('cache-control'),'no-store')
+      return {status:response.status,body:await response.json()}
+    }
+    assert.equal((await request(ownerPath)).status,401)
+    assert.equal((await request(ownerPath,buyer)).status,403)
+    assert.equal((await request(ownerPath,other)).status,404)
+    const original=await request(ownerPath,seller)
+    assert.equal(original.status,200)
+    assert.equal(original.body.data.product.revision,1)
+    assert.equal(original.body.data.draft.revision,1)
+    assert.deepEqual((await request(publicPath)).body.data.products,[])
+    const keys=['name','description','category','price_minor','currency','unit','quantity_per_unit','media','tags','availability']
+    const fields=Object.fromEntries(keys.map(key=>[key,original.body.data.draft.data[key]]))
+    const edit={draft_revision:1,fields:{...fields,name:'Reviewed Matcha Cookies'}}
+    for(const [token,code] of [[buyer,403],[other,404],[undefined,401]]) assert.equal((await request(ownerPath+'/draft',token,'PUT',edit)).status,code)
+    assert.equal((await request(ownerPath+'/draft',seller,'PUT',{...edit,business_id:fixture.businessId})).status,400)
+    assert.equal((await request(ownerPath+'/draft',seller,'PUT',{...edit,fields:{...edit.fields,price_minor:28.5}})).status,400)
+    const saved=await request(ownerPath+'/draft',seller,'PUT',edit)
+    assert.equal(saved.status,200);assert.equal(saved.body.data.revision,2)
+    assert.equal((await request(ownerPath+'/draft',seller,'PUT',edit)).status,409)
+    const reloaded=(await request(ownerPath,seller)).body.data
+    assert.equal(reloaded.product.name,'Matcha Cookies')
+    assert.equal(reloaded.draft.data.name,'Reviewed Matcha Cookies')
+    assert.deepEqual((await request(publicPath)).body.data.products,[])
+    async function confirm(action,expectedRevision,draftRevision) {
+      const path=`/v1/products/${fixture.productId}`
+      const card=(await request(path+'/review',seller,'POST',{action,expected_revision:expectedRevision,draft_revision:draftRevision})).body.data
+      const result=await request(path+(action==='publish'?'/publish':'/unpublish'),seller,'POST',{approval_id:card.approval_id,expected_revision:expectedRevision,draft_revision:draftRevision,confirmed:true},{'Idempotency-Key':randomUUID()})
+      assert.equal(result.status,200)
+    }
+    await confirm('publish',1,2)
+    const publicProduct=(await request(publicPath)).body.data.products[0]
+    assert.equal(publicProduct.id,fixture.productId);assert.equal(publicProduct.price_minor,2800)
+    assert.equal(publicProduct.name,'Reviewed Matcha Cookies')
+    assert.doesNotMatch(JSON.stringify(publicProduct),/approval|draft_revision|token_hash/)
+    assert.equal((await request(ownerPath,seller)).body.data.product.revision,2)
+    await request(ownerPath+'/draft',seller,'PUT',{draft_revision:2,fields:{...fields,price_minor:3000}})
+    assert.equal((await request(publicPath)).body.data.products[0].price_minor,2800)
+    await confirm('withdraw',2,3)
+    assert.deepEqual((await request(publicPath)).body.data.products,[])
+    assert.equal((await request(ownerPath,seller)).body.data.product.status,'unpublished')
+    await pool.query("UPDATE businesses SET data=jsonb_set(data,'{status}','\"unpublished\"') WHERE id=$1",[fixture.businessId])
+    assert.deepEqual((await request(publicPath)).body.data,{businesses:[],products:[]})
+  } finally {await close(server)}
+}))

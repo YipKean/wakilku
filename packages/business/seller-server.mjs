@@ -2,9 +2,11 @@ import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { sellerConfirmation } from '../seller-approval/seller-confirmation.mjs'
+import { catalogueApprovals } from '../seller-approval/approvals.mjs'
+import { Catalogue } from './dist/catalogue.js'
 import { localPool } from './dist/database.js'
 import { DomainError, uuid } from './dist/model.js'
-import { parseReviewRequest, parseConfirmationRequest, reviewResponse } from './dist/dto.js'
+import { parseReviewRequest, parseConfirmationRequest, parseDraftSaveRequest, reviewResponse } from './dist/dto.js'
 import { resolveSession, SessionError } from './local-session.mjs'
 
 class RequestError extends Error {
@@ -32,6 +34,7 @@ function status(error) {
   return 500
 }
 export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790'}) {
+  const catalogue = new Catalogue(pool, catalogueApprovals)
   return createServer(async(req,res)=>{
     const requestId=randomUUID()
     const respond=(code,data)=>{
@@ -40,6 +43,21 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790'})
     }
     try {
       if(req.headers.origin && req.headers.origin!==allowedOrigin || req.headers['sec-fetch-site']==='cross-site') throw new RequestError('origin_denied',403)
+      const publicRoute=/^\/v1\/public\/businesses\/([a-f0-9-]+)\/catalogue$/.exec(req.url??'')
+      if(publicRoute) {
+        if(req.method!=='GET') return respond(405,'method_not_allowed')
+        uuid(publicRoute[1])
+        return respond(200,await catalogue.readPublished(publicRoute[1]))
+      }
+      const sellerRoute=/^\/v1\/seller\/products\/([a-f0-9-]+)(\/draft)?$/.exec(req.url??'')
+      if(sellerRoute) {
+        if(req.method!==(sellerRoute[2]?'PUT':'GET')) return respond(405,'method_not_allowed')
+        const productId=sellerRoute[1];uuid(productId)
+        const context=await resolveSession(pool,req.headers.authorization)
+        if(!sellerRoute[2]) return respond(200,await catalogue.getSellerProduct(context,productId))
+        const body=parseDraftSaveRequest(await json(req))
+        return respond(200,await catalogue.saveDraft(context,productId,body.draft_revision,body.fields))
+      }
       const route=/^\/v1\/products\/([a-f0-9-]+)\/(review|publish|unpublish)$/.exec(req.url??'')
       if(!route) return respond(404,'not_found')
       if(req.method!=='POST') return respond(405,'method_not_allowed')

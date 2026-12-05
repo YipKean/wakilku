@@ -1,5 +1,5 @@
-import { DomainError, revision, schemaValidator, uuid } from './model.js'
-import type { Action, Product } from './model.js'
+import { DomainError, parseEditable, revision, schemaValidator, uuid } from './model.js'
+import type { Action, Editable, Product } from './model.js'
 
 type Revisions = { expected_revision: number; draft_revision: number }
 export type ReviewRequest = Revisions & { action: Action }
@@ -9,6 +9,8 @@ export type ReviewResponse = ReviewRequest & {
 }
 export type ConfirmationResponse = Product
 export type DraftResponse = { revision: number; data: Product }
+export type SellerProductResponse = { product: Product; draft: DraftResponse }
+export type DraftSaveRequest = { draft_revision: number; fields: Editable }
 export type PublishedBusiness = {
   id: string; slug: string; name: string; description: string; locale: string
   status: 'published'; service_area?: string; revision: number
@@ -41,6 +43,11 @@ export function parseConfirmationRequest(body: unknown): ConfirmationRequest {
   uuid(body.approval_id)
   return { approval_id: body.approval_id, confirmed: true, ...revisions(body) }
 }
+export function parseDraftSaveRequest(body: unknown): DraftSaveRequest {
+  exactFields(body, ['draft_revision', 'fields'])
+  revision(body.draft_revision)
+  return { draft_revision: body.draft_revision, fields: parseEditable(body.fields) }
+}
 
 const product = { $ref: 'https://agamennon.example/schemas/product.schema.json' }
 const business = { $ref: 'https://agamennon.example/schemas/business.schema.json' }
@@ -59,6 +66,9 @@ const isReview = schemaValidator<ReviewResponse>(record({
   fields: checkedProduct
 }))
 const isProduct = schemaValidator<Product>(checkedProduct)
+const isSellerProduct = schemaValidator<SellerProductResponse>(record({
+  product: checkedProduct, draft: record({ revision: positiveInteger, data: checkedProduct })
+}))
 const isCatalogue = schemaValidator<PublishedCatalogue>(record({
   businesses: { type: 'array', maxItems: 1, items: { ...business, properties: { status: { const: 'published' } } } },
   products: { type: 'array', items: { allOf: [checkedProduct, { properties: { status: { const: 'published' } } }] } }
@@ -67,6 +77,11 @@ const isCatalogue = schemaValidator<PublishedCatalogue>(record({
 // Invalid stored or adapter output is a server fault. Never echo it in an HTTP error.
 export function draftResponse(value: unknown, productId: string, businessId: string): DraftResponse {
   if (!isDraft(value) || value.data.id !== productId.toLowerCase() || value.data.business_id !== businessId.toLowerCase()) throw new Error('invalid_draft_response')
+  return value
+}
+export function sellerProductResponse(value: unknown, productId: string, businessId: string): SellerProductResponse {
+  if (!isSellerProduct(value) || value.product.id !== productId.toLowerCase() || value.product.business_id !== businessId.toLowerCase()) throw new Error('invalid_seller_product_response')
+  draftResponse(value.draft, productId, businessId)
   return value
 }
 export function reviewResponse(value: unknown, businessId: string): ReviewResponse {

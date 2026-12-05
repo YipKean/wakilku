@@ -1,4 +1,4 @@
-import { confirmationResponse, draftResponse, publishedCatalogue } from './dto.js'
+import { confirmationResponse, draftResponse, publishedCatalogue, sellerProductResponse } from './dto.js'
 import type pg from 'pg'
 import { randomUUID } from 'node:crypto'
 import { transaction } from './database.js'
@@ -50,6 +50,15 @@ async function reviewed(tx: pg.PoolClient, context: Context, id: string, action:
 /** Context must come from a trusted auth adapter. Role is reloaded from PostgreSQL. */
 export class Catalogue {
   constructor(private pool: pg.Pool, private approvals: ApprovalPort) {}
+
+  async getSellerProduct(context: Context, productId: string) {
+    return transaction(this.pool, async tx => {
+      await authorize(tx, context)
+      const current = await product(tx, context, productId)
+      const draft = (await tx.query('SELECT revision,data FROM product_drafts WHERE product_id=$1', [productId])).rows[0]
+      return sellerProductResponse({ product: current, draft }, productId, context.businessId)
+    })
+  }
 
   async getDraft(context: Context, productId: string) {
     return transaction(this.pool, async tx => {

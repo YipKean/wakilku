@@ -81,6 +81,18 @@ The next MCP read returns no product. Replaying the earlier publication command 
 
 ## Request boundaries
 
+### Local storefront reads and edits
+
+The following additive routes were agreed with Seller engineering for the seeded listing:
+
+- GET /v1/seller/products/{id} requires the existing verified bearer session and seller membership. Its success-envelope data is `{ product: Product, draft: { revision, data: Product } }`. The two records come from one transaction. Use product.revision for expected_revision and draft.revision for draft_revision; draft.data.revision is not the private draft counter.
+- PUT /v1/seller/products/{id}/draft requires the same session and takes exactly `{ draft_revision, fields: Editable }`. It delegates to Catalogue.saveDraft and returns `{ revision, data }` in the success envelope. Fields are the complete editable set, not an arbitrary patch. Stale revisions return 409. A save never updates the public product. A repeated save with an old revision returns 409, so reload before retrying.
+- GET /v1/public/businesses/{id}/catalogue requires no seller session. It returns `{ businesses, products }` from the current validated public projection. A private/withdrawn product is absent; an unpublished business yields two empty arrays. The shop ID is a selector for already-public content, not a grant of seller access.
+
+All responses remain no-store. Private buyer, other-shop and missing-session requests are denied. The frontend's server keeps the provisioned bearer private and protects its browser-facing mutations. It can proxy these routes; no database credentials or bearer token belong in browser assets. Review/publish/unpublish paths and bodies remain unchanged.
+
+The agreed frontend slice does not include import. The proposed next boundary is seller-supplied HTML plus source URL, explicit candidate selection and source evidence into a private proposal. Missing source IDs need manual matching, missing unit/pack fields need seller answers, and a later import must preserve approved public fields. URL fetching needs a separate supported-source/permission policy before enabling it. No import route is enabled by this change.
+
 POST /v1/products/{id}/review accepts only action, expected_revision and draft_revision. POST /publish and /unpublish accept only approval_id, expected_revision, draft_revision and confirmed=true, plus an Idempotency-Key header. Actor, shop and role fields in the body are rejected. X-Request-ID is generated server-side. Responses use the seed success/error envelope, no-store caching and generic messages for unexpected database errors.
 
 The session uses an explicit Authorization bearer header, never cookies or URL tokens. Browsers do not attach it automatically. No CORS access is granted; foreign Origin and cross-site fetch requests are rejected. This avoids ambient-cookie CSRF for this demo. The default permitted browser origin is http://127.0.0.1:8790. A future cookie/session UI requires its own reviewed CSRF design. Confirmation routes are not registered as model-callable tools; confirmed=true records the explicit request but cannot prove a human operated an arbitrary HTTP client.

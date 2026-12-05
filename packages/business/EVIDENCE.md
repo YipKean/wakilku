@@ -1,5 +1,11 @@
 # PostgreSQL execution evidence
 
+## Seeded storefront routes
+
+On 2026-12-05, T1 and Seller engineering agreed an authenticated seller product/draft GET, authenticated draft PUT and public catalogue GET. Typecheck, all 8 catalogue/DTO tests and all 3 HTTP integration tests passed against the separate wakilku-catalogue-read-routes PostgreSQL container. The new HTTP test reads both revisions, rejects buyer/other-shop access and invalid edits, saves privately, reloads, publishes, preserves RM28 after a private RM30 edit, then verifies product and business withdrawal through public GET. The existing integration continues to verify the real T3 MCP path. No frontend code or presenter database was changed.
+
+Commands: npm --prefix packages/business run typecheck; DATABASE_URL=postgres://postgres@127.0.0.1:55439/wakilku_t1 npm --prefix packages/business test; the same DATABASE_URL with npm --prefix packages/business run test:integration. Import remains outside this agreed seeded-listing frontend slice.
+
 ## Seller session integration at base 31859c9
 
 Executed 2026-12-05 on local PostgreSQL 17.12. New migration 002 matches T2's proposal byte-for-byte; migration 003 stores fictional session hashes. Clean installation and upgrade from tracked 001 preserved the seed and passed checksum checks.
