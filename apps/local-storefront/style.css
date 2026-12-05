@@ -288,3 +288,10 @@ footer img { display: block; width: 5rem; height: auto; }
 .section-options button span { min-width:0; overflow-wrap:anywhere; }
 .section-options small { display:block; line-height:1.45; margin-top:.2rem; }
 .section-options b { flex:none; font-size:.85rem; }
+
+.order-form { grid-column: 1 / -1; margin-top: 1rem; }
+.order-form form { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }
+.order-form label { max-width: 18rem; }
+.order-form input { max-width: 8rem; }
+.order-form h3 { margin-block: .5rem; }
+.order-details { font-variant-numeric: tabular-nums; }
