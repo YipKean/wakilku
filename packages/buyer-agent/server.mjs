@@ -9,7 +9,7 @@ import { readCatalogue, search, sellerContact, productDetails, sellerProfile } f
 const icon = readFileSync(new URL("./assets/icon-128.png", import.meta.url)).toString("base64");
 const cardUri = "ui://wakilku/product-cards-v1.html";
 const cardMime = "text/html;profile=mcp-app";
-const demoArt = process.env.WAKILKU_CATALOGUE_FILE ? "" : "data:image/webp;base64," +
+const demoArt = process.env.WAKILKU_CATALOGUE_FILE || process.env.WAKILKU_CATALOGUE_MODE === "postgres" ? "" : "data:image/webp;base64," +
   readFileSync(new URL("./assets/matcha-demo.webp", import.meta.url)).toString("base64");
 const cardTemplate = readFileSync(new URL("./product-cards.html", import.meta.url), "utf8")
   .replaceAll("__WAKILKU_ICON__", "data:image/png;base64," + icon)
@@ -59,8 +59,24 @@ function createPlugin(load, log) {
   return server;
 }
 
-export function createBuyerServer({ load = readCatalogue, log = console.info, allowedOrigin } = {}) {
-  return createServer(async (req, res) => {
+export function createBuyerServer({ load, log = console.info, allowedOrigin } = {}) {
+  let postgres;
+  if (!load) {
+    const mode = process.env.WAKILKU_CATALOGUE_MODE ?? "demo";
+    if (mode === "demo") load = readCatalogue;
+    else if (mode === "postgres") {
+      const businessId = process.env.WAKILKU_BUSINESS_ID;
+      if (!z.uuid().safeParse(businessId).success || process.env.WAKILKU_CATALOGUE_FILE) {
+        throw new Error("PostgreSQL mode requires WAKILKU_BUSINESS_ID and no catalogue file.");
+      }
+      load = async () => {
+        const { postgresReader } = await import("./postgres.mjs");
+        postgres ??= postgresReader(businessId);
+        return postgres.load();
+      };
+    } else throw new Error("Unknown WAKILKU_CATALOGUE_MODE");
+  }
+  const httpServer = createServer(async (req, res) => {
     if (req.url !== "/mcp") return res.writeHead(404).end();
     if (req.headers.origin && req.headers.origin !== allowedOrigin) return res.writeHead(403).end();
     if (req.method !== "POST") return res.writeHead(405, { Allow: "POST" }).end();
@@ -75,6 +91,8 @@ export function createBuyerServer({ load = readCatalogue, log = console.info, al
       res.end();
     }
   });
+  httpServer.once("close", () => { void postgres?.close(); });
+  return httpServer;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

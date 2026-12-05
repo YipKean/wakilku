@@ -59,3 +59,24 @@ Ask “What can I buy from Ah Bakes below RM30 that is in stock?”, then “Com
 The portable plugin manifest uses the repo’s 128px and 512px icons. Its bundled `mcp.json` targets localhost for desktop clients. Use the HTTPS/tunnel connection above for dot. If registering manually in the presentation workspace, use `assets/icon-512.png` when the installer offers a logo field. The MCP handshake also includes the icon.
 
 The next integration is replacing the file handoff with T1’s current published-catalogue query. The live dot account, external-agent integrations and production catalogue each need their own rehearsal.
+
+## Read from T1 PostgreSQL
+
+For a local PostgreSQL rehearsal, start the disposable database and prepare a seller publication with the [T1 catalogue runbook](../business/README.md). Install and build T1 once from the repository root.
+
+```sh
+npm ci --prefix packages/business
+npm run build --prefix packages/business
+```
+
+Start the buyer server with these settings. Set `DATABASE_URL` in its environment to a loopback PostgreSQL database named `wakilku_*`. Use a login with SELECT on the T1 views `published_businesses` and `published_catalogue`. The buyer server needs no table grants. Clear `WAKILKU_CATALOGUE_FILE` when selecting PostgreSQL.
+
+```sh
+WAKILKU_CATALOGUE_MODE=postgres \
+WAKILKU_BUSINESS_ID=00000000-0000-4000-8000-000000000001 \
+npm start --prefix packages/buyer-agent
+```
+
+Each tool call reads the configured shop through T1’s in-process catalogue port. A client-supplied business ID can only narrow results. Database and projection errors return a generic tool error. The server uses only seller links already present in the published projection and the existing simulated-contact allowlist.
+
+To repeat the MCP integration test, point `DATABASE_URL` at the disposable T1 instance using its local administrator role and run `node --test packages/buyer-agent/integration/postgres.mjs`. The test creates and removes its own database and view-only login. It uses T1’s fictional identity and approval adapter, a real PostgreSQL instance and a local MCP SDK client.
