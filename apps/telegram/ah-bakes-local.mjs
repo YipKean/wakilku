@@ -9,7 +9,7 @@ import { createEnquiryReceiver } from "../../packages/seller-agent/enquiries.mjs
 const shop = "00000000-0000-4000-8000-000000000001";
 const catalogue = fileURLToPath(new URL("../../assets/catalogue-library/wakilku.sqlite", import.meta.url));
 
-function localKey(dir) {
+export function localKey(dir) {
   const path = join(dir, "service.key");
   try { return readFileSync(path, "utf8"); } catch (error) { if (error.code !== "ENOENT") throw error; }
   // Publish a fully written key even if two roles start at once.
