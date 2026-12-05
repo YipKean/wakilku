@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -524,12 +524,28 @@ test('rehearsal profile cleanup preserves merchant edits and records exact old f
   assert.deepEqual((await pool.query('SELECT data FROM rehearsal_profile_history WHERE revision=2')).rows[0].data,prior)
 }))
 
+test('upgrades the unpublished onboarding ledger while preserving seller state',async()=>database(async pool=>{
+  await migrate(pool,8)
+  await seed(pool)
+  for (const [version,file] of [[9,'010_seller_onboarding.sql'],[10,'012_live_source_imports.sql']]) {
+    const sql=await readFile(new URL('../migrations/'+file,import.meta.url),'utf8')
+    await pool.query(sql)
+    await pool.query('INSERT INTO catalogue_migrations VALUES($1,$2)',[version,createHash('sha256').update(sql).digest('hex')])
+  }
+  await pool.query('INSERT INTO seller_onboarding_claims(actor_id,business_id) VALUES($1,$2)',[fixture.sellerId,fixture.businessId])
+  const before=await pool.query('SELECT * FROM seller_onboarding_claims')
+  await migrate(pool)
+  await migrate(pool)
+  assert.deepEqual((await pool.query('SELECT * FROM seller_onboarding_claims')).rows,before.rows)
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM product_photos')).rows[0].n,0)
+}))
+
 test('allocated SQL matches T2; clean and 001 upgrade preserve records and migration checksums',async()=>{
   assert.equal(await readFile(new URL('../migrations/002_catalogue_approvals.sql',import.meta.url),'utf8'),await readFile(new URL('../../seller-approval/proposals/catalogue-approvals.sql',import.meta.url),'utf8'))
-  for(const upgrade of [false,true]) await database(async pool=>{
-    if(upgrade) {await migrate(pool,1);await seed(pool)}
+  for(const upgrade of [0,1,9]) await database(async pool=>{
+    if(upgrade) {await migrate(pool,upgrade);await seed(pool)}
     await migrate(pool);await seed(pool);await migrate(pool)
-    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4,5,6,7,8,9])
+    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4,5,6,7,8,9,10,11,12])
     assert.equal((await pool.query('SELECT data FROM products WHERE id=$1',[fixture.productId])).rows[0].data.price_minor,2800)
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM catalogue_approvals')).rows[0].n,0)
     await pool.query("UPDATE catalogue_migrations SET checksum='altered' WHERE version=2")
@@ -543,9 +559,10 @@ test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP
   const oldEnv={DATABASE_URL:process.env.DATABASE_URL,WAKILKU_CATALOGUE_MODE:process.env.WAKILKU_CATALOGUE_MODE,WAKILKU_BUSINESS_ID:process.env.WAKILKU_BUSINESS_ID,WAKILKU_CATALOGUE_FILE:process.env.WAKILKU_CATALOGUE_FILE}
   let sellerServer,buyerServer,readPool
   try {
-    await pool.query(`CREATE ROLE ${roles} LOGIN`)
+    const password = randomUUID()
+    await pool.query(`CREATE ROLE ${roles} LOGIN PASSWORD '${password}'`)
     await pool.query(`GRANT SELECT ON published_businesses,published_catalogue TO ${roles}`)
-    const readUrl=new URL(url);readUrl.username=roles;readUrl.password=''
+    const readUrl=new URL(url);readUrl.username=roles;readUrl.password=password
     readPool=new Pool({connectionString:readUrl.href})
     for(const table of ['products','product_drafts','catalogue_approvals','local_demo_sessions','source_observations','source_observation_sessions'])
       await assert.rejects(readPool.query(`SELECT * FROM ${table}`),error=>error.code==='42501')

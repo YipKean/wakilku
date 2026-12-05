@@ -4,6 +4,7 @@ import {
   publicUrl,
   orderingUrl,
   socialUrl,
+  mapUrl,
   emptyDraft,
   collectGaps,
   linkOnly,
@@ -55,6 +56,7 @@ function pageInputs(html: string, url: URL) {
   const document = load(html)
   const sameAs: string[] = []
   const products: string[] = []
+  const merchant = { name: "", description: "", address: "", map: "" }
   let malformed = false
   const base = publicUrl(document('base[href]').first().attr('href') ?? '', url) ?? url
   for (const script of document('script[type="application/ld+json" i]').toArray()) {
@@ -77,6 +79,12 @@ function pageInputs(html: string, url: URL) {
       }
       if (record(node) && ['Organization', 'LocalBusiness', 'Store', 'Bakery', 'Restaurant']
         .some(type => hasType(node, type))) {
+        merchant.name ||= clean(node.name)
+        merchant.description ||= clean(node.description)
+        const address = node.address
+        if (record(address)) merchant.address ||= ['streetAddress','addressLocality','addressRegion','postalCode','addressCountry'].map(key => clean(address[key])).filter(Boolean).join(', ')
+        const map = typeof node.hasMap === 'string' && publicUrl(node.hasMap, base)
+        if (map && mapUrl(map)) merchant.map ||= map.href
         for (const value of [node.sameAs].flat()) {
           const target = typeof value === 'string' && publicUrl(value, base)
           if (target && (socialUrl(target) || orderingUrl(target))) sameAs.push(target.href)
@@ -100,7 +108,7 @@ function pageInputs(html: string, url: URL) {
     const copy = page('<' + tag + '>')
     if (tag === 'a' || tag === 'link') {
       const target = publicUrl(original.attr('href')!, base)
-      if (!target || !(target.origin === url.origin || orderingUrl(target) || socialUrl(target))) continue
+      if (!target || !(target.origin === url.origin || orderingUrl(target) || socialUrl(target) || mapUrl(target))) continue
       copy.attr('href', target.href)
       if (tag === 'link') copy.attr('rel', 'me')
     }
@@ -118,7 +126,7 @@ function pageInputs(html: string, url: URL) {
     if (markupLength > maxItemLength) return
     page.root().append(fragment)
   }
-  return { page, base, sameAs, products, malformed }
+  return { page, base, sameAs, products, merchant, malformed }
 }
 
 export async function extractDraft(html: string, sourceUrl: string, screen: ExternalScreen = screenExternal): Promise<ImportResult> {
@@ -132,7 +140,7 @@ export async function extractDraft(html: string, sourceUrl: string, screen: Exte
   const inputs = pageInputs(html, url)
   if (!inputs) return stopped('hold')
   const { page, base, sameAs, products } = inputs
-  const shared = JSON.stringify({ source_url: url.href, base_url: base.href, markup: page.html(), sameAs })
+  const shared = JSON.stringify({ source_url: url.href, base_url: base.href, markup: page.html(), merchant: inputs.merchant, sameAs })
   for (const item of [shared, ...products]) {
     const route = await checkItem(item, screen)
     if (route !== 'continue_untrusted') return stopped(route)
@@ -144,7 +152,7 @@ function stopped(route: 'hold' | 'block'): ImportResult {
   return { status: 'failed', reason: route === 'block' ? 'import_blocked' : 'import_held' }
 }
 
-function extractClearedPage(url: URL, { page: $, base, products, sameAs, malformed }: NonNullable<ReturnType<typeof pageInputs>>): ImportResult {
+function extractClearedPage(url: URL, { page: $, base, products, sameAs, merchant, malformed }: NonNullable<ReturnType<typeof pageInputs>>): ImportResult {
   const draft = emptyDraft(url)
   const destinations = new Set<string>()
   function sourced<T>(
@@ -167,7 +175,7 @@ function extractClearedPage(url: URL, { page: $, base, products, sameAs, malform
     if (!target || destinations.has(target.href)) return
     const collection = orderingUrl(target)
       ? draft.orderingDestinations
-      : socialUrl(target) ? draft.socialDestinations : undefined
+      : socialUrl(target) ? draft.socialDestinations : mapUrl(target) ? draft.mapDestinations : undefined
     if (!collection) return
     destinations.add(target.href)
     collection.push(sourced(target.href, method, evidence))
@@ -181,6 +189,8 @@ function extractClearedPage(url: URL, { page: $, base, products, sameAs, malform
     const item: ProductCandidate = {
       name: sourced(name, 'json-ld', 'Product.name: ' + name)
     }
+    const description = clean(node.description)
+    if (description) item.description = sourced(description, 'json-ld', 'Product.description')
     const image = Array.isArray(node.image) ? node.image[0] : node.image
     const path = record(image) ? (image.contentUrl ?? image.url) : image
     const imageUrl =
@@ -239,6 +249,10 @@ function extractClearedPage(url: URL, { page: $, base, products, sameAs, malform
       warn('Multiple or unsupported offers require review')
     draft.products.push(item)
   }
+  if (merchant.name) draft.businessName = sourced(merchant.name, 'json-ld', 'Business.name')
+  if (merchant.description) draft.description = sourced(merchant.description, 'json-ld', 'Business.description')
+  if (merchant.address) draft.address = sourced(merchant.address, 'json-ld', 'Business.address (unverified)')
+  destination(merchant.map, 'json-ld', 'Business.hasMap')
   if (malformed) warn('Malformed JSON-LD skipped')
   for (const text of products) product(parse(text) as Record<string, unknown>)
   for (const value of sameAs) destination(value, 'json-ld', 'Business.sameAs')
@@ -257,6 +271,7 @@ function extractClearedPage(url: URL, { page: $, base, products, sameAs, malform
       ['meta[name="description"]', 'meta[property="og:description"]']
     ]
   ] as const) {
+    if (draft[key]) continue
     for (const selector of selectors) {
       const element = $(selector).first()
       const value = clean(element.attr('content') ?? element.text())

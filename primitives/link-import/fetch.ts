@@ -91,7 +91,7 @@ async function importPage(raw: string, signal: AbortSignal, screen: ExternalScre
   }
 }
 
-export async function importUrl(raw: string, screen: ExternalScreen = screenExternal): Promise<ImportResult> {
+export async function importUrl(raw: string, screen: ExternalScreen = screenExternal, options: { discoverProducts?: boolean } = {}): Promise<ImportResult> {
   const signal = AbortSignal.timeout(8000)
   const result = await importPage(raw, signal, screen)
   if (result.status === 'failed' || (result.status === 'needs_input' && result.reason === 'link_only'))
@@ -102,6 +102,9 @@ export async function importUrl(raw: string, screen: ExternalScreen = screenExte
   const pages = draft.siteStructure.pages
     .filter(({ value }) => value.kind === 'contact' || value.kind === 'about')
     .slice(0, 2)
+  if (options.discoverProducts && !draft.products.length) pages.push(...draft.siteStructure.pages
+    .filter(({ value }) => value.kind === 'catalogue' && !new URL(value.url).search && !/cart|checkout|logout|delete/i.test(value.url))
+    .sort((a,b) => Number(/\/products?\/[^/]+/.test(b.value.url)) - Number(/\/products?\/[^/]+/.test(a.value.url))).slice(0,2))
   for (const page of pages) {
     if (visited.has(page.value.url)) continue
     visited.add(page.value.url)
@@ -111,7 +114,12 @@ export async function importUrl(raw: string, screen: ExternalScreen = screenExte
       continue
     }
     visited.add(child.draft.sourceUrl)
-    for (const key of ['socialDestinations', 'orderingDestinations'] as const) {
+    if (!draft.address && child.draft.address) draft.address = child.draft.address
+    const names = new Set(draft.products.map(p => p.name.value))
+    for (const product of child.draft.products) {
+      if (!names.has(product.name.value) && draft.products.length < 30) {draft.products.push(product); names.add(product.name.value)}
+    }
+    for (const key of ['socialDestinations', 'orderingDestinations', 'mapDestinations'] as const) {
       const known = new Set(draft[key].map(({ value }) => value))
       for (const candidate of child.draft[key]) {
         if (!known.has(candidate.value)) {

@@ -186,7 +186,7 @@ export class Catalogue {
       data.updated_at = new Date().toISOString()
       const result = await tx.query('UPDATE product_drafts SET revision=revision+1,data=$2 WHERE product_id=$1 RETURNING revision,data', [productId,data])
       await tx.query('INSERT INTO private_import_evidence(product_id,draft_revision,business_id,actor_id,source) VALUES($1,$2,$3,$4,$5)',
-        [productId,result.rows[0].revision,context.businessId,context.actorId,source])
+        [productId,result.rows[0].revision,context.businessId,context.actorId,{...source,missing_fields:data.availability==='unknown'?['availability']:[]}])
       return draftResponse(result.rows[0],productId,context.businessId)
     })
   }
