@@ -49,3 +49,13 @@ Motion graphics are the visual treatment: original SVG jars, kinetic headlines a
 ## Separate presentation
 
 See the [deck brief](../pitch/deck-brief.md) for the six-minute live presentation: problem → research → this video → actual local demo → value → Codex. Research figures and Codex evidence belong there, not in this fictional seller story. The film does not assert H01–H04 integration or live payment support.
+
+## Storefront onboarding in 15 seconds
+
+[Play the 16:9 clip](../pitch/media/storefront-onboarding-15s.mp4). The silent animation follows one illustrative Linktree import through the private Ah Bakes preview, explicit seller approval and the published Matcha Cookies listing. The rainbow skeleton marks the import in progress. Source pages must expose readable product information for the live importer.
+
+From the video directory, run:
+
+```sh
+npx remotion render src/index.ts WakilKu-StorefrontImport ../pitch/media/storefront-onboarding-15s.mp4
+```

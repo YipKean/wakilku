@@ -12,7 +12,8 @@ import { extractDraft } from "../../../primitives/link-import/dist/extract.js";
 const { chromium, expect } = createRequire(new URL("../../../packages/ui/package.json", import.meta.url))("@playwright/test");
 const databaseUrl = new URL(process.env.WAKILKU_SETUP_TEST_DATABASE_URL);
 assert.equal(databaseUrl.hostname, "127.0.0.1");
-assert.equal(databaseUrl.pathname, "/wakilku_onboarding", "Use the separate first-release fixture");
+const fixtureDatabase = databaseUrl.pathname.slice(1);
+assert.ok(["wakilku_onboarding", "wakilku_onboarding_proof"].includes(fixtureDatabase), "Use an isolated first-release fixture");
 const port = Number(process.env.WAKILKU_SETUP_TEST_PORT || 14320);
 assert.ok(Number.isInteger(port) && port >= 1024 && port <= 65535);
 const origin = "http://127.0.0.1:" + port;
@@ -35,7 +36,7 @@ const service = spawn(process.execPath, ["server.mjs"], {
   cwd: app,
   env: { ...process.env, DATABASE_URL: databaseUrl.href,
     FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099", WAKILKU_OPERATOR_REHEARSAL: "yes",
-    WAKILKU_STOREFRONT_ONBOARDING: "1", WAKILKU_ONBOARDING_PROOF: "0", WAKILKU_STOREFRONT_PORT: String(port),
+    WAKILKU_STOREFRONT_ONBOARDING: "1", WAKILKU_ONBOARDING_PROOF: fixtureDatabase === "wakilku_onboarding_proof" ? "1" : "0", WAKILKU_STOREFRONT_PORT: String(port),
     WAKILKU_SELLER_API_PORT: "0", OPENAI_API_KEY: "", WAKILKU_PROVIDER_ENV: "/dev/null",
     WAKILKU_DECISION_PORT: String(decision.address().port), WAKILKU_DECISION_EXTERNAL_TOKEN: token,
   }, stdio: ["ignore", "pipe", "inherit"],
@@ -59,14 +60,17 @@ try {
   await buyer.goto(origin + "/shops");
   await expect(buyer.getByText("No shops found.")).toBeVisible();
   await owner.goto(origin + "/owner/setup");
-  const code = await readFile(app + ".local/wakilku_onboarding-owner-code", "utf8");
+  const code = await readFile(app + ".local/" + fixtureDatabase + "-owner-code", "utf8");
   await expect(owner.getByLabel("Operator code")).toBeVisible();
   await owner.getByLabel("Operator code").fill(code.trim());
   await owner.getByRole("button", { name: "Open workspace" }).click();
   const sample = owner.getByRole("button", { name: "Import saved Ah Bakes page" });
   await sample.click();
   await expect(owner.getByText(/Import held for screening/)).toBeVisible();
-  await expect(owner.getByRole("link", { name: "Edit draft manually" })).toBeVisible();
+  await owner.getByRole("link", { name: "Edit draft manually" }).click();
+  await owner.locator(".listing-summary").getByRole("button", { name: "Open current draft" }).click();
+  await expect(owner.getByRole("button", { name: "Review publication" })).toHaveCount(0);
+  await owner.getByRole("button", { name: "Review storefront" }).click();
   clearSample = true;
   await sample.click();
   const review = owner.getByRole("button", { name: "Review storefront" });

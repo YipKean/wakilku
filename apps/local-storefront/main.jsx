@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Button } from "../../packages/ui/src/components/ui/button.jsx";
 import { Card } from "../../packages/ui/src/components/ui/card.jsx";
 import { wording, pack } from "./copy.mjs";
+import ProductList from "./ProductList.jsx";
 import SellerInbox from "./SellerInbox.jsx";
 import SellerDesk from "./SellerDesk.jsx";
 import SellerSetup from "./SellerSetup.jsx";
@@ -248,12 +249,13 @@ const editable = [
   "tags",
   "availability",
 ];
-function Owner({ locale, catalogue, refreshShop, setOwnerShop }) {
+function Owner({ locale, catalogue, refreshShop, ownerShop, setOwnerShop }) {
   const t = (k) => wording(locale, k);
   const selectedId = new URLSearchParams(location.hash.slice(1)).get("product");
   const itemPath = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(selectedId ?? "")
     ? "setup/products/" + selectedId : null;
-  const productRoute = action => itemPath ? itemPath + (action ? "/" + action : "") : action || "owner";
+  const productRoute = action => "setup/products/" + (selectedId || record.product.id) + (action ? "/" + action : "");
+  const [products,setProducts] = useState(null);
   const [sourceUrl, setSourceUrl] = useState("");
   const [reading, setReading] = useState(false);
   async function startImport() {
@@ -320,7 +322,11 @@ function Owner({ locale, catalogue, refreshShop, setOwnerShop }) {
     if (review) reviewHeading.current?.focus();
   }, [review]);
   async function load() {
-    const [current,profile] = await Promise.all([api(productRoute()),api("profile")]);
+    const [list,profile] = await Promise.all([api("products"),api("profile")]);
+    const id=selectedId || list.products[0]?.id;
+    setLocked(false); setOwnerShop(profile.business); setProducts(list.products);
+    if (!id) {setRecord(null);return;}
+    const current=await api("setup/products/"+id);
     if (current.product.business_id !== profile.business.id) throw Error("forbidden");
     setOwnerShop(profile.business);
     setLocked(false);
@@ -408,6 +414,7 @@ function Owner({ locale, catalogue, refreshShop, setOwnerShop }) {
           </button>
         )}
       </div>
+      {products && !locked && section==="shop" && <ProductList {...{api,locale,products,t}} />}
       {record && !itemPath && !editing && section === "shop" && <>
         <ShopLinkForm t={t} url={sourceUrl} onChange={setSourceUrl} busy={busy} onSubmit={() => run(startImport)} />
         {reading && <Progress>{t("readingPage")} · {new URL(sourceUrl).hostname}</Progress>}
@@ -594,7 +601,15 @@ function Owner({ locale, catalogue, refreshShop, setOwnerShop }) {
                 >
                   {t("save")}
                 </Button>
-                <Button
+                {!published && ownerShop?.status !== "published" ? (
+                  <Button disabled={busy || dirty} onClick={() => run(async () => {
+                    const claim = await api("setup/claim");
+                    const item = claim.products.find(row => row.product_id === record.product.id);
+                    location.assign("/owner/setup" + (item?.import ? "#product=" + item.product_id : ""));
+                  })}>
+                    {t("reviewStore")}
+                  </Button>
+                ) : <Button
                   aria-label={t(published ? "reviewWithdraw" : "reviewPublish")}
                   disabled={busy || dirty}
                   onClick={() =>
@@ -612,7 +627,7 @@ function Owner({ locale, catalogue, refreshShop, setOwnerShop }) {
                 >
                   <Icon name="review" />{" "}
                   {t(published ? "reviewWithdraw" : "reviewPublish")}
-                </Button>
+                </Button>}
               </div>
               <button
                 className="secondary"
@@ -763,6 +778,7 @@ function App() {
             locale={locale}
             catalogue={catalogue}
             refreshShop={refreshShop}
+            ownerShop={ownerShop}
             setOwnerShop={setOwnerShop}
           />
         </>

@@ -42,7 +42,7 @@ function status(error) {
     if(error.message==='jpeg_required') return 415
     if(error.message==='photo_too_large') return 413
     if(error.message==='photo_unavailable') return 409
-    if(['revision_conflict','idempotency_conflict','invalid_or_expired_approval','withdraw_before_publish','not_published','onboarding_not_claimed','onboarding_already_released','onboarding_import_required','onboarding_unreviewed_publication'].includes(error.message)) return 409
+    if(['revision_conflict','idempotency_conflict','invalid_or_expired_approval','withdraw_before_publish','not_published','first_shop_release_required','onboarding_not_claimed','onboarding_already_released','onboarding_import_required','onboarding_unreviewed_publication'].includes(error.message)) return 409
     return 400
   }
   return 500
@@ -176,6 +176,12 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',f
         if(req.method!=='GET') return respond(405,'method_not_allowed')
         const bytes=await catalogue.publishedPhoto(...publishedPhoto.slice(1))
         return photoResponse(bytes)
+      }
+      if(req.url==='/v1/seller/products') {
+        if(!['GET','POST'].includes(req.method)) return respond(405,'method_not_allowed')
+        const context=await resolveSession(pool,req.headers.authorization,firebaseSessions)
+        if(req.method==='GET') return respond(200,await catalogue.listSellerProducts(context))
+        return respond(200,await catalogue.createSellerProduct(context,await json(req),req.headers['idempotency-key']))
       }
       const importRoute=/^\/v1\/seller\/products\/([a-f0-9-]+)\/import$/.exec(req.url??'')
       if(importRoute) {
