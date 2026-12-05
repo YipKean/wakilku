@@ -85,3 +85,16 @@ test("clearing a reviewed draft invalidates old buttons and an empty draft stays
   assert.match((await bot.tap(prompt, "Clear draft")).text, /expired/i);
   assert.match((await bot.say("/draft")).text, /Oreo cookie — RM18.00/);
 });
+
+test("seller can clear a current draft using text alone and stale confirmations cannot clear edits", async () => {
+  const bot = demo();
+  await bot.say("Add Oreo cookie");
+  assert.match((await bot.say("/clear")).text, /reset confirm/);
+  await bot.say("RM18");
+  assert.match((await bot.say("/reset confirm")).text, /fresh confirmation/);
+  assert.match((await bot.say("/draft")).text, /Oreo/);
+  await bot.say("clear session");
+  assert.match((await bot.say("/reset confirm")).text, /No draft yet/);
+  assert.match((await bot.say("/draft")).text, /No draft yet/);
+  assert.match((await bot.say("/reset confirm")).text, /fresh confirmation/);
+});
