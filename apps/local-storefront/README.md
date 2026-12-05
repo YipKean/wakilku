@@ -8,6 +8,8 @@ bash apps/local-storefront/start.sh
 
 For side-by-side review with the normal app and its emulator already running, use `bash apps/local-storefront/start.sh --candidate`. The candidate uses port 4318, its own build directory and session cookie, and the same dedicated PostgreSQL rehearsal catalogue. Changes a reviewer confirms are visible on both ports.
 
+Set `WAKILKU_STOREFRONT_PORT` to choose a browser port. The business API takes an available loopback port by default. Set `WAKILKU_SELLER_API_PORT` when another local service needs its address. For example, port 18881 serves `http://127.0.0.1:18881/v1/public/businesses/00000000-0000-4000-8000-000000000001/catalogue`. Seller routes still require a seller session.
+
 Open http://127.0.0.1:4317/owner and choose **Sign in with Google**. Select **Ah Bakes Seller** on the Firebase Auth Emulator screen. The seeded account uses a fictional email address and requires no password. **View public shop** opens the buyer view. **Sign out** revokes the seller session. The owner session lasts up to one hour.
 
 Open **Buyer enquiries** to read a receipt and mark it handled. To connect an existing receiver, set `WAKILKU_ENQUIRY_DB` to its absolute SQLite path before starting the storefront. See the [receiver setup](../../packages/marketing/HANDOFF.md#ah-bakes-on-one-machine).
