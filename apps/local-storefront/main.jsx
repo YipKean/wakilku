@@ -295,11 +295,12 @@ function Owner({ locale }) {
               <div className="actions">
                 <Button
                   type="button"
+                  aria-label={t("sample")}
                   onClick={() => setSource("https://ah-bakes.example/")}
                 >
                   <Icon name="link" /> {t("sample")}
                 </Button>
-                <Button disabled={busy || dirty}>
+                <Button aria-label={t("import")} disabled={busy || dirty}>
                   {t("import")} <Icon name="arrow" />
                 </Button>
               </div>
@@ -386,6 +387,7 @@ function Owner({ locale }) {
                   {t("save")}
                 </Button>
                 <Button
+                  aria-label={t(published ? "reviewWithdraw" : "reviewPublish")}
                   disabled={busy || dirty}
                   onClick={() =>
                     run(async () =>
