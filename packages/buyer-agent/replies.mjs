@@ -40,7 +40,7 @@ export function comparisonLine(quote) {
   return text;
 }
 
-function budgetLine(result) {
+export function budgetLine(result) {
   const unit = result.pack_count === 1 ? "pack" : "packs";
   let text = `${result.pack_count} ${unit} (${result.pieces_supplied} pieces) ${result.pack_count === 1 ? "costs" : "cost"} RM${money.format(result.subtotal_sen / 100)} before delivery.`;
   if (result.within_budget === false) {

@@ -12,7 +12,7 @@ export function openEnquiryDatabase(dbPath) {
   try {
     db.exec("PRAGMA busy_timeout = 2500; PRAGMA synchronous = FULL");
     if (db.prepare(`SELECT 1 FROM sqlite_schema WHERE type='table'
-      AND name NOT IN ('product_enquiries','enquiry_notifications','handled_enquiries') LIMIT 1`).get()) {
+      AND name NOT IN ('product_enquiries','enquiry_notifications','handled_enquiries','pickup_questions','pickup_prompts') LIMIT 1`).get()) {
       throw new Error("Use a separate inbox file");
     }
     db.exec(`CREATE TABLE IF NOT EXISTS product_enquiries (

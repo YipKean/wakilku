@@ -54,6 +54,7 @@ export function createSellerBot({
   token,
   sellerId,
   catalogue = null,
+  pickups = null,
   readCatalogue = null,
   authorization,
   fetchImpl = fetch,
@@ -268,9 +269,21 @@ export function createSellerBot({
     }
   }
 
+  const pickupRecipient = { bot: botId, seller: sellerId, send: sendText };
+  async function handlePickupAnswer(message) {
+    const prompt = message?.reply_to_message;
+    if (!pickups || !authorized(message) || !isBotMessage(prompt, message.from) || typeof message.text !== "string") return false;
+    const result = pickups.answer(botId, sellerId, prompt.message_id, message.text.trim());
+    if (!result) return false;
+    await sendText(sellerId, result);
+    return true;
+  }
+
   async function onMessage(message, updateId) {
     if (!authorized(message)) return;
     const chatId = message.chat.id;
+    if (await handlePickupAnswer(message)) return;
+    if (pickups && /^\/pickups(?:@\w+)?$/i.test(message.text?.trim() ?? "")) return pickups.prompt(pickupRecipient, true);
     if (message.photo || message.document || message.media_group_id) {
       if (Object.hasOwn(message, "reply_to_message") &&
           (!isBotMessage(message.reply_to_message, message.from) || message.reply_to_message.message_id !== lastDraftMessage))
@@ -533,6 +546,8 @@ export function createSellerBot({
     while (true) {
       const updates = await readUpdates(0);
       if (!updates.length) return;
+      // Only pickup replies bound to an issued private prompt survive a restart.
+      for (const update of updates) await handlePickupAnswer(update.message);
       highestUpdateId = Math.max(highestUpdateId, ...updates.map((update) => update.update_id));
       offset = highestUpdateId + 1;
       if (updates.length < 100) return;
@@ -541,14 +556,18 @@ export function createSellerBot({
 
   async function start({ signal } = {}) {
     await api("setMyCommands", {
-      commands: SELLER_COMMANDS,
+      commands: pickups ? [...SELLER_COMMANDS, { command: "pickups", description: "Show unanswered pickup questions" }] : SELLER_COMMANDS,
       scope: { type: "chat", chat_id: sellerId },
     });
     await api("setChatMenuButton", { chat_id: sellerId, menu_button: { type: "commands" } });
     await skipBacklog();
     console.info("Telegram seller bot ready for new private updates.");
     while (!signal?.aborted) {
-      const updates = await readUpdates(30);
+      if (pickups) {
+        try { await pickups.prompt(pickupRecipient); }
+        catch { console.warn("Pickup prompt delivery is unconfirmed. Use /pickups in the seller chat."); }
+      }
+      const updates = await readUpdates(pickups ? 5 : 30);
       if (updates.length)
         offset = Math.max(highestUpdateId, ...updates.map((update) => update.update_id)) + 1;
       for (const update of updates) await handleUpdate(update);
@@ -569,7 +588,7 @@ async function readBounded(response, maxBytes) {
   return Buffer.concat(chunks);
 }
 
-if (import.meta.main && process.argv.includes("--start")) {
+export async function runSeller() {
   try {
     const sellerId = parseSellerId(process.env.TELEGRAM_SELLER_ID);
     const token = process.env.TELEGRAM_SELLER_BOT_TOKEN;
@@ -583,9 +602,22 @@ if (import.meta.main && process.argv.includes("--start")) {
     const authorization = options.catalogue && /^header = "Authorization: (Bearer [a-f0-9]{64})"$/.exec(
       readFileSync(process.env.WAKILKU_SELLER_SESSION_FILE, "utf8").trim())?.[1];
     if (options.catalogue && !authorization) throw new Error("invalid_configuration");
-    await createSellerBot({ token, sellerId, provider, catalogue: options.catalogue && catalogueReview(options.catalogue), authorization, readCatalogue: options.readCatalogue }).start();
+    let pickups;
+    if (process.env.WAKILKU_PICKUP_INBOX) {
+      const { DatabaseSync } = await import("node:sqlite");
+      const { pickupInbox } = await import("../../packages/seller-agent/pickup-inbox.mjs");
+      const shopId = process.env.WAKILKU_ENQUIRY_SHOP_ID;
+      if (!shopId || (process.env.WAKILKU_SELLER_SHOP_ID && shopId !== process.env.WAKILKU_SELLER_SHOP_ID)) throw new Error("invalid_configuration");
+      const db = new DatabaseSync(process.env.WAKILKU_PICKUP_INBOX);
+      if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE name='pickup_questions' AND type='table'").get()) throw new Error("Start pickup receiver first");
+      db.exec("PRAGMA busy_timeout=3000");
+      pickups = pickupInbox(db, shopId);
+    }
+    await createSellerBot({ token, sellerId, provider, pickups, catalogue: options.catalogue && catalogueReview(options.catalogue), authorization, readCatalogue: options.readCatalogue }).start();
   } catch {
     process.stderr.write("WakilKu seller bot stopped. Check configuration or Telegram availability.\n");
     process.exitCode = 1;
   }
 }
+
+if (import.meta.main && process.argv.includes("--start")) await runSeller();

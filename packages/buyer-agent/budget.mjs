@@ -11,7 +11,7 @@ export function checkProductBudget(catalogue, args) {
   if (typeof args.product_id !== "string" || !args.product_id.trim()) throw new TypeError("Missing product ID");
   const [item] = productDetails(catalogue, { product_ids: [args.product_id] });
   if (item.status !== "published") return { status: "unavailable", product_id: args.product_id };
-  return budgetForListing(item, args);
+  return { ...budgetForListing(item, args), products: [item] };
 }
 
 export function budgetForListing(item, {
