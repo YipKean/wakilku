@@ -2,7 +2,7 @@ import http from 'node:http'
 import https from 'node:https'
 import dns from 'node:dns'
 import { extractDraft } from './extract.js'
-import { linkOnly, publicIPv4, publicUrl } from './source.js'
+import { collectGaps, linkOnly, publicIPv4, publicUrl } from './source.js'
 import type { ImportResult } from './source.js'
 
 const maxBytes = 1_048_576
@@ -37,12 +37,13 @@ function request(url: URL, signal: AbortSignal): Promise<http.IncomingMessage> {
   })
 }
 
-export async function importUrl(raw: string): Promise<ImportResult> {
+async function importPage(raw: string, signal: AbortSignal, origin?: string): Promise<ImportResult> {
   let url = publicUrl(raw)
-  const signal = AbortSignal.timeout(8000)
   try {
     for (let redirects = 0; ; redirects++) {
       if (!url) return { status: 'failed', reason: 'unsafe_url' }
+      if (origin && url.origin !== origin)
+        return { status: 'failed', reason: 'cross_origin_redirect' }
       const restricted = linkOnly(url)
       if (restricted) return restricted
       const response = await request(url, signal)
@@ -88,4 +89,39 @@ export async function importUrl(raw: string): Promise<ImportResult> {
         : 'network_error'
     return { status: 'failed', reason }
   }
+}
+
+export async function importUrl(raw: string): Promise<ImportResult> {
+  const signal = AbortSignal.timeout(8000)
+  const result = await importPage(raw, signal)
+  if (result.status === 'failed' || (result.status === 'needs_input' && result.reason === 'link_only'))
+    return result
+  const draft = result.draft
+  const origin = new URL(draft.sourceUrl).origin
+  const visited = new Set([draft.sourceUrl])
+  const pages = draft.siteStructure.pages
+    .filter(({ value }) => value.kind === 'contact' || value.kind === 'about')
+    .slice(0, 2)
+  for (const page of pages) {
+    if (visited.has(page.value.url)) continue
+    visited.add(page.value.url)
+    const child = await importPage(page.value.url, signal, origin)
+    if (child.status === 'failed') {
+      draft.warnings.push(`Discovery page unavailable: ${page.value.url} (${child.reason})`)
+      continue
+    }
+    visited.add(child.draft.sourceUrl)
+    for (const key of ['socialDestinations', 'orderingDestinations'] as const) {
+      const known = new Set(draft[key].map(({ value }) => value))
+      for (const candidate of child.draft[key]) {
+        if (!known.has(candidate.value)) {
+          draft[key].push(candidate)
+          known.add(candidate.value)
+        }
+      }
+    }
+  }
+  collectGaps(draft)
+  return draft.socialDestinations.length || draft.orderingDestinations.length
+    ? { status: 'draft', draft } : result
 }

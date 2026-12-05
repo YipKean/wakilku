@@ -21,6 +21,10 @@ export type Draft = {
   products: ProductCandidate[]
   orderingDestinations: Sourced<string>[]
   socialDestinations: Sourced<string>[]
+  siteStructure: {
+    sections: Sourced<string>[]
+    pages: Sourced<{ url: string; kind: 'contact' | 'about' | 'catalogue'; label: string }>[]
+  }
   missingFields: string[]
   warnings: string[]
 }
@@ -88,12 +92,14 @@ export function emptyDraft(url: URL): Draft {
     products: [],
     orderingDestinations: [],
     socialDestinations: [],
+    siteStructure: { sections: [], pages: [] },
     missingFields: [],
     warnings: []
   }
 }
 
 export function collectGaps(draft: Draft) {
+  draft.missingFields = []
   if (!draft.businessName) draft.missingFields.push('businessName')
   if (!draft.description) draft.missingFields.push('description')
   if (!draft.orderingDestinations.length)

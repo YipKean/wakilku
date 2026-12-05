@@ -115,6 +115,7 @@ test('metadata and untrusted instructions cannot establish products or authority
       'products',
       'orderingDestinations',
       'socialDestinations',
+      'siteStructure',
       'missingFields',
       'warnings'
     ].sort()
@@ -232,4 +233,66 @@ test('a deadline during connection becomes a timeout result', async (t) => {
     status: 'failed',
     reason: 'timeout'
   })
+})
+
+test('structure and metadata reveal social destinations without inferring ownership', () => {
+  const result = extractDraft(`
+    <h1>Example Bakery</h1><h2>Our menu</h2>
+    <script type="application/ld+json">{"@type":"Bakery","sameAs":["https://instagram.com/example","https://facebook.com/example"]}</script>
+    <link rel="me" href="https://www.tiktok.com/@example">
+    <nav><a href="/contact#hours">Hubungi kami</a><a href="/about">Our story</a><a href="/products">Products</a></nav>
+    <footer><a aria-label="Instagram" href="https://instagram.com/example"></a></footer>
+    <a href="https://other.example/contact">Contact elsewhere</a>
+    <a href="#contact">Contact section</a>
+  `, 'https://example.com/')
+  assert.deepEqual(result.draft.siteStructure.sections.map((x) => x.value), ['Example Bakery', 'Our menu'])
+  assert.deepEqual(result.draft.siteStructure.pages.map((x) => [x.value.url, x.value.kind]), [
+    ['https://example.com/contact', 'contact'], ['https://example.com/about', 'about'],
+    ['https://example.com/products', 'catalogue']
+  ])
+  assert.equal(result.draft.socialDestinations.length, 3)
+  assert.equal(result.draft.socialDestinations[0].method, 'json-ld')
+  assert.equal(result.draft.socialDestinations[2].method, 'metadata')
+  assert.deepEqual(result.draft.products, [])
+})
+
+test('discovery follows only two same-site information pages and preserves provenance', async (t) => {
+  const calls = []
+  t.mock.method(http, 'get', (url, _opts, callback) => {
+    calls.push(url.href)
+    const body = url.pathname === '/' ? `
+      <h1>Shop</h1><nav><a href="/contact">Contact</a><a href="/about">About</a>
+      <a href="/contact/team">Team contact</a><a href="/products">Products</a></nav>`
+      : '<footer><a href="https://instagram.com/example">Instagram</a><a href="https://wa.me/60000000000">Order</a><a href="/contact/deeper">Contact more</a></footer>'
+    const response = Object.assign(Readable.from([Buffer.from(body)]), {
+      statusCode: 200, headers: { 'content-type': 'text/html' }
+    })
+    process.nextTick(callback, response)
+    return new EventEmitter()
+  })
+  const result = await importUrl('http://example.com/')
+  assert.deepEqual(calls, ['http://example.com/', 'http://example.com/contact', 'http://example.com/about'])
+  assert.equal(result.draft.socialDestinations.length, 1)
+  assert.equal(result.draft.socialDestinations[0].sourceUrl, 'http://example.com/contact')
+  assert.equal(result.draft.socialDestinations[0].evidence, 'footer: Instagram')
+  assert.ok(!result.draft.missingFields.includes('orderingDestinations'))
+})
+
+test('discovery refuses cross-origin redirects while retaining the initial draft', async (t) => {
+  const calls = []
+  t.mock.method(http, 'get', (url, _opts, callback) => {
+    calls.push(url.href)
+    const root = url.pathname === '/'
+    const response = Object.assign(Readable.from([Buffer.from(root ? '<h1>Shop</h1><a href="/contact">Contact</a>' : '')]), {
+      statusCode: root ? 200 : 302,
+      headers: root ? { 'content-type': 'text/html' } : { location: 'http://outside.example/contact' }
+    })
+    process.nextTick(callback, response)
+    return new EventEmitter()
+  })
+  const result = await importUrl('http://example.com/')
+  assert.equal(result.status, 'draft')
+  assert.equal(result.draft.businessName.value, 'Shop')
+  assert.equal(calls.length, 2)
+  assert.match(result.draft.warnings[0], /cross_origin_redirect/)
 })
