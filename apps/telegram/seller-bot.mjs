@@ -196,13 +196,28 @@ export function createSellerBot({
       questionId: state.questionId, expiresAt: now() + REVIEW_TTL, messageId: null,
     };
     const pending = pendingReset;
-    const sent = await sendText(chatId, `Clear draft revision ${state.revision} and its pending review? Published listings will stay unchanged.`, {
+    const sent = await sendText(chatId, `Clear draft revision ${state.revision} and its pending review? Tap Clear draft or type /reset confirm. Published listings stay as they are.`, {
       inline_keyboard: [[
         { text: "Clear draft", callback_data: `reset:clear:${pending.nonce}` },
         { text: "Keep draft", callback_data: `reset:keep:${pending.nonce}` },
       ]],
     });
     if (Number.isSafeInteger(sent?.message_id)) pending.messageId = sent.message_id;
+  }
+
+  function resetIsCurrent(pending, state) {
+    return pending && pending.expiresAt > now() &&
+      state.revision === pending.revision && state.questionId === pending.questionId;
+  }
+
+  function clearDraft() {
+    chat.reset();
+    photos.reset();
+    lastDraftMessage = null;
+    pendingReset = null;
+    pendingReview = null;
+    catalogueMessage = null;
+    pendingSettings = null;
   }
 
   async function showCatalogue(chatId, page) {
@@ -335,7 +350,13 @@ export function createSellerBot({
       if (/^\/(?:start|menu)(?:@\w+)?(?:\s|$)/i.test(text)) return sendMenu(chatId);
       if (/^\/orders(?:@\w+)?$/i.test(text)) return sendOrderSummary();
       if (/^\/orders(?:@\w+)?\s/i.test(text)) return sendText(chatId, "Use /orders to see buyer orders placed in the past 24 hours.");
-      if (/^\/reset(?:@\w+)?$/i.test(text)) return requestReset(chatId);
+      if (/^\/(?:reset|clear)(?:@\w+)?(?:\s+session)?$|^clear session$/i.test(text)) return requestReset(chatId);
+      if (/^\/(?:reset|clear)(?:@\w+)?\s+confirm$/i.test(text)) {
+        const state = chat.view();
+        if (!resetIsCurrent(pendingReset, state)) return sendText(chatId, "Send /reset for a fresh confirmation.");
+        clearDraft();
+        return sendText(chatId, `Draft revision ${state.revision} cleared. ${EMPTY_DRAFT}`);
+      }
       if (/^\/enquiries(?:@\w+)?(?:\s|$)/i.test(text)) {
         if (!readEnquiries) return sendText(chatId, "This shop’s enquiry inbox is offline.");
         const match = /^\/enquiries(?:@\w+)?(?:\s+([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}))?$/i.exec(text);
@@ -491,19 +512,11 @@ export function createSellerBot({
     if (resetMatch) {
       const pending = pendingReset;
       const state = chat.view();
-      if (!pending || pending.expiresAt <= now() || pending.messageId !== message.message_id || pending.nonce !== resetMatch[2] ||
-          state.revision !== pending.revision || state.questionId !== pending.questionId)
+      if (!resetIsCurrent(pending, state) || pending.messageId !== message.message_id || pending.nonce !== resetMatch[2])
         return api("answerCallbackQuery", { callback_query_id: query.id, text: "Reset request expired. Use /reset again." });
       pendingReset = null;
       const clear = resetMatch[1] === "clear";
-      if (clear) {
-        chat.reset();
-        photos.reset();
-        lastDraftMessage = null;
-        pendingReview = null;
-        catalogueMessage = null;
-        pendingSettings = null;
-      }
+      if (clear) clearDraft();
       try { await api("answerCallbackQuery", { callback_query_id: query.id }); }
       catch { console.warn("Telegram did not acknowledge the reset button. Sending the result in chat."); }
       return sendText(message.chat.id, clear
