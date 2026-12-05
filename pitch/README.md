@@ -4,6 +4,8 @@
 
 **[Storefront onboarding video](media/storefront-onboarding-15s.mp4)** · 15 seconds. When the buyer taps **Ask in ChatGPT**, play the [20-second buyer demo](media/wakilku-buyer-demo-20s.mp4) to show the product search and pickup enquiry.
 
+**[Telegram seller bot journey](media/telegram-seller-journey-15s.mp4)** · 15 seconds. Follow the pickup enquiry into the seller’s Telegram chat, then see the seller’s reply reach the buyer.
+
 Open the [six-minute presentation](presentation.html) in a desktop browser from a copy of the repository. The film, typefaces and product captures load from disk. Keep the [cue sheet and two-minute Q&A](deck-brief.md) on a second screen.
 
 Use **← / →** to change slides and **P** to play the film. Click the buyer card to enlarge it, then use **Show withdrawal** to reveal the next search. **Esc** restores the slide. **N** opens rehearsal notes on the current screen, so close them before projecting.

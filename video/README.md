@@ -61,3 +61,13 @@ From the video directory, run:
 ```sh
 npx remotion render src/index.ts WakilKu-StorefrontImport ../pitch/media/storefront-onboarding-15s.mp4
 ```
+
+## Telegram seller bot in 15 seconds
+
+[Play the seller bot journey](../pitch/media/telegram-seller-journey-15s.mp4). A buyer asks Ah Bakes about Sunday pickup for Matcha Cookies. The seller replies in Telegram and the answer returns to the buyer’s original chat. The messages follow the [local pickup round-trip test](../packages/buyer-agent/telegram/pickup.test.mjs). The Telegram interface is an animated mockup.
+
+The [editable Remotion composition](src/TelegramSeller.tsx) uses the same phone frame, hand cursor and instrumental score as the storefront film. Render it from the video directory:
+
+```sh
+npx remotion render src/index.ts WakilKu-TelegramSeller ../pitch/media/telegram-seller-journey-15s.mp4
+```
