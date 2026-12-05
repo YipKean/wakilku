@@ -21,7 +21,7 @@ function fieldsFor(product) {
     quantity_per_unit:null,media:[],tags:[],availability:'unknown'}
 }
 function previewResult(result,sourceUrl) {
-  if(result.status==='failed') return {status:'read_failed',reason:result.reason,retryable:['timeout','network_error','http_429','http_503','http_502'].includes(result.reason),source:null,merchant:null,candidates:[],discovered_links:[],address_evidence:null}
+  if(result.status==='failed') return {status:'read_failed',requested_url:sourceUrl,reason:result.reason,retryable:['timeout','network_error','http_429','http_503','http_502'].includes(result.reason),source:null,merchant:null,candidates:[],discovered_links:[],address_evidence:null}
   const draft=result.draft
   const source={kind:'public_url',url:draft.sourceUrl,sha256:digest(draft),merchant_title:(draft.businessName?.value??'').slice(0,160),observed_at:new Date().toISOString()}
   const candidates=draft.products.slice(0,30).map((product,index)=>{

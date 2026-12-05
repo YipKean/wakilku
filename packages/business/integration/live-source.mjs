@@ -28,6 +28,8 @@ test('live-source entry point isolates evidence, selection, review and public re
  assert.equal((await request(root,'POST',{source_url:'https://tea.shop/'},buyer)).status,403)
  const failure=(await request(root,'POST',{source_url:'https://tea.shop/failure'})).data
  assert.equal(failure.status,'read_failed');assert.equal(failure.retryable,true);assert.equal(failure.source,null)
+ assert.equal(failure.requested_url,'https://tea.shop/failure')
+ assert.equal((await request(root+'/'+failure.import_id)).data.requested_url,failure.requested_url)
  const empty=(await request(root,'POST',{source_url:'https://tea.shop/empty'})).data
  assert.equal(empty.status,'no_offers');assert.deepEqual(empty.candidates,[])
  const preview=(await request(root,'POST',{source_url:'https://tea.shop/products/tea'})).data
