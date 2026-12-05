@@ -10,4 +10,4 @@ await mkdir(new URL(".", rehearsalFile), { recursive: true });
 const temporary = new URL(randomUUID() + ".tmp", rehearsalFile);
 await writeFile(temporary, JSON.stringify(catalogue, null, 2));
 await rename(temporary, rehearsalFile);
-console.log("Demo listing is " + catalogue.products[0].status);
+console.log("Rehearsal listing is " + catalogue.products[0].status + ". Start the server with WAKILKU_REHEARSAL=1 to use this catalogue.");

@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 
+import { readPublishedCatalogue } from "./sqlite-catalogue.mjs";
+
 export const rehearsalFile = new URL(".demo/catalogue.json", import.meta.url);
 const seed = new URL("../../agamennon-codex/contracts/fixtures/", import.meta.url);
 const demoChannels = {
@@ -34,8 +36,11 @@ export async function seedCatalogue() {
   return { businesses: [business], products: [product, ...products] };
 }
 
-export async function readCatalogue() {
-  if (process.env.WAKILKU_CATALOGUE_FILE) return readJson(process.env.WAKILKU_CATALOGUE_FILE);
+export async function readCatalogue(env = process.env) {
+  if (env.WAKILKU_CATALOGUE_FILE) return readJson(env.WAKILKU_CATALOGUE_FILE);
+  if (env.WAKILKU_CATALOGUE_DB || env.WAKILKU_REHEARSAL !== "1") {
+    return readPublishedCatalogue(env.WAKILKU_CATALOGUE_DB || undefined, env.WAKILKU_SHOP_ID || undefined);
+  }
   try {
     return await readJson(rehearsalFile);
   } catch (error) {
@@ -101,7 +106,7 @@ export function productDetails(catalogue, { product_ids }) {
   return product_ids.map(product_id => {
     const entry = current.get(product_id);
     if (!entry) return { product_id, status: "unavailable" };
-    return { ...card(entry), status: "published", description: entry.product.description, category: entry.product.category };
+    return { ...card(entry), status: "published", description: entry.product.description ?? null, category: entry.product.category ?? null, stock_quantity: entry.product.stock_quantity ?? null };
   });
 }
 
@@ -110,7 +115,7 @@ export function sellerProfile(catalogue, { business_id }) {
   if (!shop) return { status: "unavailable" };
   // A service area alone doesn't establish delivery fees or pickup hours.
   return {
-    status: "published", business_id, name: shop.name, description: shop.description,
+    status: "published", business_id, name: shop.name, description: shop.description ?? null,
     service_area: shop.service_area ?? null, delivery_terms: shop.delivery_terms ?? null,
     pickup_terms: shop.pickup_terms ?? null, opening_hours: shop.opening_hours ?? null,
   };
