@@ -44,6 +44,7 @@ Allowed files / dependencies already merged =
 Inputs and outputs = operation, fixture, error case
 Acceptance IDs / exact commands / expected results =
 Return = HEAD SHA, changed paths, commands + results, mock/real, gaps, next dependency
+If a human decision is needed = update the task in proposal/KANBAN.md to Waiting for owner. Include the decision-maker, the question and the evidence link in the handoff. Record their answer on the same card.
 ```
 
 Luna checks the base and working tree, edits only the allowlist, tests success and failure, then returns one focused commit. If a shared shape is missing, report the smallest proposed change, affected consumers and failing example. Continue independent work against approved interfaces. Never quietly add a second schema, gateway or fake success.
