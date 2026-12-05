@@ -2,7 +2,7 @@
 
 [Submission form answers](submission.md) cover the project write-up and how WakilKu began.
 
-**[Storefront onboarding video](media/storefront-onboarding-15s.mp4)** · 15 seconds. Play this before the dot recording. Switch to the recording when the buyer taps **Ask in ChatGPT**.
+**[Storefront onboarding video](media/storefront-onboarding-15s.mp4)** · 15 seconds. When the buyer taps **Ask in ChatGPT**, play the [20-second buyer demo](media/wakilku-buyer-demo-20s.mp4) to show the product search and pickup enquiry.
 
 Open the [six-minute presentation](presentation.html) in a desktop browser from a copy of the repository. The film, typefaces and product captures load from disk. Keep the [cue sheet and two-minute Q&A](deck-brief.md) on a second screen.
 
