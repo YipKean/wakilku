@@ -11,7 +11,7 @@ import { createSellerServer } from '../seller-server.mjs'
 import { provisionSession,tokenHash } from '../local-session.mjs'
 import { createBuyerServer } from '../../buyer-agent/server.mjs'
 import { cleanRehearsalProfile } from '../rehearsal-profile.mjs'
-import { loadLavaaObservation, provisionObservationSession } from '../source-observations.mjs'
+import { loadLavaaObservation, provisionObservationSession, loadObservationRecords, provisionObservationDirectorySession, loadObservationLinkRecords } from '../source-observations.mjs'
 
 async function database(run) {
   const admin=localPool()
@@ -30,6 +30,109 @@ async function database(run) {
 }
 async function listen(server) {server.listen(0,'127.0.0.1');await once(server,'listening');return `http://127.0.0.1:${server.address().port}`}
 async function close(server) {if(server?.listening){server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}}
+
+test('seller profile links require scoped exact review and commit with audit/outbox; maps stay explicit',async()=>database(async pool=>{
+  await migrate(pool);await seed(pool)
+  const server=createSellerServer({pool}),base=await listen(server)
+  const seller=await provisionSession(pool,'seller'),buyer=await provisionSession(pool,'buyer'),other=await provisionSession(pool,'other-seller')
+  const path='/v1/seller/business/profile'
+  async function request(route,method='GET',body,token=seller,key) {
+    const r=await fetch(base+route,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(key?{'Idempotency-Key':key}:{})},...(body?{body:JSON.stringify(body)}:{})})
+    return {status:r.status,body:await r.json()}
+  }
+  const publicRead=async()=>(await request(`/v1/public/businesses/${fixture.businessId}/catalogue`)).body.data.businesses[0]
+  try {
+    assert.equal((await request(path,'GET',undefined,null)).status,401)
+    assert.equal((await request(path,'GET',undefined,buyer)).status,403)
+    const original=(await request(path)).body.data
+    const links=[{kind:'social',label:'Sample social destination',url:'https://example.com/social'},{kind:'custom',label:'Sample booking',url:'https://example.com/book'}]
+    const draft={draft_revision:1,links,location_visibility:'private'}
+    assert.equal((await request(path+'/draft','PUT',{...draft,business_id:fixture.otherBusinessId})).status,400)
+    for(const url of ['javascript:alert(1)','https://127.0.0.1/','https://linktr.ee/seller','https://sub.linktree.com/seller'])
+      assert.equal((await request(path+'/draft','PUT',{...draft,links:[{...links[0],url}]})).status,400)
+    assert.equal((await request(path+'/draft','PUT',draft)).status,200)
+    assert.deepEqual((await publicRead()).links,original.business.links)
+    assert.equal((await request(path+'/draft','PUT',draft)).status,409)
+    const oldReview=(await request(path+'/review','POST',{expected_revision:1,draft_revision:2})).body.data
+    assert.equal((await request(path+'/draft','PUT',{...draft,draft_revision:2,links:[...links].reverse()})).status,200)
+    const confirmBody=card=>({approval_id:card.approval_id,expected_revision:card.expected_revision,draft_revision:card.draft_revision,confirmed:true})
+    assert.equal((await request(path+'/confirm','POST',confirmBody(oldReview),seller,'stale')).status,409)
+    const card=(await request(path+'/review','POST',{expected_revision:1,draft_revision:3})).body.data
+    assert.equal((await request(path+'/confirm','POST',{...confirmBody(card),confirmed:false},seller,'no')).status,400)
+    assert.equal((await request(path+'/confirm','POST',confirmBody(card),other,'other')).status,409)
+    const approved=await request(path+'/confirm','POST',confirmBody(card),seller,'profile-1')
+    assert.equal(approved.status,200,JSON.stringify(approved.body))
+    assert.deepEqual(approved.body.data.links,[...links].reverse())
+    assert.equal(approved.body.data.revision,2)
+    assert.deepEqual((await request(path+'/confirm','POST',confirmBody(card),seller,'profile-1')).body.data,approved.body.data)
+    assert.equal((await request(path+'/confirm','POST',{...confirmBody(card),draft_revision:4},seller,'profile-1')).status,409)
+    assert.deepEqual((await publicRead()).links,approved.body.data.links)
+    const map={kind:'custom',label:'Directions',url:'https://maps.google.com/?q=Puchong'}
+    assert.equal((await request(path+'/draft','PUT',{...draft,draft_revision:3,links:[map]})).status,400)
+    assert.equal((await request(path+'/draft','PUT',{draft_revision:3,links:[map],location_visibility:'public'})).status,200)
+    const mapReview=(await request(path+'/review','POST',{expected_revision:2,draft_revision:4})).body.data
+    await pool.query("CREATE FUNCTION reject_profile_event() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected rollback'; END $$")
+    await pool.query('CREATE TRIGGER reject_profile_event BEFORE INSERT ON catalogue_outbox FOR EACH ROW EXECUTE FUNCTION reject_profile_event()')
+    assert.equal((await request(path+'/confirm','POST',confirmBody(mapReview),seller,'map-1')).status,500)
+    assert.deepEqual((await publicRead()).links,approved.body.data.links)
+    assert.equal((await pool.query('SELECT count(*)::int n FROM business_profile_audit')).rows[0].n,1)
+    await pool.query('DROP TRIGGER reject_profile_event ON catalogue_outbox')
+    assert.equal((await request(path+'/confirm','POST',confirmBody(mapReview),seller,'map-1')).status,200)
+    assert.deepEqual((await publicRead()).links,[map])
+    assert.equal((await pool.query('SELECT count(*)::int n FROM business_profile_audit')).rows[0].n,2)
+    assert.equal((await pool.query("SELECT count(*)::int n FROM catalogue_outbox WHERE event->>'event_type'='business.profile_updated.v1'")).rows[0].n,2)
+    assert.equal((await pool.query('SELECT data FROM products WHERE id=$1',[fixture.productId])).rows[0].data.revision,1)
+    const grandfathered=[{kind:'custom',label:'Existing old link',url:'https://linktr.ee/existing'}]
+    await pool.query("UPDATE businesses SET data=jsonb_set(data,'{links}',$2::jsonb) WHERE id=$1",[fixture.businessId,JSON.stringify(grandfathered)])
+    assert.deepEqual((await request(path)).body.data.business.links,grandfathered)
+  } finally {await close(server)}
+}))
+
+test('private directory grants bound list and detail; batch retries and invalid sources fail safely',async()=>database(async pool=>{
+  await migrate(pool)
+  const source=JSON.parse(await readFile(new URL('../../../assets/catalogue-library/seller-sources/lavaa.json',import.meta.url),'utf8'))
+  const record=(id)=>({dataset_id:id,observation:{...source,storefront_name:`Fictional test ${id}`,storefront_url:`https://${id}.example/`,locality_as_listed:null,
+    products:[{name:'Test item',source_url:`https://${id}.example/item`,source_unit:null,price_minor:120}]}})
+  const records=[record('test-one'),record('test-two')]
+  assert.deepEqual(await loadObservationRecords(pool,records),{datasetIds:['test-one','test-two'],count:2})
+  assert.deepEqual(await loadObservationRecords(pool,records),{datasetIds:['test-one','test-two'],count:2})
+  for(const unsafe of ['http://shop.example/','https://127.0.0.1/','https://[::1]/','https://foo.local/','https://u:p@shop.example/','https://shop.example:8443/','javascript:alert(1)']) {
+    const invalid=record('invalid');invalid.observation.products[0].source_url=unsafe
+    await assert.rejects(loadObservationRecords(pool,[invalid]),/invalid_source_observation/)
+  }
+  const conflict=record('test-one');conflict.observation.products[0].price_minor=300
+  await assert.rejects(loadObservationRecords(pool,[record('rollback'),conflict]),/source_revision_conflict/)
+  assert.equal((await pool.query('SELECT count(*)::int n FROM source_observations')).rows[0].n,2)
+  const duplicate=record('duplicate');duplicate.observation.storefront_url=records[0].observation.storefront_url
+  await assert.rejects(loadObservationRecords(pool,[records[0],duplicate]),/duplicate_storefront/)
+  const one=await provisionObservationSession(pool,'test-one')
+  const both=await provisionObservationDirectorySession(pool,['test-one','test-two'])
+  await assert.rejects(provisionObservationDirectorySession(pool,['test-one','absent']))
+  const server=createSellerServer({pool}),base=await listen(server)
+  async function read(path,token) {
+    const response=await fetch(base+path,{headers:token?{Authorization:'Bearer '+token}:{}})
+    return {status:response.status,body:await response.json()}
+  }
+  try {
+    const path='/v1/source-observations'
+    assert.equal((await read(path)).status,401)
+    assert.deepEqual((await read(path,one)).body.data.stores.map(s=>s.dataset_id),['test-one'])
+    assert.equal((await read(path+'/test-two',one)).status,401)
+    assert.deepEqual((await read(path,both)).body.data.stores.map(s=>s.dataset_id),['test-one','test-two'])
+    assert.equal((await read(path+'/test-two',both)).body.data.observation.products[0].source_unit,null)
+    const before=(await read(path+'/test-one',one)).body.data
+    const overlay={dataset_id:'test-one',source_url:'https://test-one.example/',links:[{kind:'social',label:'Sample link',url:'https://example.com/social'}]}
+    await loadObservationLinkRecords(pool,[overlay]);await loadObservationLinkRecords(pool,[overlay])
+    const after=(await read(path+'/test-one',one)).body.data
+    assert.deepEqual(after.observation,before.observation);assert.equal(after.source_sha256,before.source_sha256)
+    assert.deepEqual(after.evidence_links.links,overlay.links)
+    await assert.rejects(loadObservationLinkRecords(pool,[{...overlay,links:[]}]),/source_revision_conflict/)
+    assert.equal((await read(path+'/absent',both)).status,401)
+    await pool.query('UPDATE source_observation_sessions SET revoked_at=clock_timestamp() WHERE token_hash=$1',[tokenHash(both)])
+    assert.equal((await read(path,both)).status,401)
+    assert.equal((await read(path+'/test-two',both)).status,401)
+  } finally {await close(server)}
+}))
 
 test('real-source observations are private, persistent and independent of seller catalogue identity',async()=>database(async(pool,url)=>{
   await migrate(pool)
@@ -151,7 +254,7 @@ test('allocated SQL matches T2; clean and 001 upgrade preserve records and migra
   for(const upgrade of [false,true]) await database(async pool=>{
     if(upgrade) {await migrate(pool,1);await seed(pool)}
     await migrate(pool);await seed(pool);await migrate(pool)
-    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4,5,6])
+    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4,5,6,7,8])
     assert.equal((await pool.query('SELECT data FROM products WHERE id=$1',[fixture.productId])).rows[0].data.price_minor,2800)
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM catalogue_approvals')).rows[0].n,0)
     await pool.query("UPDATE catalogue_migrations SET checksum='altered' WHERE version=2")

@@ -9,7 +9,8 @@ import { DomainError, uuid } from './dist/model.js'
 import { parseReviewRequest, parseConfirmationRequest, parseDraftSaveRequest, reviewResponse } from './dist/dto.js'
 import { resolveSession, SessionError } from './local-session.mjs'
 import { importSample } from './snapshot-import.mjs'
-import { readSourceObservation } from './source-observations.mjs'
+import { readSourceObservation, readSourceDirectory } from './source-observations.mjs'
+import {businessProfile} from './business-profile.mjs'
 
 class RequestError extends Error {
   constructor(message,status=400) { super(message);this.status=status }
@@ -37,6 +38,7 @@ function status(error) {
 }
 export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',firebaseSessions}) {
   const catalogue = new Catalogue(pool, catalogueApprovals)
+  const profile=businessProfile(pool)
   return createServer(async(req,res)=>{
     const requestId=randomUUID()
     const respond=(code,data)=>{
@@ -45,6 +47,21 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',f
     }
     try {
       if(req.headers.origin && req.headers.origin!==allowedOrigin || req.headers['sec-fetch-site']==='cross-site') throw new RequestError('origin_denied',403)
+      const profileRoute=/^\/v1\/seller\/business\/profile(?:\/(draft|review|confirm))?$/.exec(req.url??'')
+      if(profileRoute) {
+        const action=profileRoute[1]
+        if(req.method!==(action==='draft'?'PUT':action?'POST':'GET')) return respond(405,'method_not_allowed')
+        const context=await resolveSession(pool,req.headers.authorization,firebaseSessions)
+        if(!action) return respond(200,await profile.read(context))
+        const input=await json(req)
+        if(action==='draft') return respond(200,await profile.save(context,input))
+        if(action==='review') return respond(200,await profile.review(context,input))
+        return respond(200,await profile.confirm(context,input,req.headers['idempotency-key'],requestId))
+      }
+      if(req.url==='/v1/source-observations') {
+        if(req.method!=='GET') return respond(405,'method_not_allowed')
+        return respond(200,await readSourceDirectory(pool,req.headers.authorization))
+      }
       const observationRoute=/^\/v1\/source-observations\/([a-z0-9-]+)$/.exec(req.url??'')
       if(observationRoute) {
         if(req.method!=='GET') return respond(405,'method_not_allowed')

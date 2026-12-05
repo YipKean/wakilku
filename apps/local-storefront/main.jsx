@@ -3,10 +3,12 @@ import { createRoot } from "react-dom/client";
 import { Button } from "../../packages/ui/src/components/ui/button.jsx";
 import { Card } from "../../packages/ui/src/components/ui/card.jsx";
 import { wording, pack } from "./copy.mjs";
+import SourceDirectory from "./SourceDirectory.jsx";
 import shopArt from "./ah-bakes-art.jpg";
 import "../../output/virtual-connectors/shop-icons.js";
 import logo from "../../assets/brand/logo.svg";
-import "../../output/virtual-connectors/storefront-design.css";
+import ProfileLinks, { publicDestination } from "./ProfileLinks.jsx";
+import { storefrontSuggestions } from "./storefront-suggestions.mjs";
 import "./style.css";
 
 const OwnerLogin = React.lazy(() => import("./OwnerLogin.jsx"));
@@ -176,44 +178,53 @@ function Buyer({ locale, catalogue, error }) {
       ) : (
         <>
           {shop.service_area && (
-            <p>
+            <p className="service-area">
               <Icon name="location" /> <b>{t[1]}</b> · {shop.service_area}
             </p>
           )}
-          <section>
-            <h2>{t[2]}</h2>
+          <section className="shop-catalogue" aria-label={t[2]}>
             {!catalogue.products.length && <p>{t[3]}</p>}
             {catalogue.products.map((p) => (
-              <Card key={p.id}>
-                <h3>{p.name}</h3>
-                <p>{p.description}</p>
-                <p>
-                  <strong>{pack(locale, p)}</strong>
-                </p>
-                <p>
-                  {
-                    t[
-                      {
-                        made_to_order: 5,
-                        in_stock: 6,
-                        out_of_stock: 7,
-                        unknown: 8,
-                      }[p.availability]
-                    ]
-                  }
-                </p>
-              </Card>
+              <article className="shop-offer" key={p.id}>
+                <div className="offer-copy">
+                  <h2>{p.name}</h2>
+                  <p>{p.description}</p>
+                </div>
+                <div className="offer-terms">
+                  <p>
+                    <strong>{pack(locale, p)}</strong>
+                  </p>
+                  <p>
+                    {
+                      t[
+                        {
+                          made_to_order: 5,
+                          in_stock: 6,
+                          out_of_stock: 7,
+                          unknown: 8,
+                        }[p.availability]
+                      ]
+                    }
+                  </p>
+                </div>
+              </article>
             ))}
           </section>
           {!!shop.links.length && (
-            <section className="shop-resources">
-              <h2>{t[4]}</h2>
+            <section className="shop-resources" aria-label={t[4]}>
               <div className="resource-grid">
                 {shop.links
-                  .filter((l) => /^https?:\/\//i.test(l.url))
+                  .filter((l) => publicDestination(l.url))
                   .map((l) => (
-                    <a key={l.url} href={l.url}>
-                      <Icon name="link" />{" "}
+                    <a key={l.kind + l.label + l.url} href={l.url}>
+                      <Icon
+                        name={
+                          {
+                            marketplace: "shop",
+                            website: "external",
+                          }[l.kind] || "link"
+                        }
+                      />{" "}
                       {l.kind === "contact" && l.label === "Contact seller"
                         ? wording(locale, "contact")
                         : l.label}{" "}
@@ -240,86 +251,19 @@ const editable = [
   "tags",
   "availability",
 ];
-function SourcePreview({ locale }) {
-  const [observation, setObservation] = useState(null);
-  const [state, setState] = useState("idle");
-  const t = (key) => wording(locale, key);
-  const price = (sen) =>
-    new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: observation.currency,
-    }).format(sen / 100);
-  async function show() {
-    setState("loading");
-    try {
-      const result = await api("source");
-      setObservation(result.observation);
-      setState("open");
-    } catch {
-      setState("error");
-    }
-  }
-  return (
-    <section aria-label={t("observations")}>
-      <h2>{t("observations")}</h2>
-      {state !== "open" && (
-        <Button
-          className="sample-fill"
-          disabled={state === "loading"}
-          onClick={show}
-        >
-          {t("viewSource")}
-        </Button>
-      )}
-      {state === "error" && <p role="alert">{t("failure")}</p>}
-      {state === "open" && (
-        <Card>
-          <h3>
-            <a
-              href={observation.storefront_url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {observation.storefront_name} ↗
-            </a>
-          </h3>
-          <p>{t("sourceNotice")}</p>
-          <p>
-            {observation.locality_as_listed} · {t("checked")}{" "}
-            <time dateTime={observation.source_checked_on}>
-              {observation.source_checked_on}
-            </time>
-          </p>
-          <ul className="source-products">
-            {observation.products.map((product) => (
-              <li key={product.source_url}>
-                <a target="_blank" rel="noreferrer" href={product.source_url}>
-                  {product.name} ↗
-                </a>
-                {product.variants ? (
-                  <ul>
-                    {product.variants.map((v) => (
-                      <li key={v.name}>
-                        {v.name} · {price(v.price_minor)}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <strong>{price(product.price_minor)}</strong>
-                )}
-                <small>
-                  {t("sourceUnit")} · {product.source_unit}
-                </small>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-    </section>
-  );
-}
-function Owner({ locale }) {
+function Owner({ locale, catalogue, refreshShop }) {
   const t = (k) => wording(locale, k);
+  const [section, setSection] = useState("shop");
+  const onDenied = React.useCallback(() => {
+    setRecord(null);
+    setLocked(true);
+    setEditing(false);
+    setReview(null);
+    setSection("shop");
+    setFields(null);
+    setSource("");
+    setNotice("owner_session_required");
+  }, []);
   const [editing, setEditing] = useState(false);
   const [price, setPrice] = useState(""),
     [source, setSource] = useState("");
@@ -329,6 +273,36 @@ function Owner({ locale }) {
     [review, setReview] = useState(),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
+  const pendingFocus = React.useRef(null);
+  const suggestions = storefrontSuggestions({
+    business: catalogue?.businesses[0],
+    products: catalogue?.products,
+  }).filter((key) =>
+    ["catalogue", "productDetails", "productUnits", "shopLinks"].includes(key)
+  );
+  useEffect(() => {
+    if (editing && pendingFocus.current) {
+      document.getElementById(pendingFocus.current)?.focus();
+      pendingFocus.current = null;
+    }
+  }, [editing]);
+  function visitSuggestion(key) {
+    if (key === "shopLinks") {
+      setSection("links");
+      return;
+    }
+    pendingFocus.current =
+      key === "productUnits"
+        ? "listing-unit"
+        : key === "catalogue"
+          ? "listing-name"
+          : "listing-description";
+    setEditing(true);
+  }
+  const reviewHeading = React.useRef(null);
+  useEffect(() => {
+    if (review) reviewHeading.current?.focus();
+  }, [review]);
   async function load() {
     const current = await api("owner");
     setLocked(false);
@@ -376,7 +350,6 @@ function Owner({ locale }) {
   };
   return (
     <>
-      <a href="/">{t("public")}</a>
       <p role="status">
         {notice && notice !== "owner_session_required" && t(notice)}
       </p>
@@ -392,82 +365,154 @@ function Owner({ locale }) {
           />
         </React.Suspense>
       )}
+      <div className="owner-links">
+        <a href="/">{t("public")} ↗</a>
+        {record && (
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await api("logout", "POST", {});
+                setRecord(null);
+                setFields(null);
+                setReview(null);
+                setEditing(false);
+                setSection("shop");
+                setSource("");
+                setLocked(true);
+              })
+            }
+          >
+            {t("logout")}
+          </button>
+        )}
+      </div>
       {record && (
-        <button
-          className="secondary"
-          disabled={busy}
-          onClick={() =>
-            run(async () => {
-              await api("logout", "POST", {});
-              setRecord(null);
-              setFields(null);
-              setReview(null);
-              setEditing(false);
-              setLocked(true);
-            })
-          }
-        >
-          {t("logout")}
-        </button>
-      )}
-      {record && (
-        <>
-          {!editing && (
-            <form
-              className="entry-panel"
-              onSubmit={(e) => {
-                e.preventDefault();
-                run(async () => {
-                  await api("import", "POST", {
-                    draft_revision: record.draft.revision,
-                    source_url: source,
-                    snapshot_id: "ah-bakes-v1",
-                  });
-                  await load();
-                  setEditing(true);
-                  setNotice("imported");
-                });
+        <nav className="workspace-tabs" aria-label={t("workspace")}>
+          {["shop", "sources"].map((key) => (
+            <button
+              key={key}
+              type="button"
+              disabled={busy}
+              aria-current={
+                section === key || (section === "links" && key === "shop")
+                  ? "page"
+                  : undefined
+              }
+              onClick={() => {
+                setSection(key);
+                setReview(null);
+                setNotice("");
               }}
             >
-              <h2>{t("importTitle")}</h2>
-              <p>{t("sampleHelp")}</p>
-              <div className="source-row">
-                <label>
-                  {t("source")}
-                  <input
-                    required
-                    type="url"
-                    placeholder="https://ah-bakes.example/"
-                    value={source}
-                    onChange={(e) => setSource(e.target.value)}
-                  />
-                </label>
-
-                <Button
+              {t(key === "shop" ? "manageListing" : "allSources")}
+            </button>
+          ))}
+        </nav>
+      )}
+      {record && section === "links" && (
+        <ProfileLinks
+          locale={locale}
+          api={api}
+          onDenied={onDenied}
+          refreshShop={refreshShop}
+        />
+      )}
+      {record && section === "sources" && (
+        <SourceDirectory api={api} locale={locale} onDenied={onDenied} />
+      )}
+      {record && section === "shop" && (
+        <div className="owner-tasks">
+          {!editing && (
+            <>
+              <Card className="listing-summary">
+                <p>
+                  {t("draft")} · {t("draftRevision")} {record.draft.revision}
+                </p>
+                <h2>{record.draft.data.name}</h2>
+                <p>{pack(locale, record.draft.data)}</p>
+                <Button onClick={() => setEditing(true)}>
+                  {t("existing")} <Icon name="edit" />
+                </Button>
+              </Card>
+              {suggestions.length > 0 && (
+                <section className="store-improvements">
+                  <h2>{t("improve")}</h2>
+                  <ul>
+                    {suggestions.map((key) => (
+                      <li key={key}>
+                        <span>{t("tip_" + key)}</span>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => visitSuggestion(key)}
+                        >
+                          {t(key === "shopLinks" ? "editLinks" : "existing")}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {!suggestions.includes("shopLinks") && (
+                <button
                   type="button"
-                  className="sample-fill"
-                  aria-label={t("sample")}
-                  onClick={() => setSource("https://ah-bakes.example/")}
+                  className="secondary"
+                  onClick={() => setSection("links")}
                 >
-                  <Icon name="link" /> {t("sample")}
-                </Button>
-              </div>
-              <div className="actions">
-                <Button aria-label={t("import")} disabled={busy || dirty}>
-                  {t("import")} <Icon name="arrow" />
-                </Button>
-              </div>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setEditing(true)}
+                  {t("editLinks")}
+                </button>
+              )}
+              <form
+                className="entry-panel"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  run(async () => {
+                    await api("import", "POST", {
+                      draft_revision: record.draft.revision,
+                      source_url: source,
+                      snapshot_id: "ah-bakes-v1",
+                    });
+                    await load();
+                    setEditing(true);
+                    setNotice("imported");
+                  });
+                }}
               >
-                {t("existing")}
-              </button>
-            </form>
+                <h2>{t("importTitle")}</h2>
+                <p>{t("sampleHelp")}</p>
+                <div className="source-row">
+                  <label>
+                    {t("source")}
+                    <input
+                      required
+                      type="url"
+                      placeholder="https://ah-bakes.example/"
+                      value={source}
+                      onChange={(e) => setSource(e.target.value)}
+                    />
+                  </label>
+
+                  <Button
+                    type="button"
+                    className="sample-fill"
+                    aria-label={t("sample")}
+                    onClick={() => setSource("https://ah-bakes.example/")}
+                  >
+                    <Icon name="link" /> {t("sample")}
+                  </Button>
+                </div>
+                <div className="actions">
+                  <Button aria-label={t("import")} disabled={busy || dirty}>
+                    {t("import")} <Icon name="arrow" />
+                  </Button>
+                </div>
+              </form>
+            </>
           )}
-          {!editing && <SourcePreview locale={locale} />}
-          {editing && (
+
+          {editing && !review && (
             <Card>
               <h2>{t("draft")}</h2>
               <p>
@@ -478,6 +523,7 @@ function Owner({ locale }) {
               <label>
                 {t("name")}
                 <input
+                  id="listing-name"
                   value={fields.name}
                   onChange={(e) => edit("name", e.target.value)}
                 />
@@ -485,6 +531,7 @@ function Owner({ locale }) {
               <label>
                 {t("description")}
                 <textarea
+                  id="listing-description"
                   value={fields.description}
                   onChange={(e) => edit("description", e.target.value)}
                 />
@@ -500,6 +547,29 @@ function Owner({ locale }) {
                     setReview(null);
                     setPrice(e.target.value);
                   }}
+                />
+              </label>
+              <label>
+                {t("shopUnit")}
+                <input
+                  id="listing-unit"
+                  value={fields.unit}
+                  onChange={(e) => edit("unit", e.target.value)}
+                />
+              </label>
+              <label>
+                {t("packSize")}
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={fields.quantity_per_unit ?? ""}
+                  onChange={(e) =>
+                    edit(
+                      "quantity_per_unit",
+                      e.target.value === "" ? null : Number(e.target.value)
+                    )
+                  }
                 />
               </label>
               <p>
@@ -573,8 +643,8 @@ function Owner({ locale }) {
             </Card>
           )}
           {review && (
-            <Card>
-              <h2>
+            <Card className="review-card">
+              <h2 tabIndex={-1} ref={reviewHeading}>
                 {t(
                   review.card.action === "publish"
                     ? "reviewPublish"
@@ -623,6 +693,7 @@ function Owner({ locale }) {
                       review.key
                     );
                     await load();
+                    await refreshShop();
                     setNotice(
                       c.action === "publish" ? "published" : "unpublished"
                     );
@@ -635,9 +706,16 @@ function Owner({ locale }) {
                     : "confirmWithdraw"
                 )}
               </Button>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => setReview(null)}
+              >
+                {t("returnDraft")}
+              </button>
             </Card>
           )}
-        </>
+        </div>
       )}
     </>
   );
@@ -656,13 +734,19 @@ function App() {
   const owner = location.pathname === "/owner";
   const [catalogue, setCatalogue] = useState(),
     [error, setError] = useState("");
-  useEffect(() => {
-    api("shop")
-      .then(setCatalogue)
-      .catch((e) => setError(e.message));
+  const refreshShop = React.useCallback(async () => {
+    try {
+      setCatalogue(await api("shop"));
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    }
   }, []);
+  useEffect(() => {
+    refreshShop();
+  }, [refreshShop]);
   return (
-    <>
+    <div className={owner ? "owner-workspace" : "shop-front"}>
       <MerchantHeader
         shop={catalogue?.businesses[0]}
         owner={owner}
@@ -672,7 +756,11 @@ function App() {
       {owner ? (
         <>
           {error && <p role="alert">{wording(locale, "failure")}</p>}
-          <Owner locale={locale} />
+          <Owner
+            locale={locale}
+            catalogue={catalogue}
+            refreshShop={refreshShop}
+          />
         </>
       ) : (
         <Buyer locale={locale} catalogue={catalogue} error={error} />
@@ -680,7 +768,7 @@ function App() {
       <footer>
         <img src={logo} width="82" height="20" alt="WakilKu" />
       </footer>
-    </>
+    </div>
   );
 }
 createRoot(document.getElementById("root")).render(<App />);

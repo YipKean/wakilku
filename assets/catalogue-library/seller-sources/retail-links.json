@@ -1,0 +1,287 @@
+[
+  {
+    "dataset_id": "ana-tomy",
+    "source_url": "https://ana-tomy.co/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://instagram.com/anatomy_co/"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://facebook.com/anatomyco"
+      },
+      {
+        "kind": "social",
+        "label": "YouTube",
+        "url": "https://www.youtube.com/channel/UCW1GE02qlG4vVTfUfpxsz-Q"
+      },
+      {
+        "kind": "social",
+        "label": "Pinterest",
+        "url": "https://www.pinterest.com/anatomyco/"
+      },
+      {
+        "kind": "social",
+        "label": "X",
+        "url": "https://twitter.com/anatomyco"
+      },
+      {
+        "kind": "social",
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@anatomy_co"
+      },
+      {
+        "kind": "website",
+        "label": "Our Stores",
+        "url": "https://ana-tomy.co/pages/ana-tomy-stores"
+      }
+    ]
+  },
+  {
+    "dataset_id": "anaabu",
+    "source_url": "https://anaabu.co/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://facebook.com/anaabu.co"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/anaabu.co"
+      },
+      {
+        "kind": "social",
+        "label": "Pinterest",
+        "url": "https://www.pinterest.com/helloanaabu"
+      },
+      {
+        "kind": "social",
+        "label": "YouTube",
+        "url": "https://www.youtube.com/channel/UCU3oIkVVb_J37oCxKHSKJZQ"
+      }
+    ]
+  },
+  {
+    "dataset_id": "apom",
+    "source_url": "https://apom.my/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/ApomMalaysia/"
+      },
+      {
+        "kind": "social",
+        "label": "X",
+        "url": "https://twitter.com/APOM_MY"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://instagram.com/apom.my"
+      },
+      {
+        "kind": "social",
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@apieceofmalaysia9882"
+      },
+      {
+        "kind": "website",
+        "label": "Store locations",
+        "url": "https://apom.my/pages/store-locations"
+      }
+    ]
+  },
+  {
+    "dataset_id": "batik-boutique",
+    "source_url": "https://batikboutique.com/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/thebatikboutique"
+      },
+      {
+        "kind": "social",
+        "label": "TikTok",
+        "url": "https://tiktok.com/@batikboutique_"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/thebatikboutique/"
+      },
+      {
+        "kind": "social",
+        "label": "X",
+        "url": "https://x.com/batikboutique"
+      },
+      {
+        "kind": "social",
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@thebatikboutique3771"
+      },
+      {
+        "kind": "website",
+        "label": "Workshops",
+        "url": "https://batikboutique.com/pages/batik-workshop"
+      },
+      {
+        "kind": "website",
+        "label": "Our Stores",
+        "url": "https://batikboutique.com/pages/in-stores"
+      }
+    ]
+  },
+  {
+    "dataset_id": "bookxcess",
+    "source_url": "https://www.bookxcess.com/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/BookXcess"
+      },
+      {
+        "kind": "social",
+        "label": "X",
+        "url": "https://twitter.com/bookxcess"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/bookxcess"
+      },
+      {
+        "kind": "social",
+        "label": "YouTube",
+        "url": "https://www.youtube.com/channel/UCA00dU7ihmJdqey0NO443bA"
+      },
+      {
+        "kind": "website",
+        "label": "find a store",
+        "url": "https://www.bookxcess.com/pages/bx-our-stores"
+      }
+    ]
+  },
+  {
+    "dataset_id": "kapten-batik",
+    "source_url": "https://www.kaptenbatik.com.my/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/kapten.batik/"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/kapten.batik/"
+      },
+      {
+        "kind": "social",
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@kapten_batik"
+      },
+      {
+        "kind": "social",
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@kapten.batik"
+      }
+    ]
+  },
+  {
+    "dataset_id": "lit-books",
+    "source_url": "https://shop.litbooks.com.my/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://facebook.com/mylitbooks"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://instagram.com/mylitbooks"
+      }
+    ]
+  },
+  {
+    "dataset_id": "sometime",
+    "source_url": "https://www.sometime.asia/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://web.facebook.com/my.sometime.asia"
+      },
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/sometime_byasiandesigners/"
+      },
+      {
+        "kind": "social",
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@sometimebyasiandesigners"
+      },
+      {
+        "kind": "website",
+        "label": "Showrooms",
+        "url": "https://www.sometime.asia/pages/showrooms"
+      }
+    ]
+  },
+  {
+    "dataset_id": "tudungpeople",
+    "source_url": "https://tudungpeople.com/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://instagram.com/tudungpeople"
+      },
+      {
+        "kind": "social",
+        "label": "Facebook",
+        "url": "https://facebook.com/tudungpeople"
+      },
+      {
+        "kind": "social",
+        "label": "X",
+        "url": "https://twitter.com/tudungpeople"
+      },
+      {
+        "kind": "social",
+        "label": "Pinterest",
+        "url": "https://www.pinterest.com/tudungpeople/"
+      },
+      {
+        "kind": "social",
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@tudungpeopleofficial"
+      },
+      {
+        "kind": "social",
+        "label": "YouTube",
+        "url": "https://youtube.com/tudungpeople"
+      }
+    ]
+  },
+  {
+    "dataset_id": "unplug",
+    "source_url": "https://shopunplug.com/",
+    "links": [
+      {
+        "kind": "social",
+        "label": "Instagram",
+        "url": "https://www.instagram.com/shopunplug/"
+      }
+    ]
+  }
+]

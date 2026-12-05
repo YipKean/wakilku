@@ -1,5 +1,72 @@
 const languages = ["ms-MY", "en-MY", "zh-Hans-MY", "ta-MY"];
 const copy = {
+  observedLinks:
+    "Pautan dari kedai ini|Links from this storefront|原店铺的链接|இந்தக் கடையின் இணைப்புகள்",
+  clearSearch: "Kosongkan carian|Clear search|清除搜索|தேடலை அழி",
+  improve: "Tambah baik kedai|Improve storefront|完善店铺|கடையை மேம்படுத்து",
+  tip_description:
+    "Terangkan apa yang kedai anda jual.|Describe what your shop sells.|写明店铺主营什么。|உங்கள் கடையில் என்ன விற்கிறீர்கள் என்பதை எழுதுங்கள்.",
+  tip_catalogue:
+    "Paparkan produk pertama anda.|List your first product.|发布第一件商品。|முதல் பொருளைப் பட்டியலிடுங்கள்.",
+  tip_productDetails:
+    "Nyatakan butiran produk selain namanya.|Add details beyond the product name.|补充商品名称以外的细节。|பெயருடன் பொருளின் விவரங்களையும் சேருங்கள்.",
+  tip_productUnits:
+    "Nyatakan unit jualan dan saiz pek.|Specify the selling unit and pack size.|写明销售单位和每份数量。|விற்பனை அலகையும் பொட்டல அளவையும் குறிப்பிடுங்கள்.",
+  tip_shopLinks:
+    "Tambah pautan sebenar untuk menghubungi atau mengikuti kedai.|Add a working link to contact or follow the shop.|添加顾客能联系或关注店铺的真实链接。|கடையைத் தொடர்புகொள்ள அல்லது பின்தொடர ஓர் இணைப்பைச் சேருங்கள்.",
+  tip_serviceArea:
+    "Jika sesuai, nyatakan kawasan perkhidmatan anda.|If relevant, name the area you serve.|如有需要，可注明服务地区。|பொருந்தினால் சேவை வழங்கும் பகுதியைக் குறிப்பிடுங்கள்.",
+  editLinks:
+    "Edit pautan kedai|Edit shop links|编辑店铺链接|கடை இணைப்புகளைத் திருத்து",
+  shopLinks: "Pautan kedai|Shop links|店铺链接|கடை இணைப்புகள்",
+  savedLinks:
+    "Pautan awam dikemas kini.|Public shop links updated.|公开店铺链接已更新。|பொதுக் கடை இணைப்புகள் புதுப்பிக்கப்பட்டன.",
+  channel: "Saluran|Channel|渠道|வகை",
+  title: "Tajuk pautan|Link title|链接名称|இணைப்பின் பெயர்",
+  destination:
+    "Alamat pautan (HTTPS)|Destination (HTTPS)|目标网址（HTTPS）|இணைய முகவரி (HTTPS)",
+  social: "Media sosial|Social media|社交平台|சமூக ஊடகம்",
+  contactChannel:
+    "Mesej atau hubungi|Messaging or contact|私信或联系|செய்தி அல்லது தொடர்பு",
+  custom:
+    "Peta, tempahan atau pautan lain|Map, booking or custom|地图、预约或其他|வரைபடம், முன்பதிவு அல்லது பிற இணைப்பு",
+  website: "Laman web|Website|网站|இணையதளம்",
+  marketplace: "Pasaran dalam talian|Marketplace|购物平台|இணையச் சந்தை",
+  addLink: "Tambah pautan|Add link|添加链接|இணைப்பைச் சேர்",
+  removeLink: "Buang pautan|Remove link|移除链接|இணைப்பை நீக்கு",
+  publicLocation:
+    "Benarkan pautan peta di kedai awam|Allow map links on the public storefront|允许在公开店铺展示地图链接|பொதுக் கடைப் பக்கத்தில் வரைபட இணைப்புகளை அனுமதி",
+  privateLocation:
+    "Pautan peta tidak dibenarkan|Map links are disabled|未允许展示地图链接|வரைபட இணைப்புகளுக்கு அனுமதி இல்லை",
+  visibleLocation:
+    "Pautan peta dibenarkan|Map links are allowed|已允许展示地图链接|வரைபட இணைப்புகளுக்கு அனுமதி உண்டு",
+  reviewLinks:
+    "Semak pautan kedai|Review shop links|核对店铺链接|கடை இணைப்புகளைச் சரிபார்",
+  confirmLinks:
+    "Sahkan pautan awam|Confirm public links|确认公开链接|பொது இணைப்புகளை உறுதிசெய்",
+  emptyLinks:
+    "Tiada pautan kedai.|No shop links.|暂无店铺链接。|கடை இணைப்புகள் இல்லை.",
+  privateLinks:
+    "Pautan draf kekal peribadi sehingga anda mengesahkannya.|Draft links stay private until you confirm them.|确认前，草稿链接仅自己可见。|உறுதிசெய்யும்வரை வரைவு இணைப்புகள் தனிப்பட்டதாக இருக்கும்.",
+  linkError:
+    "Semak tajuk, alamat HTTPS dan tetapan lokasi bagi pautan peta.|Check link titles, HTTPS destinations and location permission for map links.|请检查链接名称、HTTPS 网址和地图的位置公开设置。|பெயர், HTTPS முகவரி மற்றும் வரைபடத்திற்கான இருப்பிட அனுமதியைச் சரிபாருங்கள்.",
+  shopUnit: "Unit jualan|Selling unit|销售单位|விற்பனை அலகு",
+  packSize: "Bilangan setiap unit|Quantity per unit|每份数量|ஓர் அலகின் எண்ணிக்கை",
+  returnDraft: "Kembali ke draf|Back to draft|返回草稿|வரைவுக்குத் திரும்பு",
+
+  manageListing: "Penyenaraian kedai|Shop listing|店铺商品|கடைப் பட்டியல்",
+  allSources: "Direktori kedai|Store directory|店铺目录|கடை அடைவு",
+  directoryScope:
+    "Semak butiran daripada kedai lain. Sumber ini hanya boleh dilihat dalam ruang penjual.|Browse details from other storefronts. These sources are private to the seller workspace.|浏览其他店铺的公开资料。此目录仅在卖家工作区可见。|பிற கடைகளிலிருந்து பெறப்பட்ட விவரங்களைப் பாருங்கள். இந்த ஆதாரங்கள் விற்பனையாளர் பகுதியில் மட்டுமே தெரியும்.",
+  observed:
+    "Maklumat sumber · belum disahkan oleh penjual|Source observation · seller confirmation pending|来源记录 · 商家尚未确认|ஆதாரப் பதிவு · விற்பனையாளர் உறுதிப்படுத்தவில்லை",
+  visitSource:
+    "Buka laman asal|Visit original storefront|查看原店铺|மூலக் கடையைப் பார்",
+  findStore:
+    "Cari nama kedai atau tempat|Search by store or locality|搜索店名或地区|கடை அல்லது இடம் மூலம் தேடு",
+  storesFound: "Kedai ditemui|Stores found|找到的店铺|கிடைத்த கடைகள்",
+  retry: "Cuba lagi|Try again|重试|மீண்டும் முயலுங்கள்",
+
   googleLogin:
     "Log masuk dengan Google|Sign in with Google|使用 Google 登录|Google மூலம் உள்நுழைக",
   logout: "Log keluar|Sign out|退出登录|வெளியேறு",
@@ -10,15 +77,13 @@ const copy = {
   forbidden:
     "Akaun ini tiada akses penjual untuk kedai ini.|This account has no seller access to this shop.|此账号没有此店铺的卖家权限。|இந்தக் கணக்கிற்கு இந்தக் கடையின் விற்பனையாளர் அணுகல் இல்லை.",
 
-  observations:
-    "Rujukan kedai|Storefront sources|店铺来源|கடைத் தரவு ஆதாரங்கள்",
+  observations: "Rujukan kedai|Storefront sources|店铺来源|கடைத் தரவு ஆதாரங்கள்",
   viewSource:
     "Lihat sumber Lavaa|View Lavaa source|查看 Lavaa 来源|Lavaa ஆதாரத்தைப் பார்",
   sourceNotice:
     "Maklumat daripada halaman awam Lavaa. Penjual belum mengesahkannya di WakilKu.|Observed on Lavaa’s public storefront. Seller confirmation on WakilKu is pending.|资料来自 Lavaa 的公开店铺，商家尚未在 WakilKu 确认。|Lavaa-வின் பொதுக் கடைப் பக்கத்திலிருந்து பெறப்பட்ட தகவல். விற்பனையாளர் WakilKu-வில் இன்னும் உறுதிப்படுத்தவில்லை.",
   checked: "Disemak pada|Checked on|核对日期|சரிபார்த்த தேதி",
-  sourceUnit:
-    "Unit pada sumber|Unit as listed|来源所列单位|ஆதாரத்தில் உள்ள அலகு",
+  sourceUnit: "Unit pada sumber|Unit as listed|来源所列单位|ஆதாரத்தில் உள்ள அலகு",
 
   contact: "Hubungi penjual|Contact seller|联系商家|விற்பனையாளரைத் தொடர்புகொள்",
   mediaCount: "Fail media|Media files|媒体文件数|ஊடகக் கோப்புகள்",
@@ -43,8 +108,7 @@ const copy = {
   description: "Penerangan|Description|商品描述|விளக்கம்",
   price: "Harga (RM)|Price (RM)|价格（RM）|விலை (RM)",
   save: "Simpan draf|Save private draft|保存草稿|வரைவைச் சேமி",
-  saved:
-    "Draf disimpan.|Private draft saved.|草稿已保存。|வரைவு சேமிக்கப்பட்டது.",
+  saved: "Draf disimpan.|Private draft saved.|草稿已保存。|வரைவு சேமிக்கப்பட்டது.",
   reviewPublish:
     "Semak sebelum terbit|Review publication|核对发布内容|வெளியீட்டைச் சரிபார்",
   reviewWithdraw:
@@ -106,9 +170,7 @@ export function pack(locale, p) {
       amount + " sekotak (" + n + (cookie ? " keping)" : " unit)"),
       amount + " per box of " + n,
       "每盒 " + n + (cookie ? " 块，" : " 件，") + amount,
-      n +
-        (cookie ? " பிஸ்கட்டுகள் கொண்ட பெட்டி " : " பொருட்கள் கொண்ட பெட்டி ") +
-        amount,
+      n + (cookie ? " பிஸ்கட்டுகள் கொண்ட பெட்டி " : " பொருட்கள் கொண்ட பெட்டி ") + amount,
     ][languages.indexOf(locale)];
   }
   return amount + " / " + p.unit + " × " + n;

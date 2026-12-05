@@ -6,6 +6,8 @@ Use Node 24 and Docker Compose. From this checkout run:
 bash apps/local-storefront/start.sh
 ```
 
+For side-by-side review with the normal app and its emulator already running, use `bash apps/local-storefront/start.sh --candidate`. The candidate uses port 4318, its own build directory and session cookie, and the same dedicated PostgreSQL rehearsal catalogue. Changes a reviewer confirms are visible on both ports.
+
 Open http://127.0.0.1:4317/owner and choose **Sign in with Google**. Select **Ah Bakes Seller** on the Firebase Auth Emulator screen. The seeded account uses a fictional email address and requires no password. **View public shop** opens the buyer view. **Sign out** revokes the seller session. The owner session lasts up to one hour.
 
 The startup command launches the Google provider emulator at 127.0.0.1:9099 for project `demo-wakilku`. Its account chooser uses the Google iframe client script. Authentication runs locally. Lavaa observation reads also require an active mapped seller session. The browser holds a separate HttpOnly cookie. Firebase and dataset bearer credentials are not stored in browser storage.
@@ -24,6 +26,8 @@ Choose **Use the Ah Bakes link**, then **Create draft from link** to import the 
 
 Change the name, description or price in RM in the owner view and choose **Save private draft**. Review the publication card and confirm. Reload the buyer view to see the published product. Review withdrawal and confirm it to remove the product from the public catalogue. An expired or stale review requires a fresh review. For conflicting edits, reload the workspace to obtain the current draft.
 
-In the owner workspace, **View Lavaa source** opens a separate read-only observation of Lavaa Homemade Cookies with its source date, listed units and first-party product links. The server loads the checked-in source record into PostgreSQL and uses a separate dataset-scoped grant for the read. Publishing in the owner workspace applies only to the fictional Ah Bakes listing.
+In the owner workspace, **Store directory** opens private, read-only observations from PostgreSQL. Search by store name or locality and choose a store for its source date, original page, listed prices and units. The BFF checks the active seller session and supplies a separate observation grant. Listing changes apply only to the active Ah Bakes shop.
 
 The browser uses same-origin JSON endpoints. The Node server verifies the owner cookie and mutation origin before forwarding requests. It keeps per-login upstream tokens in server memory. The public read forwards no bearer and uses the business service's published projection. The database and both HTTP listeners bind to loopback. The operator maps one emulator UID to the seeded shop membership. The isolated database uses local trust authentication.
+
+**Improve storefront** uses the current public profile and published products to suggest missing details. **Edit shop links** opens a separate private draft. Select a channel, enter a title and an HTTPS destination, then save. Review the ordered list and location setting before confirming what buyers will see. Maps, bookings and other labeled destinations use the catalogue's custom link kind. Confirming shop links leaves products as they are. The directory displays source links separately on each merchant's private observation.

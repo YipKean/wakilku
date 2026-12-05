@@ -1,0 +1,262 @@
+[
+  {
+    "dataset_id": "ana-tomy",
+    "observation": {
+      "storefront_name": "Ana Tomy",
+      "storefront_url": "https://ana-tomy.co/",
+      "locality_as_listed": "Kuala Lumpur",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Pandan Lime Re:lief Balm",
+          "source_url": "https://ana-tomy.co/products/pandan-lime-re-lief-balm",
+          "source_unit": null,
+          "price_minor": 6500
+        },
+        {
+          "name": "Serai Ginger Re:lief Balm",
+          "source_url": "https://ana-tomy.co/products/serai-ginger-re-lief-balm",
+          "source_unit": null,
+          "price_minor": 6500
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "anaabu",
+    "observation": {
+      "storefront_name": "ANAABU",
+      "storefront_url": "https://anaabu.co/",
+      "locality_as_listed": "Kuala Lumpur; Johor Bahru, Johor",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "PRE-ORDER: Larik Layered Samping (Maroon Stripe)",
+          "source_url": "https://anaabu.co/products/pre-order-larik-layered-samping-maroon-stripe",
+          "source_unit": null,
+          "price_minor": 28900
+        },
+        {
+          "name": "PRE-ORDER: Kalam Wide Pants (Maroon Stripe)",
+          "source_url": "https://anaabu.co/products/pre-order-kalam-wide-pants-maroon-stripe",
+          "source_unit": null,
+          "price_minor": 29900
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "apom",
+    "observation": {
+      "storefront_name": "APOM",
+      "storefront_url": "https://apom.my/",
+      "locality_as_listed": "Kuala Lumpur",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "I Lah Therefore I am T-shirt Black",
+          "source_url": "https://apom.my/products/i-lah-therefore-i-am-t-shirt-black",
+          "source_unit": null,
+          "price_minor": 8500
+        },
+        {
+          "name": "Kids-T-shirt-Dato Junior",
+          "source_url": "https://apom.my/products/kids-t-shirt-dato-junior",
+          "source_unit": null,
+          "price_minor": 3800
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "batik-boutique",
+    "observation": {
+      "storefront_name": "Batik Boutique",
+      "storefront_url": "https://batikboutique.com/",
+      "locality_as_listed": "Kuala Lumpur",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Batik Roll-Up Travel Pouch - Red Hibiscus",
+          "source_url": "https://batikboutique.com/products/batik-roll-up-travel-pouch-red-hibiscus",
+          "source_unit": null,
+          "price_minor": 16900
+        },
+        {
+          "name": "Batik Roll-Up Travel Pouch - Midnight Arabesque",
+          "source_url": "https://batikboutique.com/products/batik-travel-pouch-midnight-arabesque",
+          "source_unit": null,
+          "price_minor": 16900
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "bookxcess",
+    "observation": {
+      "storefront_name": "BookXcess",
+      "storefront_url": "https://bookxcess.com/",
+      "locality_as_listed": "Shah Alam, Selangor",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Timelines of World War II",
+          "source_url": "https://www.bookxcess.com/products/bxosbfl-timelines-of-world-war-ii-9780744098549",
+          "source_unit": null,
+          "price_minor": 10990
+        },
+        {
+          "name": "Comfort Bakes: 80 Seriously Good Cakes, Bakes and Treats for Every Craving",
+          "source_url": "https://www.bookxcess.com/products/bxosbfl-comfort-bakes-9781529442151",
+          "source_unit": null,
+          "price_minor": 4790
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "kapten-batik",
+    "observation": {
+      "storefront_name": "Kapten Batik",
+      "storefront_url": "https://kaptenbatik.com.my/",
+      "locality_as_listed": "Kuala Lumpur",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Nusantara Modern Fit Fabric Patches in Black Aqua",
+          "source_url": "https://www.kaptenbatik.com.my/products/nusantara-modern-fit-scrap-waste-in-ultimate-gray-copy",
+          "source_unit": null,
+          "price_minor": 15920
+        },
+        {
+          "name": "Linen Embroidered Mount Kinabalu Turbulance",
+          "source_url": "https://www.kaptenbatik.com.my/products/maharaja-linen-embroidered-mount-kinabalu-turbulance",
+          "source_unit": null,
+          "price_minor": 69900
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "lit-books",
+    "observation": {
+      "storefront_name": "Lit Books",
+      "storefront_url": "https://litbooks.com.my/",
+      "locality_as_listed": "Petaling Jaya, Selangor",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Book of Lives",
+          "source_url": "https://shop.litbooks.com.my/products/9781529967166",
+          "source_unit": null,
+          "price_minor": 9990
+        },
+        {
+          "name": "There Is No Cow On the Ice",
+          "source_url": "https://shop.litbooks.com.my/products/9786299335207",
+          "source_unit": null,
+          "price_minor": 5000
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "sometime",
+    "observation": {
+      "storefront_name": "Sometime",
+      "storefront_url": "https://sometime.asia/",
+      "locality_as_listed": "Shah Alam, Selangor",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Cord Strap",
+          "source_url": "https://www.sometime.asia/products/cord-strap",
+          "source_unit": null,
+          "price_minor": 5900
+        },
+        {
+          "name": "Scrunchy Strap",
+          "source_url": "https://www.sometime.asia/products/scrunchy-strap",
+          "source_unit": null,
+          "price_minor": 5900
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "tudungpeople",
+    "observation": {
+      "storefront_name": "TudungPeople",
+      "storefront_url": "https://tudungpeople.com/",
+      "locality_as_listed": "Kuala Lumpur",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "Blue Moon Grip Socks",
+          "source_url": "https://tudungpeople.com/products/blue-moon-grip-socks",
+          "source_unit": null,
+          "price_minor": 3900
+        },
+        {
+          "name": "(Nano) Najwa Sport Basic 3.0 - Dark Blue",
+          "source_url": "https://tudungpeople.com/products/nano-najwa-sport-basic-3-0-dark-blue",
+          "source_unit": null,
+          "price_minor": 7120
+        }
+      ]
+    }
+  },
+  {
+    "dataset_id": "unplug",
+    "observation": {
+      "storefront_name": "Unplug",
+      "storefront_url": "https://shopunplug.com/",
+      "locality_as_listed": "Kuala Lumpur",
+      "source_checked_on": "2026-12-05",
+      "evidence_kind": "public_storefront_observation",
+      "wakilku_seller_confirmation": null,
+      "currency": "MYR",
+      "products": [
+        {
+          "name": "L2199 : Ocean Clear Quartz Earring",
+          "source_url": "https://shopunplug.com/products/l2199-ocean-clear-quartz-earring",
+          "source_unit": null,
+          "price_minor": 5000
+        },
+        {
+          "name": "TEA DUST GREEN LATTE MUG",
+          "source_url": "https://shopunplug.com/products/tea-dust-green-latte-mug",
+          "source_unit": null,
+          "price_minor": 4000
+        }
+      ]
+    }
+  }
+]

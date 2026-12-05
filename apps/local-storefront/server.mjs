@@ -5,7 +5,9 @@ import { localPool, migrate } from "../../packages/business/dist/database.js";
 import { fixture, seed } from "../../packages/business/dist/seed.js";
 import {
   loadLavaaObservation,
-  provisionObservationSession,
+  loadSourceDirectory,
+  loadSourceLinks,
+  provisionObservationDirectorySession,
 } from "../../packages/business/source-observations.mjs";
 import { cleanRehearsalProfile } from "../../packages/business/rehearsal-profile.mjs";
 import {
@@ -19,14 +21,21 @@ import {
 } from "../../packages/business/firebase-seller-auth.mjs";
 import { createSellerServer } from "../../packages/business/seller-server.mjs";
 
-const origin = "http://127.0.0.1:4317";
+const candidate = process.env.WAKILKU_STOREFRONT_CANDIDATE === "1";
+const port = candidate ? 4318 : 4317;
+const build = candidate ? "./.local/candidate" : "./dist";
+const cookieName = candidate ? "wk_candidate_owner" : "wk_owner";
+const origin = "http://127.0.0.1:" + port;
 if (new URL(process.env.DATABASE_URL).pathname !== "/wakilku_storefront")
   throw Error("Dedicated fixture database required");
 const pool = localPool();
 await migrate(pool);
 await seed(pool);
 await cleanRehearsalProfile(pool);
-await loadLavaaObservation(pool);
+const lavaa = await loadLavaaObservation(pool);
+const directory = await loadSourceDirectory(pool);
+await loadSourceLinks(pool);
+const sourceIds = [...new Set([...directory.datasetIds, lavaa.dataset_id])];
 const projectId = "demo-wakilku";
 if (process.env.FIREBASE_AUTH_EMULATOR_HOST !== "127.0.0.1:9099")
   throw Error("Local Auth Emulator required");
@@ -65,6 +74,11 @@ const routes = new Map([
     "/v1/public/businesses/" + fixture.businessId + "/catalogue",
   ],
   ["GET /api/owner", seller],
+  ["GET /api/profile", "/v1/seller/business/profile"],
+  ["PUT /api/profile/draft", "/v1/seller/business/profile/draft"],
+  ["POST /api/profile/review", "/v1/seller/business/profile/review"],
+  ["POST /api/profile/confirm", "/v1/seller/business/profile/confirm"],
+  ["GET /api/sources", "/v1/source-observations"],
   ["GET /api/source", "/v1/source-observations/lavaa"],
   ["POST /api/import", seller + "/import"],
   ["PUT /api/draft", seller + "/draft"],
@@ -105,7 +119,11 @@ const server = createServer(async (req, res) => {
         req.headers["content-type"] !== "application/json")
     )
       return fail(403, "origin_or_content_type");
-    const target = routes.get(req.method + " " + req.url);
+    const sourceDetail =
+      !write && /^\/api\/sources\/([a-z0-9-]{1,100})$/.exec(req.url);
+    const target = sourceDetail
+      ? "/v1/source-observations/" + sourceDetail[1]
+      : routes.get(req.method + " " + req.url);
     if (!write && req.url === "/api/auth-options") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ data: { rehearsal } }));
@@ -119,8 +137,8 @@ const server = createServer(async (req, res) => {
     if (target || login || logout) {
       const key = req.headers.cookie
         ?.split(/;\s*/)
-        .find((c) => c.startsWith("wk_owner="))
-        ?.slice("wk_owner=".length);
+        .find((c) => c.startsWith(cookieName + "="))
+        ?.slice(cookieName.length + 1);
       const session = sessions.get(key);
       if (
         !login &&
@@ -134,7 +152,7 @@ const server = createServer(async (req, res) => {
         sessions.delete(key);
         res.setHeader(
           "Set-Cookie",
-          "wk_owner=; Path=/api; HttpOnly; SameSite=Strict; Max-Age=0"
+          cookieName + "=; Path=/api; HttpOnly; SameSite=Strict; Max-Age=0"
         );
         res.end("{}");
         return;
@@ -175,9 +193,9 @@ const server = createServer(async (req, res) => {
           expiry = Date.now() + 3600000;
         }
         const ownerSession = randomBytes(32).toString("hex");
-        const observationBearer = await provisionObservationSession(
+        const observationBearer = await provisionObservationDirectorySession(
           pool,
-          "lavaa"
+          sourceIds
         );
         if (session?.google) await firebaseSessions.revoke(session.token);
         sessions.delete(key);
@@ -189,7 +207,8 @@ const server = createServer(async (req, res) => {
         });
         res.setHeader(
           "Set-Cookie",
-          "wk_owner=" +
+          cookieName +
+            "=" +
             ownerSession +
             "; HttpOnly; SameSite=Strict; Path=/api; Max-Age=" +
             Math.floor((expiry - Date.now()) / 1000)
@@ -198,7 +217,7 @@ const server = createServer(async (req, res) => {
         return;
       }
       const headers = {};
-      if (req.url === "/api/source") {
+      if (target?.startsWith("/v1/source-observations")) {
         // The observation grant belongs to this operator. Check the seller session before using it.
         await resolveSession(pool, "Bearer " + session.token, firebaseSessions);
         headers.Authorization = "Bearer " + session.observationBearer;
@@ -226,7 +245,7 @@ const server = createServer(async (req, res) => {
         !/^\/assets\/[\w.-]+\.(js|css|png|svg|jpg)$/.test(file))
     )
       return fail(404, "not_found");
-    const data = await readFile(new URL("./dist" + file, import.meta.url));
+    const data = await readFile(new URL(build + file, import.meta.url));
     res.writeHead(200, { "Content-Type": mime[file.split(".").pop()] });
     res.end(data);
   } catch (error) {
@@ -241,7 +260,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((resolve, reject) => {
   server.once("error", reject);
-  server.listen(4317, "127.0.0.1", resolve);
+  server.listen(port, "127.0.0.1", resolve);
 });
 if (rehearsal) {
   await mkdir(".local", { recursive: true, mode: 0o700 });

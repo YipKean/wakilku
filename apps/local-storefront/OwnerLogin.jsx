@@ -41,11 +41,11 @@ export default function OwnerLogin({ locale, t, busy, run, api, load }) {
     await load();
   }
   return (
-    <section className="entry-panel">
-      <p>{t("emulatorHelp")}</p>
+    <section className="entry-panel login-panel">
       <Button disabled={busy} onClick={() => run(googleLogin)}>
         {t("googleLogin")}
       </Button>
+      <p className="auth-hint">{t("emulatorHelp")}</p>
       {rehearsal && (
         <details>
           <summary>{t("rehearsal")}</summary>

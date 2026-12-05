@@ -1,5 +1,17 @@
 # PostgreSQL execution evidence
 
+## Profile links and real-store link evidence (uncommitted candidate)
+
+5 December 2026: the scoped seller profile link read/draft/review/confirm flow passed normal HTTP against fresh PostgreSQL, including private-save isolation, ordered links, stale revisions, body identity injection, buyer/other-shop denial, explicit consent, Linktree and unsafe URL rejection, map privacy, exact replay and outbox failure rollback. Business-only audit/event writes leave product records unchanged. Existing catalogue v1 projections are reused.
+
+Loaded PM's food-links and retail-links into the dedicated storefront DB at 127.0.0.1:59752/wakilku_storefront: 21 overlay rows and 76 links. Repeat load returned the same rows. Exact before/after comparisons verified the original 21 observations and SHA values, and every canonical business row, were unchanged. Links are separate private evidence, never seller-approved data. See BUSINESS-LINKS.md for the agreed endpoint shapes and limitations.
+
+## Private directory: 21 real stores (uncommitted candidate)
+
+5 December 2026: loaded PM's food-stores (10 stores/10 products), retail-stores (10/20), and existing Lavaa (1/4) into the running dedicated storefront database at 127.0.0.1:59752/wakilku_storefront. Repeating the load preserved 21 rows, 21 distinct storefront URLs and 34 products. Normal HTTP directory read and all 21 scoped detail reads passed. A single-Lavaa token listed one store, denied ANAABU detail with 401, and missing credentials returned 401. Temporary verification credentials were deleted; existing sessions and catalogue state were preserved.
+
+The isolated real-PostgreSQL HTTP suite passed all 7 tests, including batch rollback on conflicting source, idempotent repeat, null fields, unsafe URLs, duplicate storefronts, scope and revocation. Existing tests continue to cover Lavaa isolation and actual buyer MCP visibility. Candidate changes are limited to T1 backend/migration/docs/tests; no commit or push is authorized yet. Source files are owned by PM. SOURCE-OBSERVATIONS.md records endpoint shapes, provisioning, and runtime grants.
+
 ## Firebase Google identity backend
 
 5 December 2026: actual Firebase Auth Emulator 15.38.1 on 127.0.0.1:9199, project demo-wakilku, Node 24.13.1 and the isolated local PostgreSQL container. The dedicated Firebase test passed with real emulator-issued Google tokens, Admin SDK verification and normal seller HTTP reads. It covers mapping allow/deny/conflict, non-Google denial, wrong-shop access, session logout/expiry, deleted mapping, disabled user, Firebase revocation, issuer and project mismatch. No live Firebase project or Google account was used. Seller engineering owns the provider chooser and its single seeded Ah Bakes Seller identity on port 9099.

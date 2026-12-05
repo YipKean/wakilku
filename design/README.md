@@ -31,6 +31,16 @@ Set shop and editorial headings in Georgia, regular. Use system sans for the wid
 | Pitch · slides and film | Use the packing interruption as the opening. Reserve the film’s vivid colours, Archivo Black and Barlow Condensed for that scene and its transition. Use paper, ink and a readable sans for evidence. Enlarge the actual buyer card until the last row is readable from the audience. Keep its pack, availability and illustration label intact. Label concept film, fictional catalogue and rehearsal captures. Keep sources and years beside figures. |
 | Diagrams · architecture and journeys | Give each connector a verb and each step an actor. Label implementation status in words. Stack steps in reading order on mobile and repeat the actor at the step. |
 
+## Local storefront
+
+On the buyer page, give the merchant’s name and approved art the full header. The Ah Bakes botanical illustration belongs to the shop identity. Use initials when artwork is unavailable. Keep the language selector compact and place WakilKu’s credit in the footer.
+
+Put service area below the header. Give each product one row with its description, confirmed price, pack and availability. Stack these on phones and align the terms in a second column on desktop. Place approved shop contact directly after the offers.
+
+In the seller workspace, shrink the merchant header to leave room for the task. Keep sign-in prominent. Separate shop editing from the private source directory. A selected source shows its own name, observation date, status and first-party links. Keep the authenticated merchant’s name in the header while browsing. Returning to the directory should restore focus to the selected store.
+
+Give the current private listing the first edit action. Place storefront suggestions below it, with one action that opens the relevant field. Keep pending contact destinations in seller review. Only confirmed social, map, booking and custom links belong on the public page.
+
 ## Language and access
 
 Offer **Bahasa Melayu** and **English** in their own spelling. Set the document language to ms-MY or en-MY and preserve the selection through dialogs, errors and status changes. Use the original shop or product name when an approved translation is unavailable.
