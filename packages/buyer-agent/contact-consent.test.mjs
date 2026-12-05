@@ -141,6 +141,35 @@ test("buyer contact consent when both provider scores are zero", async t => {
     for (let i = 0; i < 2; i++) assert.equal((await call("contact_seller_bot", ask)).structuredContent.status, "acknowledged");
     assert.equal(deliveries.length, 2);
     assert.equal(deliveries[1].topic, "availability");
+    for (const topic of ["pickup", "pack_options"]) {
+      const scoped = { ...enquiry, topic, request_id: buttons[topic + "_request_id"], widget_action_id: buttons[topic] };
+      assert.equal((await call("contact_seller_bot", { ...scoped, topic: "availability" })).structuredContent.status, "confirmation_required");
+      for (let i = 0; i < 2; i++) assert.equal((await call("contact_seller_bot", scoped)).structuredContent.status, "acknowledged");
+      assert.equal(deliveries.at(-1).topic, topic);
+    }
+    assert.equal(deliveries.length, 4);
+  });
+
+  await t.test("a host without buyer-turn metadata can render and explicitly confirm a scoped pickup enquiry", async () => {
+    const count = deliveries.length;
+    const ask = { ...enquiry, topic: "pickup", request_id: randomUUID() };
+    const result = await call("contact_seller_bot", ask);
+    const preview = result._meta["wakilku/enquiry-confirmation"];
+    assert.equal(result.structuredContent.status, "confirmation_required");
+    assert.equal(preview.product, shown.name);
+    assert.equal(preview.shop, shop.name);
+    assert.equal(deliveries.length, count);
+    assert.ok(!JSON.stringify([result.structuredContent, result.content]).includes(preview.arguments.widget_action_id));
+    const { tools } = await client.listTools();
+    const descriptor = tools.find(tool => tool.name === "contact_seller_bot");
+    const [panel] = (await client.readResource({ uri: descriptor._meta.ui.resourceUri })).contents;
+    assert.match(panel.text, /Send enquiry/);
+    const mismatch = await call("contact_seller_bot", { ...preview.arguments, topic: "pack_options" });
+    assert.equal(mismatch.structuredContent.status, "confirmation_required");
+    assert.equal(mismatch._meta?.["wakilku/enquiry-confirmation"], undefined);
+    for (let i = 0; i < 2; i++) assert.equal((await call("contact_seller_bot", preview.arguments)).structuredContent.status, "acknowledged");
+    assert.equal(deliveries.length, count + 1);
+    assert.equal(deliveries.at(-1).request_id, ask.request_id);
   });
 
   await t.test("expired card buttons release no links and make no delivery", async t => {

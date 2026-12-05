@@ -65,7 +65,7 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, tool.name !== "contact_seller_bot");
   const uri = "ui://wakilku/buyer-result-v7.html";
   for (const tool of tools) {
-    const expected = tool.name === "search_products" ? uri : undefined;
+    const expected = { search_products: uri, contact_seller_bot: "ui://wakilku/confirm-enquiry-v1.html" }[tool.name];
     assert.equal(tool._meta?.ui?.resourceUri, expected);
     assert.equal(tool._meta?.["openai/outputTemplate"], expected);
   }
