@@ -20,11 +20,11 @@ const auth = initializeAuth(app, { persistence: inMemoryPersistence });
 connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
 export default function OwnerLogin({ locale, t, busy, run, api, load }) {
   const [code, setCode] = useState(""),
-    [rehearsal, setRehearsal] = useState(false);
+    [rehearsal, setRehearsal] = useState(null);
   useEffect(() => {
     api("auth-options")
       .then((data) => setRehearsal(data.rehearsal))
-      .catch(() => {});
+      .catch(() => setRehearsal(false));
   }, [api]);
   const [popupIssue, setPopupIssue] = useState(false);
   async function googleLogin() {
@@ -50,13 +50,8 @@ export default function OwnerLogin({ locale, t, busy, run, api, load }) {
   }
   return (
     <section className="entry-panel login-panel">
-      <Button disabled={busy} onClick={() => run(googleLogin)}>
-        {t("googleLogin")}
-      </Button>
-      {popupIssue && <p role="alert">{t("popupHelp")}</p>}
-      <p className="auth-hint">{t("accountHelp")}</p>
       {rehearsal && (
-        <details>
+        <details open>
           <summary>{t("rehearsal")}</summary>
           <form
             onSubmit={(e) => {
@@ -80,6 +75,15 @@ export default function OwnerLogin({ locale, t, busy, run, api, load }) {
             <Button disabled={busy}>{t("login")}</Button>
           </form>
         </details>
+      )}
+      {rehearsal !== null && (
+        <>
+          <Button className={rehearsal ? "secondary" : undefined} disabled={busy} onClick={() => run(googleLogin)}>
+            {t("googleLogin")}
+          </Button>
+          {popupIssue && <p role="alert">{t("popupHelp")}</p>}
+          <p className="auth-hint">{t("accountHelp")}</p>
+        </>
       )}
     </section>
   );

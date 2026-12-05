@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { wording } from "./copy.mjs";
 import { shopperText, ringgit } from "./commerce-copy.mjs";
 import "./commerce.css";
 
@@ -124,6 +125,7 @@ export default function BuyerOrderRequest({ product, api, locale }) {
   if (!review) return <div>
     {receipt && <div className="order-receipt" role="status"><strong>{t("sent")}</strong>
       <span>{t("ticket")} {receipt.id.slice(-8).toUpperCase()} · {ringgit(receipt.total_minor, locale)}</span>
+      <span>{receipt.quantity} × {ringgit(receipt.unit_price_minor, locale)} · {wording(locale, "revision")} {receipt.product_revision}</span>
       <span>{t("pending")}</span></div>}
     <button ref={launch} className="order-start" disabled={working || product.availability === "out_of_stock"} onClick={enterReview}>{t("order")}</button>
     {alert}
@@ -144,9 +146,10 @@ export default function BuyerOrderRequest({ product, api, locale }) {
       <p>{t("contactUse")}</p>
     </>}
     {valid && <p>{count} × {ringgit(review.price, locale)} <strong>{t("total")} {ringgit(review.price * count, locale)}</strong></p>}
+    <p>{wording(locale, "revision")} {review.revision}</p>
     {!attempt && <p>{text.next}</p>}
     {attempt && !working && !error && <p>{t("failed")}</p>}{alert}
-    <div className="actions"><button disabled={working} type="submit">{t(working ? "wait" : attempt ? "reload" : "send")}</button>
+    <div className="actions"><button disabled={working} type="submit">{t(working ? "wait" : attempt ? "retryOrder" : "send")}</button>
       {!attempt && <button disabled={working} className="secondary" type="button" onClick={() => {
         setReview(null); setError(""); requestAnimationFrame(() => launch.current?.focus());
       }}>{t("cancel")}</button>}</div>

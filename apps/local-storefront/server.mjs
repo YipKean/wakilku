@@ -441,7 +441,8 @@ await new Promise((resolve, reject) => {
 });
 if (rehearsal) {
   await mkdir(".local", { recursive: true, mode: 0o700 });
-  await writeFile(".local/owner-code", ownerCode + "\n", { mode: 0o600 });
-  await chmod(".local/owner-code", 0o600);
+  const codeFile = onboarding ? ".local/" + target.database + "-owner-code" : ".local/owner-code";
+  await writeFile(codeFile, ownerCode + "\n", { mode: 0o600 });
+  await chmod(codeFile, 0o600);
 }
 console.log(origin + "  Owner: /owner (Firebase Auth Emulator)");

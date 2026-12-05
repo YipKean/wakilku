@@ -104,6 +104,7 @@ export default function OwnerOrders({
   const fields = detail && [
     ...(detail.contact ? [[t("customer"),detail.contact.name],[t("buyerContact"),detail.contact.destination]] : []),
     [t("ticket"), detail.id.slice(-8).toUpperCase()],
+    [wording(locale, "revision"), detail.product_revision],
     [t("qty"), detail.quantity],
     [t("unit"), ringgit(detail.unit_price_minor, locale)],
     [t("total"), ringgit(detail.total_minor, locale)],
