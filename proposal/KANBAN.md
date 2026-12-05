@@ -2,6 +2,8 @@
 
 | Status | Workstream | Owner | Next action or outcome |
 | --- | --- | --- | --- |
+| In progress | Mobile seller onboarding | Yi Hong (T1) and Kean (T2) | Seller engineering to demonstrate a supported link → private preview → explicit publication on mobile. [Flow](storefront-bots.md) |
+| In progress | Shop in ChatGPT | zhi Heng (T3) with storefront engineering | Validate first-time setup and returning buyer launch against the correct shop. [Flow](storefront-bots.md) |
 | Done | Published catalogue handoff | T1 → buyer engineering | Buyer engineering loaded the [portable snapshot](../output/buyer-handoff/ah-bakes-published.json) through MCP. [Cross-machine handoff](https://github.com/YipKean/wakilku/issues/1) |
 | Done | T3.0/1 · Dot shopping tools | zhi Heng | The buyer searches published listings, sees the product picture, compares pack costs and chooses a listing. Selection rechecks terms. A separate buyer request reveals reviewed shop links. Yi Hong’s portable SQLite and JSON produce the same card. [Demo and checks](lanes/T3.md#rehearse-in-dot) |
 | Done | T3 · Anonymous product enquiry adapter | zhi Heng | Explicit requests can reach one configured shop bot. A local receiver verified scope, acknowledgements, retries and withdrawal. Without a configured recipient the buyer sees that the shop has no connected bot. [Receiver tests](../packages/buyer-agent/selection.test.mjs) |
