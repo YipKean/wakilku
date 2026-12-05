@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WakilKu — stage deck</title>
+<style>
+@font-face{font-family:Archivo;src:url("../video/public/type/ArchivoBlack.ttf") format("truetype");font-display:swap}
+@font-face{font-family:Barlow;src:url("../video/public/type/BarlowCondensed.ttf") format("truetype");font-display:swap}
+:root{--ink:#102e24;--paper:#fff1cd;--lime:#d2f562;--red:#ec5038;--mono:Barlow,"Arial Narrow",sans-serif;--display:Archivo,"Arial Black",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1713;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+button,a{touch-action:manipulation}
+button{color:inherit;cursor:pointer;font:inherit}
+button:focus-visible,a:focus-visible,video:focus-visible{outline:4px solid #0085ff;outline-offset:4px}
+#room{height:100vh;height:100dvh;display:grid;place-items:center;overflow:hidden}
+#stage{position:relative;width:min(100vw,177.777778vh);width:min(100vw,177.777778dvh);aspect-ratio:16/9;container-type:inline-size;overflow:hidden;background:var(--paper);isolation:isolate}
+.slide{position:absolute;inset:0;overflow:hidden;background:var(--paper);color:var(--ink)}
+.slide[hidden], [hidden]{display:none!important}
+.brand{position:absolute;top:3.5cqw;left:4.4cqw;display:flex;gap:.85cqw;align-items:center;font-family:var(--display);font-size:1.68cqw;letter-spacing:-.09em;line-height:1}
+.brand svg{width:2.15cqw;height:1.4cqw;fill:currentColor}
+.label,.smallcaps{font:600 1.25cqw/1.05 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.kicker{position:absolute;right:4.4cqw;top:3.65cqw}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,.big-type{font:400 6.35cqw/.96 var(--display);letter-spacing:-.08em}
+.print-line{position:absolute;left:4.4cqw;right:4.4cqw;bottom:4.3cqw;border-top:1px solid currentColor;opacity:.3}
+.footer{position:absolute;bottom:2.2cqw;left:4.4cqw;font:500 1.16cqw/1.1 var(--mono);letter-spacing:.035em}
+.footer a{color:inherit;text-underline-offset:.18em}
+.page-number{position:absolute;bottom:2.2cqw;right:4.4cqw;font:600 1.18cqw/1 var(--mono);letter-spacing:.12em}
+.opening{background:#fff0c8}
+.opening .brand,.opening .page-number{z-index:3}
+.open-copy{position:absolute;left:4.4cqw;top:12.65cqw;z-index:2}
+.open-copy h1{font-size:5.65cqw}
+.open-copy h1 em{color:#b5301d;font-style:normal}
+.open-copy p{margin-top:1.8cqw;font:500 1.83cqw/1.2 Arial;letter-spacing:-.035em}
+.counter{position:absolute;right:0;top:0;width:43.8%;height:100%;overflow:hidden;background:var(--red)}
+.counter:before{content:"";position:absolute;left:9%;top:-21%;width:145%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(ellipse at center,transparent 0 1.4%,#863d2944 1.46% 1.55%,transparent 1.61% 2.3%);transform:rotate(-24deg) scaleX(.80)}
+.package{position:absolute;width:29cqw;height:18cqw;background:linear-gradient(158deg,#e1b783,#c39760 62%,#b78a56);border:2px solid #96653f;box-shadow:.4cqw 1cqw 0 #97683e,1.5cqw 1.7cqw 2cqw #663e384f;transform:rotate(-14deg);right:18cqw;bottom:-1.8cqw}
+.package:before{content:"";position:absolute;top:0;bottom:0;right:14%;width:14%;background:repeating-linear-gradient(45deg,#bb492c 0 2px,#ed7451 2px 8px);border-left:2px solid #cb5d40;border-right:2px solid #cb5d40}
+.parcel-label{position:absolute;left:9%;top:20%;width:56%;border:.2cqw double #31422c;padding:1cqw .85cqw;color:#2f3d2c;line-height:1}
+.parcel-label b{font:600 1.25cqw/1 var(--mono);letter-spacing:.18em}.parcel-label i{display:block;margin:.6cqw 0 .15cqw;padding-top:.5cqw;border-top:1px solid;font:bold italic 3.25cqw/1 Georgia;letter-spacing:-.08em}.parcel-label span{font:700 1.7cqw/1 Arial;letter-spacing:.15em}
+.phone{position:absolute;right:8.3cqw;top:9.2cqw;width:19.6cqw;height:36.3cqw;transform:rotate(9deg);border:.44cqw solid #152923;border-radius:3.1cqw;background:#eeeadd;box-shadow:inset 0 0 0 .22cqw #adb3a3, .2cqw .4cqw 0 #53564b,1.2cqw 1.5cqw 1.8cqw #6d291b61;overflow:hidden}
+.phone-status{height:3cqw;display:flex;align-items:center;justify-content:space-between;padding:.2cqw 1.4cqw 0;font:bold .85cqw/1 Arial}.island{position:absolute;width:5.9cqw;height:1.35cqw;background:#152923;top:.72cqw;left:6.35cqw;border-radius:2cqw}
+.phone-top{border-bottom:1px solid #ced1c4;background:#faf9ef;padding:1.15cqw .97cqw;display:flex;align-items:center;gap:.55cqw;font:600 1.18cqw/1 Arial}.avatar{height:2.3cqw;aspect-ratio:1;display:grid;place-items:center;background:#e7a17f;border-radius:50%;font:700 1.1cqw Arial}.back{font:400 2.4cqw/.6 Arial;color:#1a6b48}
+.phone-date{width:max-content;margin:1.4cqw auto;padding:.3cqw .7cqw;background:#fffbee;border-radius:.4cqw;font:400 .68cqw Arial}
+.phone-message{margin:1cqw .9cqw;width:79%;padding:.72cqw .8cqw .5cqw;border-radius:.7cqw .7cqw .7cqw .1cqw;background:#fffdf2;box-shadow:0 .12cqw .24cqw #172c211a;font:500 1.33cqw/1.16 Arial;letter-spacing:-.04em}
+.phone-message span{display:block;text-align:right;color:#697369;font:400 .62cqw Arial;margin-top:.2cqw}
+.phone-compose{position:absolute;bottom:1.55cqw;left:1.25cqw;right:1.25cqw;border-radius:1.1cqw;border:1px solid #cbcfc3;background:#fffbee;height:2.16cqw}.phone:after{content:"";position:absolute;bottom:.45cqw;left:35%;right:35%;height:.23cqw;background:#142b22;border-radius:.2cqw}
+.market{background:var(--ink);color:var(--paper)}
+.market-main{position:absolute;left:4.4cqw;top:13.2cqw}
+.market-main h2{font-size:7.05cqw;color:var(--lime)}
+.market-main h2 span{display:block;font-size:3.25cqw;line-height:1.07;margin-top:.9cqw;color:var(--paper);letter-spacing:-.065em}
+.market-main p{font:500 1.8cqw/1.24 Arial;letter-spacing:-.03em;max-width:40cqw;margin-top:2.4cqw}
+.units{position:absolute;right:5.5cqw;top:11.4cqw;width:29.2cqw}
+.waffle{display:grid;grid-template-columns:repeat(10,1fr);gap:.35cqw}
+.waffle i{display:block;height:1.26cqw;background:#547062}
+.waffle i.full{background:var(--lime)}.waffle i.partial{background:linear-gradient(to right,var(--lime) 40%,#547062 40%)}
+.units figcaption{border-top:1px solid #829285;padding-top:1.1cqw;margin-top:1.2cqw;display:flex;align-items:center;gap:1cqw}
+.units strong{font:400 3.8cqw/1 var(--display);color:var(--lime);letter-spacing:-.09em}
+.units figcaption span{font:500 1.5cqw/1.15 Arial;letter-spacing:-.035em}
+.film{background:var(--red)}
+.film .brand,.film .kicker,.film .page-number,.film .footer{z-index:1}
+.film-media{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#071c14}
+.film-cover{position:absolute;inset:0;background:var(--red);display:grid;grid-template-columns:59% 41%;align-items:center;padding:0 4.4cqw}
+.film-cover h2{font-size:8.2cqw;line-height:.92;color:var(--paper)}
+.film-cover button{justify-self:center;width:14cqw;height:14cqw;border-radius:100%;background:var(--ink);border:0;display:grid;place-items:center;box-shadow:0 0 0 1.4cqw var(--red),0 0 0 calc(1.4cqw + 1px) #69271f,0 0 0 3.1cqw var(--red),0 0 0 calc(3.1cqw + 1px) #69271f}
+.film-cover button svg{width:4.1cqw;fill:var(--lime);margin-left:.65cqw}
+.film.playing :is(.brand,.kicker,.page-number,.footer,.film-cover){display:none}
+.film-error{position:absolute;bottom:5cqw;left:4.4cqw;right:4.4cqw;background:var(--paper);color:var(--ink);padding:1cqw;font:500 1.3cqw/1.2 Arial;z-index:3}
+.buyer{background:#f9f0db}
+.buyer .prompt{position:absolute;left:4.4cqw;top:14.5cqw;width:41cqw}
+.buyer h2{font-size:4.25cqw;line-height:1.02}
+.buyer .prompt p{font:500 1.66cqw/1.25 Arial;letter-spacing:-.035em;margin-top:1.75cqw}
+.capture{position:absolute;right:4.4cqw;top:10cqw;width:46.8cqw;height:36.1cqw;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:1.15cqw}
+.capture-frame{width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+.capture button.capture-frame{border:0;padding:0;background:transparent;cursor:zoom-in}
+.capture.expanded{inset:0;width:auto;height:auto;z-index:4;background:var(--paper);align-items:center;gap:.8cqw}
+.capture.expanded .capture-frame{width:90cqw;cursor:zoom-out}
+.capture.expanded img{width:auto;height:49.5cqw;max-width:89cqw;max-height:49.5cqw}
+.capture.expanded img[src$="buyer-withdrawn.png"]{width:89cqw;height:auto}
+.capture.expanded figcaption{width:55cqw}
+.capture img{display:block;object-fit:contain;max-width:100%;max-height:32.5cqw;background:white;border-radius:.9cqw;box-shadow:0 .6cqw 2.1cqw #102e241c}
+.capture figcaption{display:flex;align-items:center;justify-content:space-between;gap:.9cqw;font:600 1.12cqw/1.16 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.capture figcaption button{border:1px solid #234b3b;border-radius:3cqw;background:transparent;padding:.5cqw .8cqw;font:600 1.06cqw/1 var(--mono);letter-spacing:.025em;white-space:nowrap}
+.capture figcaption button:hover{background:var(--ink);color:var(--paper)}
+.pilot{background:var(--lime)}
+.pilot h2{position:absolute;top:14.4cqw;left:4.4cqw;font-size:6.55cqw}
+.metrics{position:absolute;right:4.4cqw;left:56.4cqw;top:13.9cqw}
+.metric{border-top:.15cqw solid var(--ink);display:grid;grid-template-columns:4cqw 1fr;align-items:center;gap:1.1cqw;padding:1.6cqw 0 2.1cqw}
+.metric svg{width:3.2cqw;height:3.2cqw;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.metric h3{font:400 2.25cqw/1.04 var(--display);letter-spacing:-.065em}.metric p{font:400 1.39cqw/1.25 Arial;letter-spacing:-.02em;margin-top:.58cqw}
+.codex{background:var(--ink);color:var(--paper)}
+.codex h2{position:absolute;left:4.4cqw;top:15.15cqw;font-size:5.1cqw;line-height:.99}
+.codex h2 span{color:var(--lime)}
+.codex .sample{position:absolute;left:4.4cqw;top:34.1cqw;font:500 1.6cqw/1.25 Arial;letter-spacing:-.03em}
+.proof{position:absolute;right:4.4cqw;top:14.05cqw;width:40.4cqw;border-top:1px solid #789081}
+.proof-row{display:grid;grid-template-columns:3.9cqw 1fr;gap:1.2cqw;padding:1.75cqw 0;border-bottom:1px solid #789081}
+.proof-icon{font:500 2cqw/1 var(--mono);color:var(--lime)}
+.proof-row h3{font:400 2.15cqw/1.05 var(--display);letter-spacing:-.05em}
+.proof-row p{font:400 1.48cqw/1.24 Arial;letter-spacing:-.02em;margin-top:.58cqw;color:#e5e8d7}
+#tools{position:fixed;bottom:max(.55rem,env(safe-area-inset-bottom));right:.65rem;z-index:10;display:flex;align-items:center;gap:4px;opacity:.15;transition:opacity .15s}
+#tools:hover,#tools:focus-within,#tools.open{opacity:1}
+#tools button{border-radius:20px;border:1px solid #ffffff38;background:#163329;color:#fff3d8;min-width:34px;height:34px;padding:0 10px;font:600 14px/1 Arial}
+#tools button[disabled]{opacity:.4}
+#tools .items{display:none;gap:4px}
+#tools.open .items,#tools:focus-within .items{display:flex}
+dialog{border:1px solid #82907e;border-radius:16px;padding:0;background:#fff7e5;color:var(--ink);width:min(780px,92vw);max-height:88dvh;box-shadow:0 22px 90px #0005}
+dialog::backdrop{background:#0a2019c9}
+.notes-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 24px;background:var(--ink);color:var(--paper);z-index:1}
+.notes-head p{font:600 14px/1.25 var(--mono);letter-spacing:.12em;text-transform:uppercase}.notes-head strong{display:block;font:400 25px/1.15 var(--display);letter-spacing:-.065em;margin-top:4px}
+.notes-head button{border:1px solid #6e867b;color:inherit;background:transparent;border-radius:999px;padding:9px 14px}
+#notes-body{padding:6px 25px 24px;font:16px/1.45 Arial}
+#notes-body h3{font:600 19px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:19px 0 5px}
+#notes-body p{margin:.5em 0}#notes-body ul,#notes-body ol{padding-left:1.35em;margin:7px 0}
+#notes-body li+li{margin-top:.4em}
+#notes-body code{overflow-wrap:anywhere;white-space:normal;background:#e8e4d0;padding:1px 4px;border-radius:4px}
+#notes-body a{color:#1c5c44;text-underline-offset:2px}
+.notes-nav{padding:11px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid #cccab5}
+.notes-nav button{padding:7px 12px;background:var(--ink);border:0;border-radius:999px;color:#fff}.notes-nav button:disabled{opacity:.45}.notes-nav span{font:500 14px var(--mono)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(100%);white-space:nowrap;border:0}
+.market,.pilot,.codex{background:#f8f6ed;color:#153f39}
+.market .market-main h2,.market .market-main h2 span,.market .units strong,.codex h2 span,.proof-icon{color:#153f39}
+.market-main h2,.market-main h2 span,.units strong,.buyer h2,.pilot h2,.metric h3,.codex h2,.proof-row h3{font-family:Arial,Helvetica,sans-serif;font-weight:750;letter-spacing:-.066em}
+.market-main h2{font-size:7.75cqw}.market-main h2 span{font-size:3.4cqw}
+.waffle i{background:#d1d9cd}.waffle i.full{background:#246656}.waffle i.partial{background:linear-gradient(to right,#246656 40%,#d1d9cd 40%)}
+.market a,.codex a{color:#245749}.units figcaption{border-color:#a6b0a3}
+:is(.market,.buyer,.pilot,.codex) :is(.kicker,.footer,.capture figcaption,.capture figcaption button){font-family:Arial,Helvetica,sans-serif}
+:is(.market,.buyer,.pilot,.codex) .kicker{font-size:.98cqw;letter-spacing:.1em}
+:is(.market,.buyer,.pilot,.codex) .footer{font-size:1.02cqw;letter-spacing:0}
+.buyer{background:#f8f6ed}.buyer h2{font-size:4.65cqw}
+.capture figcaption{font-size:.86cqw}.capture figcaption button{font-size:.9cqw}
+.codex h2{font-size:5.6cqw}.proof-row p{color:#375549}.proof,.proof-row{border-color:#a2afa2}
+@media (max-width:600px){#tools{opacity:.8}.notes-head{padding:13px 17px}.notes-head strong{font-size:20px}#notes-body{padding:6px 17px 15px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{@page{size:landscape;margin:0}body,#room,#stage{background:white;display:block!important;height:auto;width:100%;overflow:visible}#stage{aspect-ratio:auto}.slide,.slide[hidden]{display:block!important;position:relative;width:100%;height:auto;aspect-ratio:16/9;break-after:page;print-color-adjust:exact}.slide:last-of-type{break-after:auto}#tools,dialog{display:none!important}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><symbol id="mark" viewBox="0 0 100 61.803"><path d="M0 0C11 0 18 5.3 21.5 16.2L29.2 40.9 39 11.7C41.6 4.1 46.4 0 54.9 0H58.6L71.2 40.9 79.1 16.2C82.5 5.3 89.2 0 100 0L84.3 48.9C81.4 57.9 76.4 61.803 68.2 61.803H63.2L50.1 25.2 41.7 49.7C38.9 57.8 33.9 61.803 25.8 61.803H20Z"/></symbol></svg>
+<main id="room" aria-label="WakilKu presentation">
+<div id="stage">
+<section id="problem" class="slide opening" aria-labelledby="problem-title" data-title="The interruption" data-time="0:00–0:35">
+  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div>
+  <div class="open-copy"><h1 id="problem-title">She’s packing.<br>Her phone<br><em>keeps buzzing.</em></h1><p>One seller answers in Malay and English.</p></div>
+  <div class="counter">
+    <div class="package" aria-hidden="true"><div class="parcel-label"><b>DAPUR SITI</b><i>Sambal</i><span>BILIS</span></div></div>
+    <div class="phone" aria-label="Illustrative chat on Kak Siti’s phone"><div class="phone-status" aria-hidden="true">9:41<i class="island"></i>▮▮▮ ▰</div><div class="phone-top"><b class="back" aria-hidden="true">‹</b><i class="avatar" aria-hidden="true">H</i>Hana</div><div class="phone-date">Today</div><div class="phone-message" lang="ms">Kak, Jumaat boleh hantar ke Subang?<span>9:41</span></div><div class="phone-compose" aria-hidden="true"></div></div>
+  </div>
+  <p class="footer">Kak Siti’s sambal kitchen · illustrative story</p>
+  <template class="speaker"><h3>Say</h3><p>“Kak, Jumaat boleh hantar ke Subang?” Can you deliver to Subang on Friday? Kak Siti has sambal on her hands and an order to pack. She knows the answer. She still has to stop and type it. Then someone asks her the same thing in English.</p><p>Kak Siti is the seller in our concept. For Malaysian home sellers, the last mile can be as ordinary as a question that arrives while they’re working.</p></template>
+</section>
+<section id="market" class="slide market" hidden aria-labelledby="market-title" data-title="Why Malaysia" data-time="0:35–1:05">
+  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Malaysia · 2025</div>
+  <div class="market-main"><h2 id="market-title">1.29 million<span>micro, small and<br>medium businesses</span></h2><p>Many already sell online. The work behind the counter is less connected.</p></div>
+  <figure class="units"><div class="waffle" aria-hidden="true"></div><figcaption><strong>77.4%</strong><span>of these businesses were<br>microenterprises.</span></figcaption></figure>
+  <div class="print-line"></div><p class="footer">Figures · <a href="https://smecorp.gov.my/index.php/en/policies/2020-02-11-08-01-24/profile-and-importance-to-the-economy" target="_blank" rel="noopener">SME Corp. Malaysia / DOSM</a>　 Digital adoption · <a href="https://www.krinstitute.org/publications/from-survival-to-scale-digital-empowerment-for-malaysias-micro-and-small-enterprises" target="_blank" rel="noopener">KRI / MDEC, May 2026</a></p>
+  <template class="speaker"><h3>Say</h3><p>Malaysia had 1.29 million micro, small and medium businesses in 2025. More than three quarters of those were microenterprises. KRI and MDEC found that small firms use digital tools for sales and marketing more than for work behind the counter.</p><p>We’re starting with home sellers who answer buyers themselves. Can a buyer get the right answer while the seller keeps packing?</p><h3>Source details</h3><p>SME Corp. Malaysia and DOSM report 1,292,580 MSMEs, including 1,000,876 microenterprises. The 100-cell graphic shows the microenterprise share of MSMEs. Home sellers are a proposed starting audience. <a href="https://smecorp.gov.my/index.php/en/policies/2020-02-11-08-01-24/profile-and-importance-to-the-economy" target="_blank" rel="noopener">MSME profile</a> · <a href="https://www.krinstitute.org/publications/from-survival-to-scale-digital-empowerment-for-malaysias-micro-and-small-enterprises" target="_blank" rel="noopener">From Survival to Scale</a></p></template>
+</section>
+<section id="film" class="slide film" hidden aria-labelledby="film-title" data-title="Kak Siti’s phone" data-time="1:05–1:27">
+  <video id="movie" class="film-media" playsinline controls preload="metadata" aria-label="WakilKu staged seller concept film" src="media/wakilku-social-cut.mp4"></video>
+  <div class="film-cover"><h2 id="film-title" lang="ms">Subang?<br>Sabtu je.</h2><button id="play" type="button" aria-label="Play the 22-second concept film with sound"><svg aria-hidden="true" viewBox="0 0 50 60"><path d="M4 3q0-3 3-1l40 25q4 3 0 6L7 58q-3 2-3-1z"/></svg></button></div>
+  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Seller concept film · 22 sec</div>
+  <p class="footer">Staged conversations · sound on</p><p id="film-error" role="alert" class="film-error" hidden>This device couldn’t play the film. Kak Siti confirms Saturday deliveries to Subang. Her next customer gets that answer while she packs.</p>
+  <template class="speaker"><h3>Play</h3><p>Click the play button or press P. The 22-second local film starts with sound. Leave this time clear for the film. Its messages appear on screen. At the end, advance to the buyer demo.</p><h3>If the film fails</h3><p>“Kak Siti tells her assistant that Subang deliveries are Saturday only. The next customer gets the same answer while she packs.” Then move on.</p><h3>What the film shows</h3><p>This is a staged seller journey. Instagram and WhatsApp establish the familiar inboxes. The Telegram seller conversation, voice confirmation and delivery-rule reuse illustrate the planned experience.</p></template>
+</section>
+<section id="buyer" class="slide buyer" hidden aria-labelledby="buyer-title" data-title="Buyer demo" data-time="1:27–4:05">
+  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Buyer demo · fictional catalogue</div>
+  <div class="prompt"><h2 id="buyer-title" lang="ms">“Cari biskut<br>dekat Puchong<br>bawah RM30.”</h2><p>Ask in the AI you already use.</p></div>
+  <figure class="capture"><button type="button" class="capture-frame" id="enlarge" aria-label="Enlarge product card" aria-pressed="false" title="Enlarge product card"><img id="product-shot" src="media/buyer-result.png" alt="Local WakilKu search returning Ah Bakes Matcha Cookies at RM28 for a box of ten, made to order."></button><figcaption><span id="capture-label">Local rehearsal · published</span><button type="button" id="swap">Show withdrawal</button></figcaption></figure>
+  <div class="print-line"></div><p class="footer">ChatGPT dot × WakilKu</p>
+  <template class="speaker"><h3>1:27–1:50 · hand off to dot</h3><p>“That was the seller experience we’re designing. Here’s what a buyer can try today. My AI can ask what the shop actually sells. Let’s give it thirty ringgit.”</p><h3>1:50–4:05 · live run</h3><ol><li>Switch to the rehearsed presentation dot. Ask “Use WakilKu. Cari biskut dekat Puchong bawah RM30.” Check the terminal for <code>search_products</code>. Read the seller’s terms: Ah Bakes Matcha Cookies, RM28 per box of ten, made to order.</li><li>Ask “Instagram kedai ni?” Show the explicitly simulated link. This step returns a destination. No message is sent.</li><li>In a second terminal under <code>packages/buyer-agent</code> run <code>node rehearsal.mjs withdraw</code>. Open a fresh conversation and repeat the first prompt. Show the fresh tool invocation and empty result. Restore the rehearsal with <code>node rehearsal.mjs reset</code>.</li></ol><h3>If dot or the venue connection fails</h3><p>Return to this slide. Click <b>Show withdrawal</b> to compare actual local captures. Identify both as rehearsal captures. In a Node 22+ terminal in <code>packages/buyer-agent</code>, run <code>node --test --test-name-pattern="MCP client discovers" plugin.test.mjs</code>. Say “This is the local client checking the endpoint.” If the projector fails, read out the rehearsed result.</p><h3>Before the audience arrives</h3><p>Run <code>npm ci</code>, <code>npm test</code> and <code>npm start</code> from the buyer package. Reset the catalogue, connect the presentation dot to the reachable endpoint and confirm a real invocation. <a href="../packages/buyer-agent/README.md" target="_blank">Buyer runbook</a></p></template>
+</section>
+<section id="pilot" class="slide pilot" hidden aria-labelledby="pilot-title" data-title="The seller pilot" data-time="4:05–5:00">
+  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Proposed seller pilot</div>
+  <h2 id="pilot-title">Can she<br>keep<br>packing?</h2>
+  <div class="metrics"><div class="metric"><svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="m9 16 5 5 9-11"/></svg><div><h3>Correct answers</h3><p>Compare each reply with the seller’s own answer.</p></div></div><div class="metric"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M6 24h20l-3-4v-6a7 7 0 0 0-14 0v6zM13 27q3 4 6 0M3 13q0-5 3-8m23 8q0-5-3-8"/></svg><div><h3>Seller interruptions</h3><p>Count the times she has to step in.</p></div></div></div>
+  <div class="print-line"></div><p class="footer">Start with one consenting seller and her actual buyer questions.</p>
+  <template class="speaker"><h3>Say</h3><p>The buyer gets the shop’s price, pack size and availability from the catalogue. The seller keeps her shop where it is. Our part is giving the buyer’s AI a way to look up those facts. That connects a question in chat to a real shop operation.</p><p>We’d start with one consenting seller, write down the answers she gives to real questions, and compare them with what the assistant returns. How many did it get right, and how many times did she have to put down the parcel? We’d ask whether she wants to keep using it.</p><p>Accuracy, time saved, demand and continued use are open pilot questions. We haven’t measured them with real sellers yet.</p></template>
+</section>
+<section id="codex" class="slide codex" hidden aria-labelledby="codex-title" data-title="What Codex did" data-time="5:00–6:00 · Q&amp;A 6:00–8:00">
+  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Build evidence</div>
+  <h2 id="codex-title">Codex built<br><span>our test shop.</span></h2><p class="sample">Ah Bakes · local SQLite sample</p>
+  <div class="proof"><div class="proof-row"><div class="proof-icon" aria-hidden="true">✓</div><div><h3>RM28 · published</h3><p>The buyer sees the approved price for a box of ten.</p></div></div><div class="proof-row"><div class="proof-icon" aria-hidden="true">…</div><div><h3>RM30 · proposed</h3><p>The new price stays in the private import proposal.</p></div></div></div>
+  <div class="print-line"></div><p class="footer">Evidence · <a href="../primitives/link-import/sample-db/seed.sql" target="_blank">SQLite fixture</a>　 <a href="../primitives/link-import/sample-db/verify.py" target="_blank">Price and withdrawal checks</a></p>
+  <template class="speaker"><h3>5:00–6:00 · show the work</h3><p>Our team used Codex to build a small, reproducible SQLite shop. Its published price is RM28 for ten cookies. The next import proposes RM30. The public catalogue still shows RM28. Codex built the seed and a verifier that checks both amounts, withdrawal and two identical rebuilds. Open the seed or run <code>python3 primitives/link-import/sample-db/verify.py</code> from the repo root. The fixture is in commit <code>d5c6989</code> and sits separately from the buyer plugin’s catalogue.</p><p>Codex also ran the buyer plugin’s six tests on Node 24.13.1 at <code>bae9bcd</code>, captured the actual product cards shown earlier, and authored and checked the Remotion film. The HTTP client observes the product disappearing on a fresh call. The live dot connection still needs its own account rehearsal.</p><p>Close with the result: “If the seller takes her cookies off the shelf, her customer’s AI should stop recommending them. That’s the part you can check today.”</p><h3>6:00–8:00 · questions</h3><ul><li><b>Why this approach?</b> The buyer keeps their assistant and the seller keeps their shop. WakilKu supplies current shop facts and honours withdrawal.</li><li><b>What can the buyer do?</b> Search, compare, read shop terms and request a simulated contact. Orders and payment verification are planned.</li><li><b>What about voice and delivery?</b> The film illustrates seller voice and rule reuse. End-to-end social-channel and production catalogue integration still need proof.</li><li><b>Who benefits, and by how much?</b> Our initial audience is home sellers who handle questions while they fulfil orders. The proposed pilot measures answer accuracy and interruptions.</li></ul><p><a href="../video/src/PhoneFilm.tsx" target="_blank">Composition</a> · <a href="../packages/buyer-agent/plugin.test.mjs" target="_blank">HTTP test</a> · <a href="../proposal/ACCEPTANCE.md" target="_blank">Integration acceptance criteria</a></p></template>
+</section>
+</div></main>
+<nav id="tools" aria-label="Presentation controls">
+<div class="items"><button type="button" id="prev" aria-label="Previous slide">←</button><button type="button" id="next" aria-label="Next slide">→</button><button type="button" id="notes-btn" title="Speaker notes (N)">Notes</button><button type="button" id="full" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button></div><button type="button" id="menu" aria-expanded="false" aria-label="Show or hide presentation controls">···</button>
+</nav>
+<dialog id="notes" aria-labelledby="notes-title"><header class="notes-head"><div><p id="notes-clock"></p><strong id="notes-title"></strong></div><button type="button" id="close-notes">Close</button></header><div id="notes-body"></div><footer class="notes-nav"><button type="button" id="notes-prev">← Previous</button><span>← → Slides　 N Notes　 F Fullscreen　 P Film</span><button type="button" id="notes-next">Next →</button></footer></dialog>
+<div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+<p id="fullscreen-help" hidden role="status" style="position:fixed;bottom:4rem;right:1rem;z-index:8;background:#153f39;color:white;padding:.7em 1em;border-radius:.5em;font:16px/1.3 system-ui">Use your browser’s View menu to enter full screen.</p>
+<script>
+const byId = id => document.getElementById(id);
+const slides = [...document.querySelectorAll('.slide')];
+const movie = byId('movie');
+const film = byId('film');
+const notes = byId('notes');
+let index = -1;
+let withdrawn = false;
+
+for (let cell = 0; cell < 100; cell++) {
+  const mark = document.createElement('i');
+  mark.className = cell < 77 ? 'full' : cell === 77 ? 'partial' : '';
+  document.querySelector('.waffle').append(mark);
+}
+
+function hashIndex() {
+  const hash = location.hash.slice(1);
+  const number = Number(hash);
+  if (Number.isInteger(number) && number >= 1 && number <= slides.length) return number - 1;
+  return Math.max(0, slides.findIndex(slide => slide.id === hash));
+}
+
+function renderNotes() {
+  const slide = slides[index];
+  byId('notes-title').textContent = slide.dataset.title;
+  byId('notes-clock').textContent = slide.dataset.time;
+  byId('notes-body').replaceChildren(slide.querySelector('.speaker').content.cloneNode(true));
+  byId('notes-prev').disabled = index === 0;
+  byId('notes-next').disabled = index === slides.length - 1;
+  notes.scrollTop = 0;
+}
+
+function resetFilm() {
+  movie.pause();
+  if (movie.readyState > 0) movie.currentTime = 0;
+  film.classList.remove('playing');
+  movie.tabIndex = -1;
+  byId('film-error').hidden = true;
+}
+
+function show(position) {
+  const next = Math.max(0, Math.min(slides.length - 1, position));
+  if (index === next) return;
+  setCaptureSize(false);
+  byId('fullscreen-help').hidden = true;
+  if (index >= 0) slides[index].hidden = true;
+  if (slides[index] === film || index === -1) resetFilm();
+  index = next;
+  slides[index].hidden = false;
+  byId('prev').disabled = index === 0;
+  byId('next').disabled = index === slides.length - 1;
+  byId('announcer').textContent = 'Slide ' + (index + 1) + ' of ' + slides.length + '. ' + slides[index].dataset.title;
+  if (notes.open) renderNotes();
+}
+
+function go(delta) {
+  const next = Math.max(0, Math.min(slides.length - 1, index + delta));
+  if (next !== index) location.hash = slides[next].id;
+}
+
+async function toggleFilm() {
+  if (slides[index] !== film || notes.open) return;
+  if (!movie.paused) { movie.pause(); return; }
+  try {
+    byId('film-error').hidden = true;
+    film.classList.add('playing');
+    movie.tabIndex = 0;
+    await movie.play();
+  } catch {
+    resetFilm();
+    byId('film-error').hidden = false;
+  }
+}
+
+function toggleNotes() {
+  if (notes.open) { notes.close(); return; }
+  if (!movie.paused) movie.pause();
+  renderNotes();
+  notes.showModal();
+}
+
+function setCaptureSize(expanded) {
+  const button = byId('enlarge');
+  button.closest('figure').classList.toggle('expanded', expanded);
+  button.setAttribute('aria-pressed', String(expanded));
+  const label = expanded ? 'Return to buyer slide' : 'Enlarge product card';
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+
+function flipCapture() {
+  withdrawn = !withdrawn;
+  const shot = byId('product-shot');
+  shot.src = withdrawn ? 'media/buyer-withdrawn.png' : 'media/buyer-result.png';
+  shot.alt = withdrawn ? 'A fresh local search returns no matching products after the listing is withdrawn.' : 'Local WakilKu search returning Ah Bakes Matcha Cookies at RM28 for a box of ten, made to order.';
+  byId('capture-label').textContent = 'Local rehearsal · ' + (withdrawn ? 'withdrawn' : 'published');
+  byId('swap').textContent = withdrawn ? 'Show published' : 'Show withdrawal';
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+    byId('fullscreen-help').hidden = true;
+  } catch {
+    byId('fullscreen-help').hidden = false;
+  }
+}
+
+byId('prev').onclick = byId('notes-prev').onclick = () => go(-1);
+byId('next').onclick = byId('notes-next').onclick = () => go(1);
+byId('notes-btn').onclick = byId('close-notes').onclick = toggleNotes;
+byId('play').onclick = toggleFilm;
+byId('swap').onclick = flipCapture;
+byId('enlarge').onclick = () => setCaptureSize(byId('enlarge').getAttribute('aria-pressed') !== 'true');
+byId('full').onclick = toggleFullscreen;
+byId('menu').onclick = () => {
+  const open = byId('tools').classList.toggle('open');
+  byId('menu').setAttribute('aria-expanded', String(open));
+  if (!open) byId('menu').blur();
+};
+movie.addEventListener('ended', resetFilm);
+window.addEventListener('hashchange', () => show(hashIndex()));
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+  const key = event.key.toLowerCase();
+  if (key === 'n') { event.preventDefault(); toggleNotes(); }
+  else if (key === 'f' && !notes.open) { event.preventDefault(); toggleFullscreen(); }
+  else if (key === 'escape' && !notes.open) { setCaptureSize(false); byId('fullscreen-help').hidden = true; }
+  else if (key === 'p' && !event.repeat) { event.preventDefault(); toggleFilm(); }
+  else if (key === 'arrowright' || key === 'pagedown') { event.preventDefault(); go(1); }
+  else if (key === 'arrowleft' || key === 'pageup') { event.preventDefault(); go(-1); }
+  else if (key === 'home') { event.preventDefault(); go(-index); }
+  else if (key === 'end') { event.preventDefault(); go(slides.length - 1 - index); }
+  else if (key === ' ' && !notes.open && !event.target.closest('button,a,video,dialog')) { event.preventDefault(); go(1); }
+});
+show(hashIndex());
+</script>
+</body></html>
