@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { Pool, localPool, migrate, transaction } from '../../business/dist/database.js'
 import { Catalogue } from '../../business/dist/catalogue.js'
@@ -22,7 +21,6 @@ async function isolated(run) {
     try {
       await migrate(pool)
       await seed(pool)
-      await pool.query(await readFile(new URL('../proposals/catalogue-approvals.sql', import.meta.url), 'utf8'))
       await run(pool, sellerConfirmation(pool, async () => seller))
     } finally {
       await pool.end()

@@ -6,9 +6,9 @@ Construct `sellerConfirmation(pool, authenticatedContext)` for each request. T1 
 
 The review handler calls `prepare({productId, action, expectedRevision, draftRevision})` to obtain T1's reviewed fields and challenge. On the seller's confirmation gesture, the confirm handler calls `confirm({productId, action, expectedRevision, draftRevision, approvalId, idempotencyKey, requestId})`. Keep confirmation out of model-callable tools. The adapter uses T1's digest over actor, business, action, product, product revision, draft revision and reviewed content digest. Both port methods write on T1's transaction client.
 
-## Migration for T1 review
+## Approval table migration
 
-[Exact proposed SQL](proposals/catalogue-approvals.sql) adds a private table for catalogue challenges. Only the integration tests install it. T1 should review and allocate the migration after catalogue migration 001, verify clean and upgrade paths and restrict table access to the server. T2 proposes a five-minute lifetime for this slice. T1 and T2 still need to agree on expiry and retention before rollout.
+T1's [migration 002](../business/migrations/002_catalogue_approvals.sql) creates the private catalogue challenge table. Run the ordered business migrations for both local setup and tests. The seller HTTP integration test compares migration 002 with the [original T2 proposal](proposals/catalogue-approvals.sql) byte for byte. The adapter issues five-minute challenges. T1 and T2 still need to agree on expiry and retention before rollout.
 
 ## Run locally
 
