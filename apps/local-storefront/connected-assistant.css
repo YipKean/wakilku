@@ -1,0 +1,14 @@
+.connected-assistant { grid-column: 1 / -1; max-width: 52rem; width: 100%; min-width: 0; margin: 1rem auto; }
+.connected-assistant header p { color: var(--muted-foreground); }
+.assistant-messages { display: grid; gap: .8rem; list-style: none; padding: 0; margin: 1.2rem 0; }
+.assistant-messages li { padding: .8rem 1rem; background: var(--muted); border-radius: .7rem; }
+.assistant-messages li[data-role="user"] { border: 1px solid var(--border); background: var(--card); margin-inline-start: 2rem; }
+.assistant-messages li strong { font-size: .85rem; }
+.assistant-messages p, .assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-messages p { margin: .25rem 0 0; }
+.connected-assistant form { display: grid; gap: .5rem; justify-items: start; }
+.connected-assistant textarea { box-sizing: border-box; width: 100%; font: inherit; resize: vertical; }
+.assistant-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.assistant-review { border: 1px solid var(--border); border-radius: .7rem; padding: 1rem; }
+.assistant-review pre { font: inherit; }
+@media (max-width: 37rem) { .assistant-actions button { flex: 1 1 100%; } }
