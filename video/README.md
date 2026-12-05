@@ -1,6 +1,6 @@
 # WakilKu phone film
 
-Open the [bundled MP4](../pitch/media/wakilku-social-cut.mp4) to review the 22-second cut. A fresh render is written to `out/wakilku-phone.mp4`. The editable Remotion composition is `WakilKu-Phone`, 1920 × 1080 at 30 fps. It follows one delivery question from a customer's phone to a seller-confirmed Saturday rule. Instagram story replies and a WhatsApp conversation illustrate the seller’s usual inboxes. The film then cuts to the planned Telegram bot for the WakilKu demonstration. All messages are fictional.
+Open the [bundled MP4](../pitch/media/wakilku-social-cut.mp4) to review the 22-second cut. A fresh render is written to `out/wakilku-phone.mp4`. The editable Remotion composition is `WakilKu-Phone`, 1920 × 1080 at 30 fps. It follows one delivery question from a customer's phone to a seller-confirmed Saturday rule. Instagram story replies and a WhatsApp conversation illustrate the seller’s usual inboxes. After the WhatsApp question, “Now with WakilKu.” wipes onto the screen before the Telegram seller-bot scene. All messages are fictional.
 
 ```sh
 cd video
@@ -12,7 +12,26 @@ npm run render
 
 Edit camera positions and timing in `src/PhoneFilm.tsx`, the device and chat in `src/Phone.tsx`, and the packing graphic in `src/Parcel.tsx`. The opening buzz, rule confirmation and packing sounds are mixed with an original score. Rebuild the bundled WAV with `python3 sound/make_score.py` from this folder. Local typefaces and their licences are in `public/type/`.
 
-Voiceover comes after picture approval. The previous silent film is available in Studio as `WakilKu`.
+One synthetic narrator follows Kak Siti through a delivery question, her decision to save the Saturday schedule for Subang, and the next buyer who gets an answer while Siti keeps packing. OpenAI generated the narration with `gpt-audio-1.5`. The timed voice track is `public/phone-voice.wav`; the composition lowers the original score during speech. The shop and conversations are fictional.
+
+## From shop link to buyer reply
+
+[Watch the 40-second proposed journey](../pitch/media/wakilku-shop-flow.mp4). Mei asks about Saturday pickup. Follow Ah Bakes from the owner’s private chat to the published storefront, then follow the buyer’s consented question to the shop bot and back. The shop bot asks the owner when the storefront lacks the answer. The pickup time and cross-chat exchange are illustrative. The three customer entry points in the proposal are direct messages, a bio link and a buyer assistant. This film follows the bio link into ChatGPT.
+
+Render with `npx remotion render src/index.ts WakilKu-ShopFlow out/wakilku-shop-flow.mp4` from this directory. The stage deck has a separate 22-second slot.
+
+## Three-pillar variant
+
+[Watch the 36-second matcha cookie film](../pitch/media/wakilku-three-stops.mp4). From this directory, run `npx remotion render src/index.ts WakilKu-ThreeStops out/three-stops-film.mp4`. Edit the frames in `src/ThreeStops.tsx`. The dialogue and effects are in `public/three-stops/story-mix.wav`.
+
+| Time | What the viewer sees |
+| --- | --- |
+| 0–10s | A buyer asks whether RM50 buys 12 cookies. The answer depends on the pack size. |
+| 10–20s | The story cuts back to Ah Bakes importing its menu link. A private draft shows RM28 for ten. |
+| 20–27s | The seller checks that same listing and confirms publication. |
+| 27–36s | Back with the buyer, two boxes make 20 cookies and cost RM56 before delivery. |
+
+The UI is an animated illustration using the Ah Bakes product image. The pack calculation matches the local buyer rehearsal. The voices are synthetic.
 
 ## Earlier 60-second storyboard
 
