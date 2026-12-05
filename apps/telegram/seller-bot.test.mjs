@@ -38,6 +38,29 @@ function fakeApi(overrides = {}) {
   return { calls, fetchImpl };
 }
 
+// Exercise screening and extraction through the provider adapter, using local HTTP responses.
+function draftProvider(suggest) {
+  const calls = [];
+  const provider = createProvider("fictional", async (url, init) => {
+    const request = JSON.parse(init.body);
+    if (new URL(url).pathname === "/v1/decisions") {
+      const evidence = JSON.parse(request.input[0].content[0].text);
+      assert.equal(evidence.source, "seller");
+      calls.push(["check", JSON.parse(evidence.text).message]);
+      return Response.json({ answers: request.questions.map(({ name }) => ({ type: "predicate", name, probability: 0 })) });
+    }
+    assert.equal(new URL(url).pathname, "/v1/responses");
+    const turn = JSON.parse(request.input);
+    calls.push(["extract", turn.message]);
+    const result = suggest(turn);
+    assert.deepEqual(Object.keys(result).sort(), [...request.text.format.schema.required].sort());
+    return Response.json({ status: "completed", output: [
+      { type: "message", content: [{ type: "output_text", text: JSON.stringify(result) }] },
+    ] });
+  });
+  return { provider, calls };
+}
+
 test("configuration requires a valid bot token and positive numeric seller id", () => {
   assert.equal(parseSellerId("7654321"), sellerId);
   for (const value of [undefined, "0", "-1", "1.2", "abc", "9007199254740992"])
@@ -164,27 +187,24 @@ test("native replies share callback expiry, scope and single-use guards", async 
 
 test("online requires explicit opt-in and offline returns to local-only processing", async () => {
   const api = fakeApi();
-  let extracts = 0;
-  const provider = {
-    async check() {},
-    async extract(input) {
-      extracts++;
-      return { intent: "update", options: [], followUp: null, edits: [{
-        target: 0, reference: null, evidence: JSON.parse(input).message, changes: { priceSen: 1800 },
-      }] };
-    },
-  };
+  const edit = "Make that eighteen ringgit please";
+  const { provider, calls } = draftProvider(({ message }) => ({
+    intent: "update", options: [], followUp: null, edits: [{
+      target: 0, reference: null, evidence: message,
+      changes: { name: null, priceSen: 1800, unit: null, weightGrams: null, quantity: null, approximate: null },
+    }],
+  }));
   const bot = createSellerBot({ token, sellerId, fetchImpl: api.fetchImpl, provider });
   await bot.handleUpdate(update(1, privateMessage(1, "Matcha cookies RM28 per box of 10")));
-  assert.equal(extracts, 0);
+  assert.deepEqual(calls, []);
   await bot.handleUpdate(update(2, privateMessage(2, "/online")));
   assert.match(api.calls.at(-1).body.text, /voice notes go to OpenAI.*Charges apply/);
-  await bot.handleUpdate(update(3, privateMessage(3, "Make that eighteen ringgit please")));
-  assert.equal(extracts, 1);
+  await bot.handleUpdate(update(3, privateMessage(3, edit)));
+  assert.deepEqual(calls, [["check", edit], ["extract", edit]]);
   assert.match(api.calls.at(-1).body.text, /RM18\.00 · per box of 10/);
   await bot.handleUpdate(update(4, privateMessage(4, "/offline")));
   await bot.handleUpdate(update(5, privateMessage(5, "Matcha cookies RM20 per box of 8")));
-  assert.equal(extracts, 1);
+  assert.deepEqual(calls, [["check", edit], ["extract", edit]]);
 });
 
 test("online remains unavailable without an OpenAI provider and empty draft help is usable", async () => {
@@ -381,24 +401,26 @@ test("offline voice is not downloaded and malformed Telegram file paths fail clo
 
 test("startup skips backlog with offsets and never deletes the webhook", async () => {
   const controller = new AbortController();
-  const calls = [];
-  const fetchImpl = async (url, init) => {
-    const path = new URL(url).pathname.split("/").at(-1);
-    const body = JSON.parse(init.body);
-    calls.push({ path, body });
-    if (path !== "getUpdates") return ok(true);
-    if (body.timeout === 0) return ok([{ update_id: 20, message: privateMessage(1, "/start") }]);
-    controller.abort();
-    return ok([]);
-  };
-  await createSellerBot({ token, sellerId, fetchImpl }).start({ signal: controller.signal });
-  assert.equal(
-    calls.some((call) => call.path === "deleteWebhook"),
-    false,
-  );
-  const polls = calls.filter(call => call.path === "getUpdates");
-  assert.equal(polls[1].body.offset, 21);
-  assert.equal(polls[1].body.timeout, 30);
+  const backlog = Array.from({ length: 101 }, (_, i) => update(i + 1, privateMessage(i + 1, "Add old cookies")));
+  const pages = [backlog.slice(0, 100), backlog.slice(100), [update(102, privateMessage(102, "/draft"))], []];
+  const api = fakeApi({ fetchImpl(_url, _init, method, body) {
+    if (method === "setMyCommands" || method === "setChatMenuButton") return ok(true);
+    if (method === "sendMessage") return ok({ message_id: 103, chat: { id: body.chat_id } });
+    assert.equal(method, "getUpdates");
+    const page = pages.shift();
+    if (!pages.length) controller.abort();
+    return ok(page);
+  } });
+  await createSellerBot({ token, sellerId, fetchImpl: api.fetchImpl }).start({ signal: controller.signal });
+  const payloads = method => api.calls.filter(call => call.path === method).map(call => call.body);
+  assert.deepEqual(payloads("setMyCommands").map(body => body.scope), [{ type: "chat", chat_id: sellerId }]);
+  assert.deepEqual(payloads("setChatMenuButton"), [{ chat_id: sellerId, menu_button: { type: "commands" } }]);
+  assert.deepEqual(payloads("getUpdates").map(({ offset, timeout }) => [offset, timeout]), [
+    [undefined, 0], [101, 0], [102, 30], [103, 30],
+  ]);
+  const replies = payloads("sendMessage");
+  assert.equal(replies.length, 1);
+  assert.match(replies[0].text, /No draft yet/);
 });
 
 test("an ambiguous send is not retried and never exposes token, URL or raw provider error", async () => {
@@ -520,20 +542,16 @@ test("offline seller can give the name, price and packaging in separate messages
 
 test("online seller gets a screened follow-up even before the first product", async () => {
   const api = fakeApi();
-  const calls = [];
   const followUp = "Which flavour of cookies are you selling?";
-  const provider = {
-    async check(input) { calls.push(["check", JSON.parse(input).message]); },
-    async extract(input) {
-      const { message, question } = JSON.parse(input);
-      calls.push(["extract", message]);
-      if (message === "Butter") {
-        assert.equal(question, followUp);
-        return { intent: "add", edits: [], options: [{ name: "Butter cookies" }], followUp: null };
-      }
-      return { intent: "clarify", edits: [], options: [], followUp };
-    },
-  };
+  const { provider, calls } = draftProvider(({ message, question }) => {
+    if (message === "Butter") {
+      assert.equal(question, followUp);
+      return { intent: "add", edits: [], followUp: null, options: [
+        { name: "Butter cookies", priceSen: null, unit: null, weightGrams: null, quantity: null, approximate: null },
+      ] };
+    }
+    return { intent: "clarify", edits: [], options: [], followUp };
+  });
   const bot = createSellerBot({ token, sellerId, fetchImpl: api.fetchImpl, provider });
   await bot.handleUpdate(update(1, privateMessage(1, "/online")));
   await bot.handleUpdate(update(2, privateMessage(2, "Cookies maybe")));
