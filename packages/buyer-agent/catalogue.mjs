@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
+import { demoCookies } from "./demo-cookies.mjs";
 import { readPublishedCatalogue } from "./sqlite-catalogue.mjs";
 
+export const maxShortlist = 3;
 export const rehearsalFile = new URL(".demo/catalogue.json", import.meta.url);
 const seed = new URL("../../agamennon-codex/contracts/fixtures/", import.meta.url);
 const demoChannels = {
@@ -14,12 +16,15 @@ async function readJson(file) {
   return JSON.parse(await readFile(file, "utf8"));
 }
 
-export async function seedCatalogue() {
+export async function seedCatalogue({ cookieVariants = false } = {}) {
   const [business, product] = await Promise.all([
     readJson(new URL("business.json", seed)),
     readJson(new URL("product.json", seed)),
   ]);
-  business.links.push({ label: "Simulated Instagram", ...demoChannels.instagram });
+  business.name = "Ah Bakes";
+  business.description = "Home bakery";
+  business.links = business.links.map(link => link.label === "Contact demo seller" ? { ...link, label: "Contact seller" } : link);
+  business.links.push({ label: "Instagram", ...demoChannels.instagram });
   // Extra fictional listings make comparisons possible before T1 publishes a seller.
   const samples = [
     ["Dark Chocolate Brownies", "brownies", 2400, 6, "in_stock"],
@@ -31,10 +36,10 @@ export async function seedCatalogue() {
   ];
   const products = samples.map(([name, category, price_minor, quantity_per_unit, availability], i) => ({
     ...product, id: `00000000-0000-4000-8000-00000000001${i}`, name, category: "food.bakery." + category,
-    description: name + " from the fictional rehearsal catalogue.", tags: [category], media: [],
+    description: "Sold by the box.", tags: [category], media: [],
     price_minor, quantity_per_unit, availability,
   }));
-  return { businesses: [business], products: [product, ...products] };
+  return { businesses: [business], products: [product, ...products, ...(cookieVariants ? demoCookies(product) : [])] };
 }
 
 export async function readCatalogue(env = process.env) {
@@ -46,7 +51,7 @@ export async function readCatalogue(env = process.env) {
     return await readJson(rehearsalFile);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
-    return seedCatalogue();
+    return seedCatalogue({ cookieVariants: true });
   }
 }
 

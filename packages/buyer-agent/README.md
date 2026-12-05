@@ -1,6 +1,6 @@
 # WakilKu buyer plugin
 
-Ask WakilKu what a local seller has and whether it fits your budget. The presentation dot attaches the product picture alongside its answer. In hosts that support MCP Apps, buyers can change the quantity and budget on the card. Text-only clients receive the price and pack size in the conversation.
+Each search page shows up to three products in one inline PNG, or a numbered list on text-only clients. Reply with a name or number to open the product’s price, pack size and seller links. Type “more” to see the next matches. A quantity follow-up returns the whole-pack total before delivery.
 
 ## Run locally
 
@@ -17,15 +17,18 @@ The server listens at `http://127.0.0.1:8787/mcp`. The default catalogue is [Yi 
 
 ## Try the demo
 
+Run `npm run demo --prefix packages/buyer-agent` for the fictional bakery. Search for “matcha cookies in Puchong” for six matches in two pages. For a repeatable stand-alone copy of the shared demo database, run `node packages/buyer-agent/integration/seed-cookie-demo.mjs SOURCE.sqlite NEW.sqlite` against the portable Ah Bakes catalogue. Set WAKILKU_CATALOGUE_DB to the new file and WAKILKU_SHOP_ID to the demo shop UUID. For “12 matcha cookies under RM50”, the almond box supplies exactly 12 for RM32 before delivery. The recommendation compares whole-pack subtotals and published availability across all pages.
+
+
 Ask a shopping question in English or Malay, using the item, location and budget you care about. WakilKu shows up to three published matches with a price, pack size and a useful difference. Numbers refer to the products displayed in that turn. When only one listing matches, it gets one place on the list.
 
 | Buyer asks | What to expect |
 |---|---|
 | “Ada biskut bawah RM30 dekat Puchong?” | With the bundled database, one Matcha Cookies listing from Ah Bakes: RM28 per box of 10, made to order. The shortlist contains no outbound links. |
-| “Pilih 1.” | Recheck that listing and its displayed terms. If still current, show the product and any named public link hub configured for that seller. |
-| “Dua kotak RM50 boleh?” | Two boxes of the same product give 20 cookies for RM56 before delivery, RM6 above budget. The catalogue does not list an approved bulk discount. |
+| “Pilih 1.” | Recheck the first item on the page and return its product link. |
+| “Dua kotak?” (original Matcha Cookies) | RM56 before delivery. |
 | “Can I collect them on Sunday?” | Answer from published shop terms. Missing pickup hours stay unconfirmed. |
-| “Ask the seller bot about pickup for this item.” | If the seller bot is configured, submit the selected-product pickup inquiry. A clearly labelled “ask the seller bot” choice confirms it. If no verified bot is configured, explain that the inquiry could not be sent. |
+| “Ask the seller bot about pickup for this item.” | If the seller bot is configured, submit the selected-product pickup inquiry. If no verified bot is configured, explain that the inquiry could not be sent. |
 
 [Product fit](skills/wakilku-product-fit/SKILL.md) handles discovery and choice. [Lower price](skills/wakilku-lower-price/SKILL.md) compares the full pack cost with the buyer’s offer. Neither selecting a product nor adjusting quantity places an order.
 
@@ -33,9 +36,9 @@ Ask a shopping question in English or Malay, using the item, location and budget
 
 | Tool | What it does |
 |---|---|
-| `search_products` | Find up to three initial options by product, shop, availability, area and price per pack. Use `next_offset` for more. |
+| `search_products` | Find up to three initial options by product, shop, availability, area and price per pack. Use quantity, quantity_unit and budget_sen for whole-pack comparisons across all matches. Use next_offset for a requested follow-up. |
 | `get_product_details` | Recheck up to five products for comparison. |
-| `select_product` | Verify the chosen product and its displayed terms before revealing the seller’s published link collection. |
+| `select_product` | Verify the chosen product and its displayed terms before revealing its product page and the seller’s published links. |
 | `contact_seller_bot` | Send a confirmed inquiry about availability, pack options or pickup to the selected shop’s configured bot. |
 | `check_product_budget` | Calculate whole packs and the merchandise subtotal for a number of pieces or packs. Supports inclusive and strict budgets in integer sen. |
 | `get_seller_profile` | Look up public shop, pickup and delivery details. Missing details stay unconfirmed. |
@@ -48,17 +51,21 @@ Ask a shopping question in English or Malay, using the item, location and budget
 | Default | Bundled SQLite file, scoped to Ah Bakes. |
 | `WAKILKU_CATALOGUE_DB` | Path to a SQLite database that implements the same public view. Use `WAKILKU_SHOP_ID` to choose the server’s shop scope. |
 | `WAKILKU_CATALOGUE_FILE` | Seller-reviewed JSON export with `businesses` and `products` arrays in the team fixture format. This takes precedence over SQLite. Replace the file atomically on publication. |
-| `WAKILKU_REHEARSAL=1` | Seven fictional products when neither an export nor a database path is configured. `node rehearsal.mjs reset` and `node rehearsal.mjs withdraw` affect this rehearsal only. |
+| `WAKILKU_REHEARSAL=1` | Twelve fictional products when neither an export nor a database path is configured. `node rehearsal.mjs reset` and `node rehearsal.mjs withdraw` affect this rehearsal only. |
 
 ## Connect the presentation dot
 
-The [installation guide](INSTALL.md) covers the local package, listing and icon. The cloud MCP connection needs a reachable HTTPS URL ending in `/mcp` or a Secure MCP Tunnel. For the fictional demo, choose **No authentication**. After a server update, refresh the connection’s tools. Tag WakilKu Demo in the dot and ask “Can I get 12 matcha cookies for RM50?” Check that the reply shows both the subtotal and the product picture.
+The [installation guide](INSTALL.md) covers the local package, listing and icon. The cloud MCP connection needs a reachable HTTPS URL ending in `/mcp` or a Secure MCP Tunnel. For the fictional demo, choose **No authentication**. After a server update, refresh the connection’s tools. Try “Find matcha cookies in Puchong”, “more” and “I’ll take the second one”.
 
 Run `npm run verify:demo --prefix packages/buyer-agent` from the repository root for a read-only rehearsal of search, image retrieval, whole-pack pricing and selected-shop links. Set `WAKILKU_MCP_URL` to test the presentation’s public MCP address. The command reports whether the chosen shop has a bot configured.
 
 To connect a seller bot, set `WAKILKU_SELLER_BOT_URL` to its verified receiving endpoint and `WAKILKU_SELLER_BOT_BUSINESS_ID` to its shop UUID. The bot receives only the product, shop, displayed terms version, enquiry topic and request ID. Its response must acknowledge that same request, product and shop. It must persist idempotency keys across restarts so retrying a request cannot deliver it twice. [Receiver contract and examples](selection.test.mjs)
 
-Search, details and budget results include an image and a named MCP file, `product-card.jpg`. The host can attach that file directly to a message. Reading it rechecks the listing, price and original image. If the dot sends only the subtotal, “Attach the original WakilKu picture card here” requests the image in the same conversation.
+Search opens a read-only panel in app-capable clients. It acknowledges the host during initialization and displays a single PNG. Attachment-only clients receive the same image in chat. Its attachment metadata identifies the same PNG for clients with a file picker. Price and selection replies contain only text. Reading the named image rechecks the published terms.
+
+For public product links, set `WAKILKU_PUBLIC_ORIGIN` to the HTTPS origin that serves this buyer server and route `/p/<product UUID>` there alongside `/mcp`. The page reads the same published catalogue on every visit and returns 404 after withdrawal. For a local rehearsal, connect directly to the loopback port. A remote connection without a configured public origin can still browse and select products.
+
+After choosing a product, the buyer can explicitly ask the connected seller about availability, pack options or pickup. An acknowledgement records receipt in the shop inbox. The optional Telegram worker sends the seller the enquiry reference.
 
 [ChatGPT MCP connections](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
 ## Read from T1 PostgreSQL
@@ -112,4 +119,4 @@ To repeat the integration proof, point `DATABASE_URL` at a dedicated local Postg
 
 The public v1 catalogue identifies each image by asset UUID. To show seller photos, set `WAKILKU_PUBLIC_ASSETS_DIR` on the buyer server to a directory of approved files. Name each file with the lowercase published asset UUID followed by `.jpg`, `.jpeg`, `.png` or `.webp`. The buyer checks media in catalogue order and displays the first available photo for each published listing. Keep this directory separate from private draft uploads.
 
-The inline card and its JPEG preview use the same resized photo. A missing or unreadable file shows WakilKu branding. The reader accepts regular files up to 8 MiB and 25 megapixels, skips symbolic links and drops image metadata. The JPEG preview follows the order of the search results. Without an asset directory, Ah Bakes’ reviewed matcha listing uses its labelled demo illustration. Other listings use the WakilKu logo.
+The photo list uses resized images in catalogue order. The reader accepts regular files up to 8 MiB and 25 megapixels, skips symbolic links and drops image metadata. The fictional cookie listings use bundled demo images.

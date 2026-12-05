@@ -18,7 +18,7 @@
       "interface": {
         "displayName": "WakilKu",
         "shortDescription": "Find local products and compare prices and pack sizes.",
-        "longDescription": "Search published products by area and budget. Compare up to three options, then choose one to see its current price, pack size and the seller’s available links.",
+        "longDescription": "Search published products by area and budget. Browse three matches at a time. Choose a product to open its listing and ask a connected seller agent about availability.",
         "developerName": "WakilKu",
         "category": "Shopping",
         "capabilities": [
@@ -29,7 +29,7 @@
         "composerIcon": "./assets/icon-128.png",
         "logo": "./assets/icon-256.png",
         "defaultPrompt": [
-          "Find matcha cookies and show buttons to choose the product or check my budget here.",
+          "Can you help me find matcha cookies in Puchong?",
           "Ada biskut bawah RM30 dekat Puchong?",
           "I need 12 matcha cookies for RM50. What fits?"
         ]

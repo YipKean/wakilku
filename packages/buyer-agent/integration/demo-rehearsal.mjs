@@ -19,42 +19,77 @@ try {
   await client.connect(new StreamableHTTPClientTransport(endpoint));
   const { tools } = await client.listTools();
   const browseTool = tools.find(t => t.name === "search_products");
-  const widget = await client.readResource({ uri: browseTool._meta.ui.resourceUri });
-  assert.match(widget.contents[0].mimeType, /profile=mcp-app/);
-  const search = await call("search_products", { query: "Find matcha cookies" });
+  for (const field of ["quantity", "quantity_unit", "budget_sen", "strict_budget"]) {
+    assert.ok(browseTool.inputSchema.properties[field], "Missing search field: " + field);
+  }
+  assert.match(browseTool.description, /inline PNG/i);
+  assert.equal(browseTool._meta.ui.resourceUri, "ui://wakilku/buyer-result-v7.html");
+  const [panel] = (await client.readResource({uri:browseTool._meta.ui.resourceUri})).contents;
+  assert.match(panel.text, /ui\/notifications\/initialized/);
+  const filters = {query: "matcha cookies", area: "Puchong"};
+  const search = await call("search_products", filters);
   const shown = search.structuredContent.products;
   assert.ok(shown.length > 0 && shown.length <= 3);
+  async function readPage(result) {
+    assert.deepEqual(result.content.map(b => b.type), ["text", "image"]);
+    const file = result._meta["wakilku/attachment"];
+    assert.equal(file.name, "product-list.png");
+    const [image] = (await client.readResource({uri:file.uri})).contents;
+    assert.equal(image.mimeType, "image/png");
+    assert.equal(image.blob, result.content[1].data);
+    assert.equal(Buffer.from(image.blob, "base64").length, file.size);
+  }
+  await readPage(search);
+  if (process.env.WAKILKU_SIX_COOKIE_DEMO === "1") {
+    assert.equal(shown.length,3);
+    assert.equal(search.structuredContent.next_offset,3);
+    const next = await call("search_products",{...filters, offset:3});
+    await readPage(next);
+    assert.equal(next.structuredContent.products.length,3);
+    assert.equal(next.structuredContent.next_offset,null);
+    assert.equal(new Set([...shown,...next.structuredContent.products].map(p => p.product_id)).size,6);
+    const second = next.structuredContent.products[1];
+    const picked = await call("select_product",{product_id:second.product_id, seen_terms_version:second.terms_version});
+    assert.deepEqual(picked.content,[{type:"text",text:picked.structuredContent.product_url}]);
+    assert.equal(new URL(picked.content[0].text).pathname,"/p/"+second.product_id);
+    const request = { ...filters, quantity: 12, quantity_unit: "pieces", budget_sen: 5000 };
+    const fits = await call("search_products", request);
+    await readPage(fits);
+    const [best] = fits.structuredContent.products;
+    assert.equal(best.product_id, fits.structuredContent.recommended_product_id);
+    assert.equal(best.name, "Almond Matcha Cookies");
+    assert.deepEqual(fits.structuredContent.products.map(p => p.quote.subtotal_sen), [3200, 3600, 4400]);
+    const more = await call("search_products", { ...request, offset: fits.structuredContent.next_offset });
+    assert.deepEqual(more.structuredContent.products.map(p => p.quote.subtotal_sen), [4800, 5200, 5600]);
+    assert.equal(more.structuredContent.next_offset, null);
+    const strict = await call("search_products", { ...request, budget_sen: 3200, strict_budget: true });
+    assert.equal(strict.structuredContent.recommended_product_id, undefined);
+    assert.equal(strict.structuredContent.products[0].quote.within_budget, false);
+    console.log("12 pieces for RM50: Almond RM32, Sesame RM36, Crinkle RM44. Strictly under RM32: no fit.");
+  }
   assert.doesNotMatch(JSON.stringify(search.structuredContent), /https?:\/\/|contact_seller_bot|get_seller_contact/);
   const choice = shown.find(p => p.product_id === cookies.id);
   assert.equal(choice?.business_id, shop.id);
-  const next = search.structuredContent.next_action;
-  assert.equal(next.type, "single_select");
-  assert.deepEqual(next.choices.filter(option => option.tool === "select_product").map(option => option.arguments),
-    shown.map(p => ({ product_id: p.product_id, seen_terms_version: p.terms_version })));
-  const selection = next.choices.find(option => option.tool === "select_product" && option.arguments.product_id === choice.product_id);
-  const check = next.choices.find(option => option.tool === "check_product_budget");
-  if (shown.length === 1) {
-    assert.equal(check.label, "Check my budget");
-    assert.deepEqual(check.arguments, { product_id: choice.product_id });
-    assert.deepEqual(check.collect_if_missing, ["quantity", "quantity_unit", "budget_sen"]);
-  } else {
-    assert.equal(check, undefined);
-  }
-  const budget = await call("check_product_budget", { ...(check?.arguments ?? { product_id: choice.product_id }),
+  assert.equal(search.structuredContent.next_action, undefined);
+  const budget = await call("check_product_budget", { product_id: choice.product_id,
     quantity: 12, quantity_unit: "pieces", budget_sen: 5000 });
   assert.equal(budget.structuredContent.subtotal_sen, Math.ceil(12 / cookies.quantity_per_unit) * cookies.price_minor);
-  for (const response of [search, budget]) {
-    const jpeg = response.content.find(block => block.type === "image");
-    const file = response.content.find(block => block.type === "resource_link");
-    assert.equal(jpeg.mimeType, "image/jpeg");
-    assert.equal((await client.readResource({ uri: file.uri })).contents[0].blob, jpeg.data);
-  }
-  const picked = (await call(selection.tool, selection.arguments)).structuredContent;
+  assert.deepEqual(budget.content,[{type:"text",text:"RM56 before delivery."}]);
+  const selection = await call("select_product", { product_id: choice.product_id, seen_terms_version: choice.terms_version });
+  const picked = selection.structuredContent;
+  assert.deepEqual(selection.content,[{type:"text",text:picked.product_url}]);
   assert.equal(picked.status, "selected");
+  assert.equal(new URL(picked.product_url).pathname, "/p/" + choice.product_id);
+  const listing = await fetch(picked.product_url);
+  assert.equal(listing.status, 200);
+  const html = await listing.text();
+  for (const link of picked.links) {
+    assert.ok(html.includes('href="' + link.url.replaceAll("&", "&amp;") + '"'), "Missing listing link: " + link.label);
+  }
   assert.deepEqual(picked.links.map(({ kind, label, url }) => ({ kind, label, url })), shop.links);
   console.log(`${choice.seller} · ${choice.name} · RM${choice.price_minor / 100} per ${choice.unit} of ${choice.quantity_per_unit}`);
   console.log(budget.content[0].text);
-  console.log(`Verified ${next.choices.length} search choices, search and budget pictures, ${picked.links.length} selected-shop links, seller bot ${picked.seller_bot.status}.`);
+  console.log(`Verified ${shown.length} product rows, one search image, plain total and product URL, ${picked.links.length} selected-shop links, seller bot ${picked.seller_bot.status}.`);
 } finally {
   await client.close();
 }

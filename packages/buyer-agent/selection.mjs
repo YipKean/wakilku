@@ -5,7 +5,9 @@ import { z } from "zod";
 export { createSellerBot } from "./seller-bot.mjs";
 const require = createRequire(import.meta.url);
 
-function reviewedLinks(links) {
+export function publishedSellerLinks(catalogue, businessId) {
+  const shop = catalogue.businesses.find(item => item.id === businessId && item.status === "published");
+  const links = shop?.links;
   if (!Array.isArray(links) || !links.length) return [];
   const { parseLinks } = require("../business/profile-links.mjs");
   const result = [];
@@ -27,9 +29,8 @@ export function selectProduct(catalogue, { product_id, seen_terms_version }, bot
   if (product.status !== "published") return { status: "unavailable", product_id };
   if (seen_terms_version !== product.terms_version) return { status: "review_terms", products: [product] };
   const seller = sellerProfile(catalogue, { business_id: product.business_id });
-  const shop = catalogue.businesses.find(item => item.id === product.business_id && item.status === "published");
   return {
-    status: "selected", product, products: [product], seller, links: reviewedLinks(shop.links),
+    status: "selected", product, products: [product], seller, links: publishedSellerLinks(catalogue, product.business_id),
     seller_bot: { status: bot?.businessId === seller.business_id ? "available" : "unconfigured" },
   };
 }

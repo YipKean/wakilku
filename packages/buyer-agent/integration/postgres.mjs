@@ -109,8 +109,8 @@ test("MCP tools follow committed publications for the server-bound shop", async 
     assert.deepEqual((await call("search_products", { query: "biskut" })).products, []);
     assert.deepEqual((await call("get_product_details", { product_ids: [productId] })).products,
       [{ product_id: productId, status: "unavailable" }]);
-    assert.deepEqual(await budget(productId), { demo: true, product_id: productId, status: "unavailable" });
-    assert.deepEqual(await contact(productId), { demo: true, status: "unavailable" });
+    assert.deepEqual(await budget(productId), { product_id: productId, status: "unavailable" });
+    assert.deepEqual(await contact(productId), { status: "unavailable" });
   }
   await assertHidden(id);
 

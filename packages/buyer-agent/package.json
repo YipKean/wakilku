@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
+    "demo": "WAKILKU_REHEARSAL=1 node server.mjs",
     "test": "node --test",
     "verify:demo": "node integration/demo-rehearsal.mjs"
   },

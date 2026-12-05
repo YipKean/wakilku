@@ -31,10 +31,10 @@ test("contact rechecks the latest published terms before releasing the requested
   assert.notEqual(seen_terms_version, shown.terms_version);
   assert.equal((await contact({ seen_terms_version, buyer_request: "Ada stok?" })).structuredContent.status, "clarification_needed");
   const confirmed = (await contact({ seen_terms_version })).structuredContent;
-  assert.deepEqual(confirmed, { demo: true, status: "available", channel: "instagram", url: "https://example.com/ah-bakes/instagram", simulated: true });
+  assert.deepEqual(confirmed, { status: "available", channel: "instagram", url: "https://example.com/ah-bakes/instagram", simulated: true });
 
   catalogue.businesses[0].service_area = "Kajang";
   assert.equal((await contact({ seen_terms_version })).structuredContent.status, "review_terms");
   product.status = "unpublished";
-  assert.deepEqual((await contact({ seen_terms_version })).structuredContent, { demo: true, status: "unavailable" });
+  assert.deepEqual((await contact({ seen_terms_version })).structuredContent, { status: "unavailable" });
 });

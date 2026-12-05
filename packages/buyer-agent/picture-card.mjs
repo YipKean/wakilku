@@ -2,7 +2,9 @@ import { constants, readFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
-import { inlineListings } from "./replies.mjs";
+import { demoCookieNames } from "./demo-cookies.mjs";
+import { maxShortlist } from "./catalogue.mjs";
+import { comparisonLine, inlineListings, stockLabel } from "./replies.mjs";
 
 const brand = readFileSync(new URL("./assets/icon-128.png", import.meta.url)).toString("base64");
 const illustration = readFileSync(new URL("./assets/matcha-illustration.jpg", import.meta.url)).toString("base64");
@@ -55,9 +57,28 @@ async function approvedPhoto(directory, assetId) {
   }
 }
 
+// Generated photos belong to these fictional records only.
+const demoPhotos = new Map([
+  ...demoCookieNames,
+  ["00000000-0000-4000-8000-000000000010", "Dark Chocolate Brownies"],
+  ["00000000-0000-4000-8000-000000000011", "Butter Croissants"],
+  ["00000000-0000-4000-8000-000000000015", "Cinnamon Rolls"],
+].map(([id, name, description = "Sold by the box."]) => {
+  const file = "./assets/" + name.toLowerCase().replaceAll(" ", "-") + ".jpg";
+  return [id, { name, description, photo: "data:image/jpeg;base64," + readFileSync(new URL(file, import.meta.url)).toString("base64") }];
+}));
+
+
 async function productArtwork(product, source, directory) {
   if (!source || source.business_id !== product.business_id) return { artwork: "brand" };
-  if (!directory) return { artwork: artwork(product, source) };
+  if (!directory || !source.media?.length) {
+    const demo = demoPhotos.get(product.product_id);
+    if (demo?.name === product.name && product.business_id === "00000000-0000-4000-8000-000000000001" &&
+        (source.description === demo.description || source.description === product.name + " from the fictional rehearsal catalogue.")) {
+      return { artwork: "photo", photo: demo.photo, generated: true };
+    }
+    if (!directory) return { artwork: artwork(product, source) };
+  }
   for (const media of source.media ?? []) {
     if (media?.type !== "image" || typeof media.asset_id !== "string" || !uuidPattern.test(media.asset_id)) continue;
     const photo = await approvedPhoto(directory, media.asset_id);
@@ -87,7 +108,7 @@ function lines(text, columns, limit) {
   return output;
 }
 const format = new Intl.NumberFormat("en-MY", { maximumFractionDigits: 2 });
-export const maxShortlist = 3;
+
 
 async function renderShortlist(items, products) {
   const header = 58, row = 156, width = 840, height = header + row * items.length + 12;
@@ -101,9 +122,8 @@ async function renderShortlist(items, products) {
     const tile = art
       ? `<image x="568" y="0" width="240" height="140" clip-path="url(#tile)" preserveAspectRatio="xMidYMid slice" xlink:href="${art}"/>`
       : `<rect x="568" width="240" height="140" rx="12" fill="#e4ecd9"/><image x="661" y="43" width="54" height="54" xlink:href="data:image/png;base64,${brand}"/>`;
-    const caption = item.artwork === "matcha" ? '<rect x="578" y="108" width="163" height="23" rx="5" fill="#fff8e9"/><text x="586" y="125" font-size="15">Product illustration</text>' : "";
     const titles = lines(item.name, 29, 2);
-    return `<g transform="translate(0 ${y})">${tile}${caption}
+    return `<g transform="translate(0 ${y})">${tile}
       <text x="22" y="34" font-size="24" fill="#48665b">${index + 1}.</text>
       <svg x="58" width="495" height="140" overflow="hidden">
         <text y="34" font-weight="700" font-size="28">${titles.map((t,i) => `<tspan x="0" dy="${i ? 29 : 0}">${xml(t)}</tspan>`).join("")}</text>
@@ -118,15 +138,38 @@ async function renderShortlist(items, products) {
     <text x="60" y="37" font-weight="700" font-size="22">WakilKu</text>${rows.join("")}</svg>`;
   return sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toBuffer();
 }
+async function renderBrowseList(items, products) {
+  const height = 70 + 156 * items.length;
+  const rows = items.map((item, i) => {
+    const p = products[i];
+    const src = item.artwork === "matcha" ? illustrationDataUri : item.photo;
+    const unit = `${p.unit}${p.quantity_per_unit > 1 ? " of " + p.quantity_per_unit : ""}`;
+    const price = p.currency === "MYR" && Number.isSafeInteger(p.price_minor) ? `RM${format.format(p.price_minor / 100)} / ${unit}` : "Price unavailable";
+    return `<g transform="translate(12 ${52 + 156 * i})">
+      ${src ? `<image width="132" height="132" preserveAspectRatio="xMidYMid slice" clip-path="url(#thumb)" xlink:href="${src}"/>` : ""}
+      <svg x="${src ? 150 : 0}" width="${src ? 658 : 810}" height="144" overflow="hidden">
+      <text y="25" font-size="25" font-weight="bold">${i + 1}. ${xml(lines(p.name,44,1)[0])}</text>
+      <text y="61" font-size="30" font-weight="bold">${xml(price)}</text>
+      <text y="88" font-size="19">${xml(lines(item.seller,59,1)[0] ?? "")}</text>
+      <text y="114" font-size="19">${xml(stockLabel(p.availability))}</text>
+      <text y="140" font-size="18">${xml(comparisonLine(p.quote))}</text></svg>
+      ${i + 1 < items.length ? '<path d="M0 150H816" stroke="#a7b5ab" stroke-opacity=".5"/>' : ""}</g>`;
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="840" height="${height}" font-family="sans-serif" fill="#747973">
+    <defs><clipPath id="thumb"><rect width="132" height="132" rx="12"/></clipPath></defs>
+    <text x="12" y="31" font-size="22" font-weight="bold">WakilKu</text>
+    ${rows.join("")}</svg>`;
+  return sharp(Buffer.from(svg)).png({palette:true}).toBuffer();
+}
+
 async function renderPicture(item, product, result) {
   const illustrated = item.artwork === "matcha";
   const width = 840, height = 364;
   const source = illustrated ? illustrationDataUri : item.photo;
   const figure = source
-    ? `<image x="530" y="24" width="286" height="316" preserveAspectRatio="xMidYMid slice" clip-path="url(#photo)" xlink:href="${source}"/>${illustrated ? '<rect x="546" y="299" width="181" height="28" rx="6" fill="#fff8e9"/><text x="557" y="319" font-size="17" fill="#294339">Product illustration</text>' : ""}`
+    ? `<image x="530" y="24" width="286" height="316" preserveAspectRatio="xMidYMid slice" clip-path="url(#photo)" xlink:href="${source}"/>`
     : `<rect x="530" y="24" width="286" height="316" rx="16" fill="#e4ecd9"/><image x="615" y="119" width="116" height="116" xlink:href="data:image/png;base64,${brand}"/>`;
   const titles = lines(item.name, 23, 2);
-  const seller = lines(item.seller ?? "", 44, 1)[0] ?? "";
   const total = result.subtotal_sen !== undefined;
   const price = total ? result.subtotal_sen : product.price_minor;
   const unit = product.quantity_per_unit > 1 ? `${product.unit} of ${product.quantity_per_unit}` : product.unit;
@@ -141,11 +184,8 @@ async function renderPicture(item, product, result) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" font-family="sans-serif" fill="#153f39">
     <defs><clipPath id="photo"><rect x="530" y="24" width="286" height="316" rx="16"/></clipPath></defs>
     <rect width="${width}" height="${height}" rx="18" fill="#faf9ed"/>${figure}
-    <image x="30" y="25" width="34" height="34" xlink:href="data:image/png;base64,${brand}"/>
-    <text x="74" y="50" font-size="22" font-weight="bold">WakilKu</text>
-    <svg x="30" y="78" width="484" height="260" overflow="hidden">
+    <svg x="30" y="57" width="484" height="260" overflow="hidden">
       <text y="34" font-size="34" font-weight="bold">${titles.map((t,i)=>`<tspan x="0" dy="${i ? 38 : 0}">${xml(t)}</tspan>`).join("")}</text>
-      <text y="${titles.length > 1 ? 104 : 70}" font-size="18" fill="#536359">${xml(seller)}</text>
       <text y="166" font-size="46" font-weight="bold">${xml(priceText)}</text>
       <text y="199" font-size="21">${xml(pricing)}</text>
       <text y="246" font-size="20" fill="#526657">${xml(foot)}</text>
@@ -153,7 +193,7 @@ async function renderPicture(item, product, result) {
   return sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toBuffer();
 }
 
-export async function pictureResult(result, args, text, catalogue) {
+export async function pictureResult(result, args, text, catalogue, { browse = false } = {}) {
   const shops = new Set(catalogue.businesses.filter(shop => shop.status === "published").map(shop => shop.id));
   const publicRecords = new Map(catalogue.products.filter(p => p.status === "published" && shops.has(p.business_id)).map(p => [p.id, p]));
   const products = [];
@@ -177,12 +217,16 @@ export async function pictureResult(result, args, text, catalogue) {
   const content = [{ type: "text", text }];
   if (items.length) {
     try {
-      const picture = items.length > 1 ? await renderShortlist(items, products) : await renderPicture(items[0], products[0], result);
-      content.push({ type: "image", mimeType: "image/jpeg", data: picture.toString("base64") });
+      const picture = browse ? await renderBrowseList(items, products) : items.length > 1 ? await renderShortlist(items, products) : await renderPicture(items[0], products[0], result);
+      content.push({ type: "image", mimeType: browse ? "image/png" : "image/jpeg", data: picture.toString("base64") });
     } catch {
       // A rendering failure still leaves the current catalogue text and HTML view.
       console.warn("WakilKu could not render the product image.");
     }
   }
-  return { content, structuredContent: result, _meta: { "wakilku/display": { text, items } } };
+  // Some hosts expose only structuredContent to the widget. Send small keys for verified demo art.
+  const demoArt = Object.fromEntries(items.filter(item => item.generated || item.artwork === "matcha")
+    .map(item => [item.product_id, item.artwork === "matcha" ? "matcha" : item.product_id]));
+  const structuredContent = Object.keys(demoArt).length ? { ...result, demo_art: demoArt } : result;
+  return { content, structuredContent, _meta: { "wakilku/display": { text, items } } };
 }

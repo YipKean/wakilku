@@ -546,10 +546,10 @@ export function createConversation(reviewPrompts = {}) {
         question: "",
         reply:
           language === "ms"
-            ? "Draf disahkan untuk demo ini. Tiada produk diterbitkan."
+            ? "Draf disahkan. Tiada produk diterbitkan."
             : language === "zh"
               ? "草稿已确认。商品还没有发布。"
-              : "Draft confirmed for this demo. Nothing was published.",
+              : "Draft confirmed. Nothing was published.",
       };
       return snapshot();
     },

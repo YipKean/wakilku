@@ -62,21 +62,22 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   const tools = (await client.listTools()).tools;
   assert.deepEqual(tools.map(tool => tool.name).sort(), ["check_product_budget", "contact_seller_bot", "get_product_details", "get_seller_contact", "get_seller_profile", "recalculate_product_budget", "search_products", "select_product"]);
   for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, tool.name !== "contact_seller_bot");
-  const uri = "ui://wakilku/buyer-result-v3.html";
+  const uri = "ui://wakilku/buyer-result-v7.html";
   for (const tool of tools) {
-    if (["search_products", "get_product_details", "check_product_budget", "select_product"].includes(tool.name)) {
-      assert.equal(tool._meta.ui.resourceUri, uri);
-      assert.equal(tool._meta["openai/outputTemplate"], uri);
-    } else {
-      assert.equal(tool._meta?.ui?.resourceUri, undefined);
-    }
+    const expected = tool.name === "search_products" ? uri : undefined;
+    assert.equal(tool._meta?.ui?.resourceUri, expected);
+    assert.equal(tool._meta?.["openai/outputTemplate"], expected);
   }
   const { resources } = await client.listResources();
   assert.ok(resources.some(r => r.uri === uri && r.mimeType === "text/html;profile=mcp-app"));
   const [widget] = (await client.readResource({ uri })).contents;
+  const legacy = await client.readResource({ uri: "ui://wakilku/buyer-result-v3.html" });
+  assert.equal(legacy.contents[0].text, widget.text);
+  assert.equal((await client.readResource({uri:"ui://wakilku/buyer-result-v6.html"})).contents[0].text, widget.text);
   assert.equal(widget.uri, uri);
   assert.equal(widget.mimeType, "text/html;profile=mcp-app");
   assert.match(widget.text, /<!doctype html>/i);
+  assert.doesNotMatch(widget.text, /Check my budget|recalculate_product_budget|<form\b/i);
   assert.doesNotMatch(widget.text, /<a\b/i);
   assert.deepEqual(tools.find(t => t.name === "recalculate_product_budget")._meta.ui.visibility, ["app"]);
   for (const route of ["/demo", "/demo/cards", "/demo/products", "/demo/budget"]) {
@@ -85,56 +86,63 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   const call = (name, args) => client.callTool({ name, arguments: args });
   const searchResult = await call("search_products", lookup);
   assert.equal(searchResult.structuredContent.products[0].product_id, product_id);
-  assert.equal(searchResult.content[0].text, "Matcha Cookies from Ah Bakes (fictional) — RM28 per box of 10. Made to order.");
-  const next = searchResult.structuredContent.next_action;
-  assert.equal(next.type, "single_select");
-  assert.deepEqual(next.choices, [
-    { label: "Choose this product", tool: "select_product", arguments: { product_id, seen_terms_version: seen.terms_version } },
-    { label: "Check my budget", tool: "check_product_budget", arguments: { product_id },
-      collect_if_missing: ["quantity", "quantity_unit", "budget_sen"] },
-  ]);
+  assert.equal(searchResult.structuredContent.recommended_product_id, product_id);
+  assert.match(searchResult.content[0].text, /Matcha Cookies from Ah Bakes — RM28 per box of 10\. Made to order\./);
+  assert.equal(searchResult.structuredContent.next_action, undefined);
+  const pick = p => call("select_product", { product_id: p.product_id, seen_terms_version: p.terms_version });
   assert.doesNotMatch(JSON.stringify(searchResult.structuredContent), /https?:|get_seller_contact|contact_seller_bot/);
-  const picked = await call(next.choices[0].tool, next.choices[0].arguments);
+  const picked = await pick(seen);
   assert.equal(picked.structuredContent.status, "selected");
   assert.ok(picked.structuredContent.links.length);
-  const largePage = await call("search_products", { limit: 20 });
-  assert.ok(largePage.structuredContent.products.length > 3);
-  const items = largePage._meta["wakilku/display"].items;
-  assert.deepEqual(largePage.structuredContent.next_action.choices, items.map((item, index) => ({
-    label: `${index + 1}. ${item.name}`, tool: "select_product",
-    arguments: { product_id: item.product_id, seen_terms_version: largePage.structuredContent.products[index].terms_version },
-  })));
-  assert.deepEqual(searchResult._meta["wakilku/display"].items, [{
-    name: "Matcha Cookies", seller: "Ah Bakes (fictional) · Puchong, Selangor", terms: "RM28 per box of 10. Made to order.", product_id, artwork: "matcha",
-  }]);
-  async function picture(reply) {
-    const images = reply.content.filter(block => block.type === "image");
-    assert.equal(images.length, 1);
-    assert.equal(images[0].mimeType, "image/jpeg");
-    const bytes = Buffer.from(images[0].data, "base64");
-    assert.ok(bytes.length < 160000);
-    const decoded = await sharp(bytes).metadata();
-    assert.deepEqual([decoded.format, decoded.width, decoded.height], ["jpeg", 840, 364]);
-    return images[0].data;
-  }
+  assert.deepEqual(picked.content, [{ type: "text", text: picked.structuredContent.product_url }]);
+  const listingUrl = picked.structuredContent.product_url;
+  assert.equal(listingUrl, new URL("/p/" + product_id, endpoint).href);
+  const listing = await fetch(listingUrl);
+  assert.equal(listing.status, 200);
+  assert.equal(listing.headers.get("cache-control"), "no-store");
+  assert.match(await listing.text(), /RM28 per box of 10/);
+  const filters = { query: "bakery", area: "Puchong", business_id: snapshot.businesses[0].id, max_price_sen: 3500 };
+  const largePage = await call("search_products", { ...filters, limit: 20 });
+  assert.equal(largePage.structuredContent.products.length, 3);
+  const firstPage = await call("search_products", filters);
+  const secondPage = await call("search_products", { ...filters, offset: firstPage.structuredContent.next_offset });
+  const finalPage = await call("search_products", { ...filters, offset: secondPage.structuredContent.next_offset });
+  assert.equal(finalPage.structuredContent.next_offset,null);
+  const pages = [firstPage, secondPage, finalPage].flatMap(page => page.structuredContent.products.map(p => p.product_id));
+  assert.deepEqual(pages, search(snapshot, filters).map(p => p.product_id));
+  assert.equal(new Set(pages).size, 7);
+  const laterChoice = await pick(secondPage.structuredContent.products[1]);
+  assert.equal(laterChoice.structuredContent.product.product_id, pages[4]);
+  const shopping = await call("search_products",{...filters, quantity:6, quantity_unit:"pieces", budget_sen:2500});
+  assert.equal(shopping.structuredContent.products[0].name,"Dark Chocolate Brownies");
+  assert.equal(shopping.structuredContent.products[0].quote.subtotal_sen,2400);
+  assert.match(shopping.content[0].text,/RM24 before delivery/);
+  assert.equal((await call("search_products",{quantity:6})).isError,true);
   async function fileOf(reply) {
-    const file = reply.content.find(block => block.type === "resource_link");
-    assert.equal(file.name, "product-card.jpg");
-    assert.equal(file.mimeType, "image/jpeg");
-    const read = (await client.readResource({ uri: file.uri })).contents[0];
+    assert.deepEqual(reply.content.map(block => block.type), ["text", "image"]);
+    const file = reply._meta["wakilku/attachment"];
+    assert.equal(file.name, "product-list.png");
+    assert.equal(file.mimeType, "image/png");
+    const [read] = (await client.readResource({ uri: file.uri })).contents;
     assert.deepEqual([read.uri, read.mimeType], [file.uri, file.mimeType]);
-    assert.equal(read.blob, reply.content.find(block => block.type === "image").data);
-    assert.equal(Buffer.from(read.blob, "base64").length, file.size);
+    assert.equal(reply.content[1].data, read.blob);
+    assert.equal(reply._meta["wakilku/listPreview"].data, read.blob);
+    const bytes = Buffer.from(read.blob, "base64");
+    assert.equal(bytes.length, file.size);
+    const decoded = await sharp(bytes).metadata();
+    assert.deepEqual([decoded.format, decoded.width, decoded.height, decoded.hasAlpha], ["png", 840, 70 + 156 * reply.structuredContent.products.length, true]);
     return file.uri;
   }
+  await fileOf(shopping);
   const searchFile = await fileOf(searchResult);
-  const originalImage = await picture(searchResult);
+  const detailsOnly = await call("get_product_details", { product_ids: [product_id] });
+  assert.deepEqual(detailsOnly.content.map(b => b.type), ["text"]);
   snapshot.products[0].price_minor = 2700;
-  assert.equal((await call(next.choices[0].tool, next.choices[0].arguments)).structuredContent.status, "review_terms");
+  assert.equal((await pick(seen)).structuredContent.status, "review_terms");
   await assert.rejects(client.readResource({ uri: searchFile }), /unavailable/i);
   const repriced = await call("get_product_details", { product_ids: [product_id] });
   assert.match(repriced.content[0].text, /RM27 per box/);
-  assert.notEqual(await picture(repriced), originalImage);
+  assert.deepEqual(repriced.content.map(b => b.type), ["text"]);
   snapshot.products[0].price_minor = 2800;
   assert.equal((await call("get_seller_contact", contact)).structuredContent.status, "available");
   assert.equal((await call("search_products", { query: "cookies", max_price_sen: -1 })).isError, true);
@@ -145,32 +153,27 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   assert.deepEqual(details.map(p => p.name), browse.slice(0, 2).map(p => p.name));
   const budget = await call("check_product_budget", { product_id, quantity: 12, quantity_unit: "pieces", budget_sen: 5000 });
   assert.equal(budget.structuredContent.subtotal_sen, 5600);
-  const budgetFile = await fileOf(budget);
-  assert.equal(budget.content[0].text, "2 packs (20 pieces) cost RM56 before delivery. That’s RM6 over budget.");
-  const [budgetItem] = budget._meta["wakilku/display"].items;
-  assert.deepEqual([budgetItem.name, budgetItem.terms, budgetItem.artwork], ["Matcha Cookies", budget.content[0].text, "matcha"]);
-  assert.equal(budgetItem.request.budget_sen, 5000);
-  assert.notEqual(await picture(budget), originalImage);
+  assert.deepEqual(budget.content, [{ type: "text", text: "RM56 before delivery." }]);
   const refresh = await call("recalculate_product_budget", { product_id, quantity: 3, quantity_unit: "packs" });
   assert.equal(refresh.structuredContent.subtotal_sen, 8400);
   assert.deepEqual(refresh.content.map(block => block.type), ["text"]);
   const generic = await call("get_product_details", { product_ids: [browse[0].product_id] });
-  assert.equal(generic._meta["wakilku/display"].items[0].artwork, "brand");
-  await picture(generic);
+  assert.deepEqual(generic.content.map(b => b.type), ["text"]);
   assert.doesNotMatch(JSON.stringify(budget), /https?:|card_url|budget_request/);
   const profile = (await call("get_seller_profile", { business_id: browse[0].business_id })).structuredContent;
   assert.equal(profile.delivery_terms, null);
   assert.equal(profile.service_area, "Puchong, Selangor");
   assert.ok(client.getServerVersion().icons[0].src.startsWith("data:image/png;base64,"));
   snapshot.products[0].status = "unpublished";
-  await assert.rejects(client.readResource({ uri: budgetFile }), /unavailable/i);
+  assert.equal((await fetch(listingUrl)).status, 404);
+  await assert.rejects(client.readResource({ uri: searchFile }), /unavailable/i);
   const withdrawn = await call("search_products", lookup);
   assert.deepEqual(withdrawn.structuredContent.products, []);
   assert.equal(withdrawn.structuredContent.next_action, undefined);
   assert.equal(withdrawn.content.some(block => block.type === "image"), false);
   assert.equal((await call("get_product_details", { product_ids: [product_id] })).content.some(block => block.type === "image"), false);
   assert.equal((await call("check_product_budget", { product_id, quantity: 1, quantity_unit: "packs" })).content.some(block => block.type === "image"), false);
-  assert.deepEqual(withdrawn._meta["wakilku/display"], { text: "No products match those filters.", items: [] });
+  assert.deepEqual(withdrawn.content, [{type: "text", text: "No products match those filters."}]);
   assert.equal((await call("get_seller_contact", contact)).structuredContent.status, "unavailable");
   unavailable = true;
   const failure = await call("search_products", lookup);

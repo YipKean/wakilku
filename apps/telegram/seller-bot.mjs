@@ -182,7 +182,7 @@ export function createSellerBot({
       if (/^\/start(?:@\w+)?(?:\s|$)/i.test(text)) {
         return sendText(
           chatId,
-          `Private seller demo. Current mode · ${session.online ? "online" : "offline"}.\nTry Matcha cookies RM28 per box of 10.\n/offline uses local examples only.\n/online sends messages, drafts and voice notes to OpenAI. Charges apply.\n/draft shows the current draft again.\n/reset clears the in-memory draft.`,
+          `WakilKu seller. Current mode · ${session.online ? "online" : "offline"}.\nTry Matcha cookies RM28 per box of 10.\n/offline uses local examples only.\n/online sends messages, drafts and voice notes to OpenAI. Charges apply.\n/draft shows the current draft again.\n/reset clears the in-memory draft.`,
         );
       }
       if (/^\/reset(?:@\w+)?$/i.test(text)) {
@@ -381,7 +381,7 @@ if (import.meta.main && process.argv.includes("--start")) {
     const provider = process.env.OPENAI_API_KEY ? createProvider(process.env.OPENAI_API_KEY) : null;
     await createSellerBot({ token, sellerId, provider }).start();
   } catch {
-    process.stderr.write("Seller demo bot stopped. Check configuration or Telegram availability.\n");
+    process.stderr.write("WakilKu seller bot stopped. Check configuration or Telegram availability.\n");
     process.exitCode = 1;
   }
 }
