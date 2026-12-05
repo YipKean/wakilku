@@ -24,11 +24,24 @@ try {
   const search = await call("search_products", { query: "Find matcha cookies" });
   const shown = search.structuredContent.products;
   assert.ok(shown.length > 0 && shown.length <= 3);
-  assert.doesNotMatch(JSON.stringify(shown), /https?:\/\//);
+  assert.doesNotMatch(JSON.stringify(search.structuredContent), /https?:\/\/|contact_seller_bot|get_seller_contact/);
   const choice = shown.find(p => p.product_id === cookies.id);
   assert.equal(choice?.business_id, shop.id);
-  const selection = { product_id: choice.product_id, seen_terms_version: choice.terms_version };
-  const budget = await call("check_product_budget", { product_id: choice.product_id, quantity: 12, quantity_unit: "pieces", budget_sen: 5000 });
+  const next = search.structuredContent.next_action;
+  assert.equal(next.type, "single_select");
+  assert.deepEqual(next.choices.filter(option => option.tool === "select_product").map(option => option.arguments),
+    shown.map(p => ({ product_id: p.product_id, seen_terms_version: p.terms_version })));
+  const selection = next.choices.find(option => option.tool === "select_product" && option.arguments.product_id === choice.product_id);
+  const check = next.choices.find(option => option.tool === "check_product_budget");
+  if (shown.length === 1) {
+    assert.equal(check.label, "Check my budget");
+    assert.deepEqual(check.arguments, { product_id: choice.product_id });
+    assert.deepEqual(check.collect_if_missing, ["quantity", "quantity_unit", "budget_sen"]);
+  } else {
+    assert.equal(check, undefined);
+  }
+  const budget = await call("check_product_budget", { ...(check?.arguments ?? { product_id: choice.product_id }),
+    quantity: 12, quantity_unit: "pieces", budget_sen: 5000 });
   assert.equal(budget.structuredContent.subtotal_sen, Math.ceil(12 / cookies.quantity_per_unit) * cookies.price_minor);
   for (const response of [search, budget]) {
     const jpeg = response.content.find(block => block.type === "image");
@@ -36,12 +49,12 @@ try {
     assert.equal(jpeg.mimeType, "image/jpeg");
     assert.equal((await client.readResource({ uri: file.uri })).contents[0].blob, jpeg.data);
   }
-  const picked = (await call("select_product", selection)).structuredContent;
+  const picked = (await call(selection.tool, selection.arguments)).structuredContent;
   assert.equal(picked.status, "selected");
   assert.deepEqual(picked.links.map(({ kind, label, url }) => ({ kind, label, url })), shop.links);
   console.log(`${choice.seller} · ${choice.name} · RM${choice.price_minor / 100} per ${choice.unit} of ${choice.quantity_per_unit}`);
   console.log(budget.content[0].text);
-  console.log(`Verified search and budget pictures, ${picked.links.length} selected-shop links, seller bot ${picked.seller_bot.status}.`);
+  console.log(`Verified ${next.choices.length} search choices, search and budget pictures, ${picked.links.length} selected-shop links, seller bot ${picked.seller_bot.status}.`);
 } finally {
   await client.close();
 }

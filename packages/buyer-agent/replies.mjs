@@ -65,10 +65,7 @@ export function buyerReply(result) {
     const lines = visible.slice(0, 3).map((p, index) =>
       `${visible.length > 1 ? (index + 1) + ". " : ""}${p.name} from ${p.seller} — ${listingTerms(p)}`);
     if (visible.length < result.products.length) lines.push("Some listings are no longer available.");
-    if (Object.hasOwn(result, "next_offset")) {
-      lines.push(visible.length === 1 ? "Reply “choose 1” for the shop links." : "Reply with a number to choose a product.");
-      if (result.next_offset !== null) lines.push("Say “more” for other matches.");
-    }
+    if (result.next_offset != null) lines.push("More matches are available.");
     return lines.join("\n");
   }
   if (result.subtotal_sen !== undefined) return budgetLine(result);

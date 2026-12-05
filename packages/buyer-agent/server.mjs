@@ -23,10 +23,25 @@ const resultMeta = { ui: { resourceUri: resultUri }, "openai/outputTemplate": re
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const term = z.string().trim().min(1).max(120);
 const pictureDelivery = "Include the returned product-card image in the first buyer reply. In dot, attach the original JPEG directly to the conversation with the answer. The named product-card.jpg MCP resource contains the same image bytes and can be read as a file.";
+const browseChoices = "On an ordinary browse, present the search result’s next_action.choices as native host choices with the picture in the same reply. Use equivalent widget controls once when already visible. On a text-only host accept the product number or name. Wait for a choice before invoking its tool, and collect any missing budget inputs from the buyer.";
+
+function browseNextAction(items, products) {
+  const single = items.length === 1;
+  const choices = items.map(({ product_id, name }, index) => ({
+    label: single ? "Choose this product" : `${index + 1}. ${name}`,
+    tool: "select_product",
+    arguments: { product_id, seen_terms_version: products.find(p => p.product_id === product_id).terms_version },
+  }));
+  if (single) choices.push({
+    label: "Check my budget", tool: "check_product_budget", arguments: { product_id: items[0].product_id },
+    collect_if_missing: ["quantity", "quantity_unit", "budget_sen"],
+  });
+  return { type: "single_select", prompt: single ? "What would you like to do?" : "Which product would you like?", choices };
+}
 
 function createPlugin(load, log, bot) {
   const server = new McpServer({ name: "wakilku", title: "WakilKu", description: "Find local products and check how many packs fit your budget.", version: "0.3.0", icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }] }, {
-    instructions: "Show up to three current published options in the buyer’s language. For one match, say so. Number multiple choices and give a concrete difference such as pack size or availability. " + pictureDelivery + " When the host offers native reply choices, present Choose product and Check my budget as actions. In text-only conversations accept the product number or name. For budget questions, check whole packs. If an old product ID is unavailable, search again before answering. When the buyer picks an option, call select_product with the ID and terms_version from the shown row to reveal the current shop links. Only contact a configured seller bot for a buyer-directed enquiry about the chosen product. Keep IDs internal. Only quote listed prices.",
+    instructions: "Show up to three current published options in the buyer’s language. For one match, say so. Number multiple choices and give a concrete difference such as pack size or availability. " + pictureDelivery + " " + browseChoices + " For budget questions, check whole packs. If an old product ID is unavailable, search again before answering. When the buyer picks an option, call select_product with the ID and terms_version from the shown row to reveal the current shop links. Only contact a configured seller bot for a buyer-directed enquiry about the chosen product. Keep IDs internal. Only quote listed prices.",
   });
   server.registerResource("buyer-result", resultUri, { mimeType: resultMime }, () => ({
     contents: [{ uri: resultUri, mimeType: resultMime, text: resultHtml }],
@@ -46,7 +61,14 @@ function createPlugin(load, log, bot) {
         }
         log(name);
         const text = buyerReply(result);
-        if (metadata === resultMeta) return addCardFile(await pictureResult(result, args, text, catalogue), args);
+        if (metadata === resultMeta) {
+          const card = await pictureResult(result, args, text, catalogue);
+          const items = card._meta["wakilku/display"].items;
+          if (name === "search_products" && items.length) {
+            card.structuredContent.next_action = browseNextAction(items, result.products);
+          }
+          return addCardFile(card, args);
+        }
         return { content: [{ type: "text", text }], structuredContent: result };
       } catch {
         log(name + " unavailable");
@@ -56,7 +78,7 @@ function createPlugin(load, log, bot) {
   }
 
   register("search_products",
-    "Find current published products. Put product keywords in query and location in area. The initial shortlist contains up to three options. Use next_offset for more. Prices are per pack in sen (RM1 = 100 sen). " + pictureDelivery,
+    "Find current published products. Put product keywords in query and location in area. The initial shortlist contains up to three options. Use next_offset for more. Prices are per pack in sen (RM1 = 100 sen). " + pictureDelivery + " " + browseChoices,
     { query: term.optional(), business_id: z.uuid().optional(), availability: z.enum(["in_stock","out_of_stock","made_to_order","unknown"]).optional(), limit: z.number().int().min(1).max(20).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(), area: term.optional(), max_price_sen: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional() },
     (catalogue, args) => {
       const limit = args.limit ?? 3;
@@ -91,7 +113,7 @@ function createPlugin(load, log, bot) {
 
   const choice = { product_id: z.uuid(), seen_terms_version: z.string().regex(/^[a-f0-9]{64}$/).optional() };
   register("select_product",
-    "Open a product the buyer explicitly chose. Supply the ID and terms version from their displayed choice. Return its current details and seller-published link labels. Selection itself sends no message.",
+    "Open a product the buyer explicitly chose by button, number or name. Use the ID and terms_version from the displayed choice. Show its current price and the returned shop links in the selection reply, using their published labels. Label simulated contacts and third-party references accurately. Selecting a product sends no seller message.",
     choice, (catalogue, args) => selectProduct(catalogue, args, bot),
     { ...resultMeta, "openai/widgetAccessible": true });
 

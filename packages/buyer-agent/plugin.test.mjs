@@ -85,7 +85,25 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   const call = (name, args) => client.callTool({ name, arguments: args });
   const searchResult = await call("search_products", lookup);
   assert.equal(searchResult.structuredContent.products[0].product_id, product_id);
-  assert.equal(searchResult.content[0].text, "Matcha Cookies from Ah Bakes (fictional) — RM28 per box of 10. Made to order.\nReply “choose 1” for the shop links.");
+  assert.equal(searchResult.content[0].text, "Matcha Cookies from Ah Bakes (fictional) — RM28 per box of 10. Made to order.");
+  const next = searchResult.structuredContent.next_action;
+  assert.equal(next.type, "single_select");
+  assert.deepEqual(next.choices, [
+    { label: "Choose this product", tool: "select_product", arguments: { product_id, seen_terms_version: seen.terms_version } },
+    { label: "Check my budget", tool: "check_product_budget", arguments: { product_id },
+      collect_if_missing: ["quantity", "quantity_unit", "budget_sen"] },
+  ]);
+  assert.doesNotMatch(JSON.stringify(searchResult.structuredContent), /https?:|get_seller_contact|contact_seller_bot/);
+  const picked = await call(next.choices[0].tool, next.choices[0].arguments);
+  assert.equal(picked.structuredContent.status, "selected");
+  assert.ok(picked.structuredContent.links.length);
+  const largePage = await call("search_products", { limit: 20 });
+  assert.ok(largePage.structuredContent.products.length > 3);
+  const items = largePage._meta["wakilku/display"].items;
+  assert.deepEqual(largePage.structuredContent.next_action.choices, items.map((item, index) => ({
+    label: `${index + 1}. ${item.name}`, tool: "select_product",
+    arguments: { product_id: item.product_id, seen_terms_version: largePage.structuredContent.products[index].terms_version },
+  })));
   assert.deepEqual(searchResult._meta["wakilku/display"].items, [{
     name: "Matcha Cookies", seller: "Ah Bakes (fictional) · Puchong, Selangor", terms: "RM28 per box of 10. Made to order.", product_id, artwork: "matcha",
   }]);
@@ -112,6 +130,7 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   const searchFile = await fileOf(searchResult);
   const originalImage = await picture(searchResult);
   snapshot.products[0].price_minor = 2700;
+  assert.equal((await call(next.choices[0].tool, next.choices[0].arguments)).structuredContent.status, "review_terms");
   await assert.rejects(client.readResource({ uri: searchFile }), /unavailable/i);
   const repriced = await call("get_product_details", { product_ids: [product_id] });
   assert.match(repriced.content[0].text, /RM27 per box/);
@@ -147,6 +166,7 @@ test("MCP client discovers the tools, sees withdrawal on the next call and recei
   await assert.rejects(client.readResource({ uri: budgetFile }), /unavailable/i);
   const withdrawn = await call("search_products", lookup);
   assert.deepEqual(withdrawn.structuredContent.products, []);
+  assert.equal(withdrawn.structuredContent.next_action, undefined);
   assert.equal(withdrawn.content.some(block => block.type === "image"), false);
   assert.equal((await call("get_product_details", { product_ids: [product_id] })).content.some(block => block.type === "image"), false);
   assert.equal((await call("check_product_budget", { product_id, quantity: 1, quantity_unit: "packs" })).content.some(block => block.type === "image"), false);

@@ -29,9 +29,9 @@
         "composerIcon": "./assets/icon-128.png",
         "logo": "./assets/icon-256.png",
         "defaultPrompt": [
+          "Find matcha cookies and show buttons to choose the product or check my budget here.",
           "Ada biskut bawah RM30 dekat Puchong?",
-          "I need 12 matcha cookies for RM50. What fits?",
-          "What can I get from Ah Bakes? Show me up to three choices."
+          "I need 12 matcha cookies for RM50. What fits?"
         ]
       }
     }
