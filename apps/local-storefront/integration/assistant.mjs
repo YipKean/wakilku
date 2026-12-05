@@ -18,6 +18,7 @@ const readProduct = async () => {
 };
 const initial = await readProduct();
 assert.ok(initial, "Start with the published fictional Matcha Cookies fixture");
+assert.equal(initial.name, "Matcha Cookies");
 const browser = await chromium.launch();
 try {
   for (const width of [360, 1280]) {
@@ -28,8 +29,10 @@ try {
     await page.addInitScript(() => localStorage.setItem("wk-language", "en-MY"));
     await page.goto(origin + "/owner/assistant");
     await expect(page.getByRole("heading", { name: "Seller assistant", exact: true })).toHaveCount(0);
-    await page.getByText("Local rehearsal code", { exact: true }).click();
-    await page.getByLabel("Operator code").fill(code);
+    const codeField = page.getByLabel("Operator code");
+    await codeField.waitFor({ state: "attached" });
+    if (!await codeField.isVisible()) await page.getByText("Local rehearsal code", { exact: true }).click();
+    await codeField.fill(code);
     await page.getByRole("button", { name: "Open workspace", exact: true }).click();
     const section = page.getByRole("region", { name: "Seller assistant", exact: true });
     await expect(section).toContainText(initial.name);
