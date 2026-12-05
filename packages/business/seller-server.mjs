@@ -13,6 +13,11 @@ import { readSourceObservation, readSourceDirectory } from './source-observation
 import { readPhoto } from './product-photo.mjs'
 import {businessProfile} from './business-profile.mjs'
 import { openSellerInbox } from '../seller-agent/enquiry-inbox.mjs'
+import {orderRequests} from './order-requests.mjs'
+import {resolveBuyerSession} from './buyer-session.mjs'
+import {readPublicDirectory} from './public-directory.mjs'
+import {liveSourceImports} from './live-source-import.mjs'
+import {sellerOnboarding} from './seller-onboarding.mjs'
 
 class RequestError extends Error {
   constructor(message,status=400) { super(message);this.status=status }
@@ -37,14 +42,17 @@ function status(error) {
     if(error.message==='jpeg_required') return 415
     if(error.message==='photo_too_large') return 413
     if(error.message==='photo_unavailable') return 409
-    if(['revision_conflict','idempotency_conflict','invalid_or_expired_approval','withdraw_before_publish','not_published'].includes(error.message)) return 409
+    if(['revision_conflict','idempotency_conflict','invalid_or_expired_approval','withdraw_before_publish','not_published','onboarding_not_claimed','onboarding_already_released','onboarding_import_required','onboarding_unreviewed_publication'].includes(error.message)) return 409
     return 400
   }
   return 500
 }
-export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',firebaseSessions,enquiryDbPath=process.env.WAKILKU_ENQUIRY_DB}) {
+export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',firebaseSessions,sourceReader,enquiryDbPath=process.env.WAKILKU_ENQUIRY_DB}) {
   const catalogue = new Catalogue(pool, catalogueApprovals)
   const profile=businessProfile(pool)
+  const orders=orderRequests(pool)
+  const onboarding=sellerOnboarding(pool)
+  const sourceImports=liveSourceImports(pool,sourceReader?{readUrl:sourceReader}:{})
   let inbox
   const server = createServer(async(req,res)=>{
     const requestId=randomUUID()
@@ -73,6 +81,47 @@ export function createSellerServer({pool,allowedOrigin='http://127.0.0.1:8790',f
         if(!id) return respond(200,inbox.list(context,before))
         const entry=handle?inbox.markHandled(context,id):inbox.read(context,id)
         return entry ? respond(200,entry) : respond(404,'not_found')
+      }
+      if(req.url==='/v1/public/businesses') {
+        if(req.method!=='GET') return respond(405,'method_not_allowed')
+        return respond(200,await readPublicDirectory(pool))
+      }
+      const sellerOrders=/^\/v1\/seller\/order-requests(?:\/([a-f0-9-]+))?$/.exec(req.url??'')
+      if(sellerOrders) {
+        if(req.method!=='GET') return respond(405,'method_not_allowed')
+        const context=await resolveSession(pool,req.headers.authorization,firebaseSessions)
+        return respond(200,sellerOrders[1]?await orders.read(context,sellerOrders[1]):await orders.list(context))
+      }
+      const buyerOrders=/^\/v1\/buyer\/businesses\/([a-f0-9-]+)\/order-requests$/.exec(req.url??'')
+      if(buyerOrders) {
+        if(req.method!=='POST') return respond(405,'method_not_allowed')
+        const context=await resolveBuyerSession(pool,req.headers.authorization)
+        return respond(200,await orders.create(context,buyerOrders[1],await json(req),req.headers['idempotency-key'],requestId))
+      }
+      const buyerReceipt=/^\/v1\/buyer\/order-requests\/([a-f0-9-]+)$/.exec(req.url??'')
+      if(buyerReceipt) {
+        if(req.method!=='GET') return respond(405,'method_not_allowed')
+        const context=await resolveBuyerSession(pool,req.headers.authorization)
+        return respond(200,await orders.read(context,buyerReceipt[1],'buyer'))
+      }
+      const sourceRoute=/^\/v1\/seller\/source-imports(?:\/([a-f0-9-]+)(\/select)?)?$/.exec(req.url??'')
+      if(sourceRoute) {
+        const [,id,selection]=sourceRoute
+        if(req.method!==(id&&!selection?'GET':'POST')) return respond(405,'method_not_allowed')
+        const context=await resolveSession(pool,req.headers.authorization,firebaseSessions)
+        if(!id) return respond(200,await sourceImports.create(context,await json(req)))
+        if(selection) return respond(200,await sourceImports.select(context,id,await json(req)))
+        return respond(200,await sourceImports.read(context,id))
+      }
+      const onboardingRoute=/^\/v1\/seller\/onboarding\/(claim|review|confirm)$/.exec(req.url??'')
+      if(onboardingRoute) {
+        const action=onboardingRoute[1]
+        if(req.method!=='POST'&&!(action==='claim'&&req.method==='GET')) return respond(405,'method_not_allowed')
+        const context=await resolveSession(pool,req.headers.authorization,firebaseSessions)
+        if(action==='claim') return respond(200,await onboarding.claim(context,req.method==='POST'?await json(req):undefined,req.method==='POST'))
+        const input=await json(req)
+        if(action==='review') return respond(200,await onboarding.review(context,input))
+        return respond(200,await onboarding.confirm(context,input,req.headers['idempotency-key'],requestId))
       }
       const profileRoute=/^\/v1\/seller\/business\/profile(?:\/(draft|review|confirm))?$/.exec(req.url??'')
       if(profileRoute) {

@@ -21,9 +21,10 @@ export async function importSample(catalogue, context, productId, body) {
   if (!candidate.priceSen || !candidate.unit) throw new DomainError('incomplete_snapshot')
   const source = { kind: 'curated_snapshot', snapshot_id: body.snapshot_id, url: body.source_url,
     sha256: createHash('sha256').update(html).digest('hex') }
-  const evidence = { ...source, fields: { name: candidate.name, price_minor: candidate.priceSen, unit: candidate.unit } }
+  const imported_fields=['name','price_minor','unit']
+  const retained_fields=['description','category','currency','quantity_per_unit','media','tags','availability']
+  const evidence = { ...source, fields: { name: candidate.name, price_minor: candidate.priceSen, unit: candidate.unit },imported_fields,retained_fields }
   const draft = await catalogue.importSnapshot(context, productId, body.draft_revision,
     { name: candidate.name.value, price_minor: candidate.priceSen.value, unit: candidate.unit.value }, evidence)
-  return { draft, source, imported_fields: ['name', 'price_minor', 'unit'], missing_fields: [],
-    retained_fields: ['description','category','currency','quantity_per_unit','media','tags','availability'] }
+  return { draft, source, imported_fields, missing_fields: draft.data.availability==='unknown'?['availability']:[],retained_fields }
 }

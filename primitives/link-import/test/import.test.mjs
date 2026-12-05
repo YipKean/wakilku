@@ -136,6 +136,7 @@ test('metadata and untrusted instructions cannot establish products or authority
       'products',
       'orderingDestinations',
       'socialDestinations',
+      'mapDestinations',
       'siteStructure',
       'missingFields',
       'warnings'
@@ -391,4 +392,27 @@ test('the default importer holds on a missing token, API failure or unsupported 
     () => Response.json({ success: true, data: { ...good, policy_version: 'unknown' } }),
     () => Response.json({ success: true, data: { ...good, reason_code: 'unavailable' } })
   ]) assert.deepEqual(await extractDraft(fixture, source), held)
+})
+
+test('private map/address evidence recognizes exact providers without inventing coordinates',async()=>{
+ const result=await clearedDraft(`<script type="application/ld+json">{"@type":"Store","name":"Shop","address":{"streetAddress":"Source street"},"hasMap":"https://maps.google.com/maps?q=shop"}</script><a href="https://maps.google.com.evil.example/maps">Map</a><a href="javascript:alert(1)">Map</a>`,source)
+ assert.equal(result.draft.mapDestinations.length,1)
+ assert.equal(result.draft.address.value,'Source street')
+ assert.equal(result.draft.mapDestinations[0].method,'json-ld')
+ assert.equal(result.draft.latitude,undefined)
+})
+
+test('opt-in product discovery is bounded and skips cart/query URLs',async t=>{
+ const calls=[]
+ t.mock.method(http,'get',(url,_opts,callback)=>{
+  calls.push(url.href)
+  const body=url.pathname==='/'?'<h1>Shop</h1><a href="/products/tea?add-to-cart=1">Product</a><a href="/products/tea">Tea</a><a href="https://other.example/products/other">Other</a>':
+   '<script type="application/ld+json">{"@type":"Product","name":"Tea","offers":{"@type":"Offer","price":"15.50","priceCurrency":"MYR"}}</script>'
+  process.nextTick(callback,Object.assign(Readable.from([Buffer.from(body)]),{statusCode:200,headers:{'content-type':'text/html'}}))
+  return new EventEmitter()
+ })
+ const result=await importUrl('http://example.com/',allow,{discoverProducts:true})
+ assert.deepEqual(calls,['http://example.com/','http://example.com/products/tea'])
+ assert.equal(result.draft.products[0].priceSen.value,1550)
+ assert.equal(result.draft.products[0].name.sourceUrl,'http://example.com/products/tea')
 })

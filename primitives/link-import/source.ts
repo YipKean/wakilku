@@ -10,6 +10,7 @@ export type Sourced<T> = {
 export type ProductCandidate = {
   name: Sourced<string>
   priceSen?: Sourced<number>
+  description?: Sourced<string>
   unit?: Sourced<string>
   image?: Sourced<string>
   availability?: Sourced<string>
@@ -18,6 +19,8 @@ export type Draft = {
   sourceUrl: string
   businessName?: Sourced<string>
   description?: Sourced<string>
+  address?: Sourced<string>
+  mapDestinations: Sourced<string>[]
   products: ProductCandidate[]
   orderingDestinations: Sourced<string>[]
   socialDestinations: Sourced<string>[]
@@ -49,6 +52,7 @@ export function publicUrl(raw: string, base?: URL): URL | undefined {
       !['http:', 'https:'].includes(url.protocol) ||
       url.username ||
       url.password ||
+      url.port ||
       !host.includes('.') ||
       /\.(?:localhost|local|internal|home|lan|home\.arpa)$/.test(host) ||
       (isIP(host) && !publicIPv4(host))
@@ -90,6 +94,7 @@ export function emptyDraft(url: URL): Draft {
   return {
     sourceUrl: url.href,
     products: [],
+    mapDestinations: [],
     orderingDestinations: [],
     socialDestinations: [],
     siteStructure: { sections: [], pages: [] },
@@ -132,4 +137,13 @@ export function linkOnly(url: URL): ImportResult | undefined {
     })
   collectGaps(draft)
   return { status: 'needs_input', reason: 'link_only', draft }
+}
+
+export function mapUrl(url: URL) {
+  return url.protocol === 'https:' && (
+    (['google.com','www.google.com','maps.google.com','google.com.my','www.google.com.my'].includes(url.hostname) && (url.hostname.startsWith('maps.') || /^\/maps(?:\/|$)/.test(url.pathname))) ||
+    (url.hostname === 'maps.app.goo.gl') ||
+    (url.hostname === 'maps.apple.com') ||
+    (['waze.com','www.waze.com'].includes(url.hostname) && /^\/(?:ul|live-map)(?:\/|$)/.test(url.pathname)) ||
+    (['bing.com','www.bing.com'].includes(url.hostname) && /^\/maps(?:\/|$)/.test(url.pathname)))
 }

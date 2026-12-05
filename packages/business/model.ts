@@ -12,7 +12,7 @@ export type Product = {
   status: 'draft' | 'pending_review' | 'published' | 'unpublished' | 'archived';
   revision: number; created_at: string; updated_at: string
 }
-const editableKeys = ['name','description','category','price_minor','currency','unit','quantity_per_unit','media','tags','availability'] as const
+export const editableKeys = ['name','description','category','price_minor','currency','unit','quantity_per_unit','media','tags','availability'] as const
 export type Editable = Pick<Product, typeof editableKeys[number]>
 export type Action = 'publish' | 'withdraw'
 export class DomainError extends Error {}
