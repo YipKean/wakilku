@@ -58,45 +58,8 @@ h1,h2,.big-type{font:400 6.35cqw/.96 var(--display);letter-spacing:-.08em}
 .units figcaption{border-top:1px solid #829285;padding-top:1.1cqw;margin-top:1.2cqw;display:flex;align-items:center;gap:1cqw}
 .units strong{font:400 3.8cqw/1 var(--display);color:var(--lime);letter-spacing:-.09em}
 .units figcaption span{font:500 1.5cqw/1.15 Arial;letter-spacing:-.035em}
-.film{background:var(--red)}
-.film .brand,.film .kicker,.film .page-number,.film .footer{z-index:1}
 .film-media{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#071c14}
-.film-cover{position:absolute;inset:0;background:#24503e;display:grid;grid-template-columns:59% 41%;align-items:center;padding:0 4.4cqw}
-.film-cover h2{font-size:8.2cqw;line-height:.92;color:var(--paper)}
-.film-cover button{justify-self:center;width:14cqw;height:14cqw;border-radius:100%;background:var(--ink);border:0;display:grid;place-items:center;box-shadow:0 0 0 1.4cqw var(--red),0 0 0 calc(1.4cqw + 1px) #69271f,0 0 0 3.1cqw var(--red),0 0 0 calc(3.1cqw + 1px) #69271f}
-.film-cover button svg{width:4.1cqw;fill:var(--lime);margin-left:.65cqw}
-.film.playing :is(.brand,.kicker,.page-number,.footer,.film-cover){display:none}
 .film-error{position:absolute;bottom:5cqw;left:4.4cqw;right:4.4cqw;background:var(--paper);color:var(--ink);padding:1cqw;font:500 1.3cqw/1.2 Arial;z-index:3}
-.buyer{background:#f9f0db}
-.buyer .prompt{position:absolute;left:4.4cqw;top:14.5cqw;width:41cqw}
-.buyer h2{font-size:4.25cqw;line-height:1.02}
-.buyer .prompt p{font:500 1.66cqw/1.25 Arial;letter-spacing:-.035em;margin-top:1.75cqw}
-.capture{position:absolute;right:4.4cqw;top:10cqw;width:46.8cqw;height:36.1cqw;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:1.15cqw}
-.capture-frame{width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
-.capture button.capture-frame{border:0;padding:0;background:transparent;cursor:zoom-in}
-.capture.expanded{inset:0;width:auto;height:auto;z-index:4;background:var(--paper);align-items:center;gap:.8cqw}
-.capture.expanded .capture-frame{width:90cqw;cursor:zoom-out}
-.capture.expanded img{width:89cqw;height:auto;max-height:49.5cqw}
-.capture.expanded figcaption{width:55cqw}
-.capture img{display:block;object-fit:contain;max-width:100%;max-height:32.5cqw;background:white;border-radius:.9cqw;box-shadow:0 .6cqw 2.1cqw #102e241c}
-.capture figcaption{display:flex;align-items:center;justify-content:space-between;gap:.9cqw;font:600 1.12cqw/1.16 var(--mono);text-transform:uppercase;letter-spacing:.08em}
-.capture figcaption button{border:1px solid #234b3b;border-radius:3cqw;background:transparent;padding:.5cqw .8cqw;font:600 1.06cqw/1 var(--mono);letter-spacing:.025em;white-space:nowrap}
-.capture figcaption button:hover{background:var(--ink);color:var(--paper)}
-.pilot{background:var(--lime)}
-.pilot h2{position:absolute;top:14.4cqw;left:4.4cqw;font-size:6.55cqw}
-.metrics{position:absolute;right:4.4cqw;left:56.4cqw;top:13.9cqw}
-.metric{border-top:.15cqw solid var(--ink);display:grid;grid-template-columns:4cqw 1fr;align-items:center;gap:1.1cqw;padding:1.6cqw 0 2.1cqw}
-.metric svg{width:3.2cqw;height:3.2cqw;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.metric h3{font:400 2.25cqw/1.04 var(--display);letter-spacing:-.065em}.metric p{font:400 1.39cqw/1.25 Arial;letter-spacing:-.02em;margin-top:.58cqw}
-.codex{background:var(--ink);color:var(--paper)}
-.codex h2{position:absolute;left:4.4cqw;top:15.15cqw;font-size:5.1cqw;line-height:.99}
-.codex h2 span{color:var(--lime)}
-.codex .sample{position:absolute;left:4.4cqw;top:34.1cqw;font:500 1.6cqw/1.25 Arial;letter-spacing:-.03em}
-.proof{position:absolute;right:4.4cqw;top:14.05cqw;width:40.4cqw;border-top:1px solid #789081}
-.proof-row{display:grid;grid-template-columns:3.9cqw 1fr;gap:1.2cqw;padding:1.75cqw 0;border-bottom:1px solid #789081}
-.proof-icon{font:500 2cqw/1 var(--mono);color:var(--lime)}
-.proof-row h3{font:400 2.15cqw/1.05 var(--display);letter-spacing:-.05em}
-.proof-row p{font:400 1.48cqw/1.24 Arial;letter-spacing:-.02em;margin-top:.58cqw;color:#e5e8d7}
 #tools{position:fixed;bottom:max(.55rem,env(safe-area-inset-bottom));right:.65rem;z-index:10;display:flex;align-items:center;gap:4px;opacity:.15;transition:opacity .15s}
 #tools:hover,#tools:focus-within,#tools.open{opacity:1}
 #tools button{border-radius:20px;border:1px solid #ffffff38;background:#163329;color:#fff3d8;min-width:34px;height:34px;padding:0 10px;font:600 14px/1 Arial}
@@ -117,38 +80,39 @@ dialog::backdrop{background:#0a2019c9}
 .notes-nav{padding:11px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid #cccab5}
 .notes-nav button{padding:7px 12px;background:var(--ink);border:0;border-radius:999px;color:#fff}.notes-nav button:disabled{opacity:.45}.notes-nav span{font:500 14px var(--mono)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(100%);white-space:nowrap;border:0}
-.market,.pilot,.codex{background:#f8f6ed;color:#153f39}
-.market .market-main h2,.market .market-main h2 span,.market .units strong,.codex h2 span,.proof-icon{color:#153f39}
-.market-main h2,.market-main h2 span,.units strong,.buyer h2,.pilot h2,.metric h3,.codex h2,.proof-row h3{font-family:Arial,Helvetica,sans-serif;font-weight:750;letter-spacing:-.066em}
-.market-main h2{font-size:7.75cqw}.market-main h2 span{font-size:3.4cqw}
-.waffle i{background:#d1d9cd}.waffle i.full{background:#246656}.waffle i.partial{background:linear-gradient(to right,#246656 40%,#d1d9cd 40%)}
-.market a,.codex a{color:#245749}.units figcaption{border-color:#a6b0a3}
-:is(.market,.buyer,.pilot,.codex) :is(.kicker,.footer,.capture figcaption,.capture figcaption button){font-family:Arial,Helvetica,sans-serif}
-:is(.market,.buyer,.pilot,.codex) .kicker{font-size:.98cqw;letter-spacing:.1em}
-:is(.market,.buyer,.pilot,.codex) .footer{font-size:1.02cqw;letter-spacing:0}
-.buyer{background:#f8f6ed}.buyer h2{font-size:4.65cqw}
-.capture figcaption{font-size:.86cqw}.capture figcaption button{font-size:.9cqw}
-.codex h2{font-size:5.6cqw}.proof-row p{color:#375549}.proof,.proof-row{border-color:#a2afa2}
 @media (max-width:600px){#tools{opacity:.8}.notes-head{padding:13px 17px}.notes-head strong{font-size:20px}#notes-body{padding:6px 17px 15px;font-size:15px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{@page{size:landscape;margin:0}body,#room,#stage{background:white;display:block!important;height:auto;width:100%;overflow:visible}#stage{aspect-ratio:auto}.slide,.slide[hidden]{display:block!important;position:relative;width:100%;height:auto;aspect-ratio:16/9;break-after:page;print-color-adjust:exact}.slide:last-of-type{break-after:auto}#tools,dialog{display:none!important}}
 
-.roles{background:#f7efdb}.roles h2,.budget h2{position:absolute;left:4.4cqw;top:10.2cqw;font-size:4.45cqw;line-height:1.04}
-.roles .lanes{position:absolute;left:4.4cqw;right:4.4cqw;top:24cqw;display:grid;grid-template-columns:repeat(3,1fr);gap:2.4cqw}
-.lane{padding-top:1.25cqw;border-top:.34cqw solid #216448}.lane:last-child{border-color:#3a5a8f}.lane h3{font:400 2.4cqw/1.1 var(--display);letter-spacing:-.06em}.lane p{margin-top:1cqw;font:500 1.72cqw/1.3 Arial}
-.budget{background:#163d32;color:#fff6de}.budget .sum{position:absolute;left:4.4cqw;top:23.8cqw}.sum strong{display:block;color:var(--lime);font:400 7.2cqw/1 var(--display);letter-spacing:-.08em}.sum p{font-size:1.9cqw;margin-top:1cqw;line-height:1.26}.budget figure{position:absolute;right:4.4cqw;top:25cqw;width:43cqw}.budget img{display:block;width:100%;border-radius:.65cqw}.budget figcaption{margin-top:.8cqw;font:500 1.25cqw var(--mono)}
 
-.feature{background:#f8f5eb;color:#163f35}.feature h2{position:absolute;left:4.4cqw;top:9.2cqw;font:400 4.15cqw/1.04 var(--display);letter-spacing:-.065em}
-.storybody{position:absolute;inset:19cqw 4.4cqw 7cqw;display:flex;align-items:center;gap:2.5cqw}
-.storybody>*{min-width:0}.storybody b,.storybody strong{font-weight:720}
-.mock{flex:1;align-self:stretch;background:white;border:1px solid #bdcabd;border-radius:1.15cqw;overflow:hidden}
-.mock header{background:#184837;color:white;font:bold 1.6cqw Arial;padding:1.15cqw 1.4cqw}.mock.customer header{background:#335b78}
-.bubble{width:fit-content;max-width:92%;margin:1.3cqw;padding:1.05cqw 1.25cqw;background:#eff1e8;border-radius:1cqw 1cqw 1cqw .15cqw;font:500 1.62cqw/1.21 Arial}.bubble.mine{background:#d8ecc6;margin-left:auto;border-radius:1cqw 1cqw .15cqw 1cqw}
-.mock small{display:block;margin:0 1.4cqw;color:#45614f;font:600 1.14cqw Arial}.arrow{color:#b04b2f;font-size:3.4cqw}
-.workitem{flex:1;align-self:stretch;padding:1.4cqw;border-top:.35cqw solid #748f79;background:#efede1}.workitem b{display:block;font:400 2.65cqw/1.1 var(--display);letter-spacing:-.06em}.workitem p{margin-top:1cqw;font:500 1.75cqw/1.3 Arial}.workitem .example{color:#2a6248;font:italic 1.65cqw/1.25 Georgia;margin-top:1.7cqw}
-.setupcopy{width:51cqw}.setupcopy p{font-size:1.8cqw;line-height:1.25;margin:1.2cqw 0}.setupcopy b{color:#23614e}.shopshot{height:35cqw;width:25cqw;object-fit:cover;object-position:top;border:.18cqw solid #285640;border-radius:1.3cqw;background:white}.feature .footer{right:5cqw;font-family:Arial;line-height:1.25;font-size:1.22cqw;letter-spacing:0}
-.routes{flex:1;display:grid;gap:.9cqw}.route{display:grid;grid-template-columns:1fr 5% 1.2fr;align-items:center;background:#e6ebde;padding:1.15cqw 1.6cqw;font:500 1.64cqw/1.2 Arial}.route small{display:block;font-size:1.21cqw;margin-top:.35cqw;color:#405c4e}.route b{font-size:1.95cqw}
-.memory{background:#163e33;color:#fff6df}.memory .mock{color:#163e33}.memory .arrow{color:#d6ee79}.memory .kicker{color:#d8ef80}
+.open-copy{max-width:50cqw}
+.open-copy h1{font-size:5.15cqw}
+.market-main{top:12cqw}
+.market-main h2{font-size:8.6cqw}
+.market-main p{max-width:46cqw}
+.statement{background:var(--lime)}
+.statement-copy{position:absolute;left:4.4cqw;right:4.4cqw;top:15cqw}
+.statement-copy h2{font-size:6.9cqw;line-height:1}
+.statement-copy p{max-width:58cqw;margin-top:2.2cqw;font:500 2.05cqw/1.25 Arial}
+.closing{background:var(--ink);color:var(--paper)}
+.closing-copy{position:absolute;inset:0 4.4cqw;display:grid;align-content:center}
+.closing-copy h2{max-width:90cqw;font-size:6.2cqw;line-height:1.05}
+.closing-copy em{color:var(--lime);font-style:normal}
+.film{background:#071c14}
+.qa{background:var(--paper)}
+.qa h2{position:absolute;left:4.4cqw;top:50%;transform:translateY(-50%);font-size:17cqw}
+
+/* Keep the portrait recording at its original aspect ratio on the stage. */
+#telegram-recording{background:linear-gradient(90deg,#103a30 0 57%,#f4e8c9 57%);color:var(--paper)}
+#telegram-recording::before{content:"";position:absolute;inset:0 0 0 57%;background:repeating-radial-gradient(ellipse at 98% 83%,transparent 0 2.6cqw,#a98e5f38 2.65cqw 2.72cqw,transparent 2.77cqw 3.55cqw)}
+#telegram-recording .film-media{inset:3% auto auto 66.1%;height:94%;width:auto;aspect-ratio:1080/2316;border-radius:1cqw;outline:.3cqw solid #0a201b;box-shadow:.75cqw 1.1cqw 2cqw #533f292e}
+#telegram-recording video:focus-visible{outline-color:var(--lime)}
+.telegram-story{position:absolute;left:4.4cqw;top:17cqw;width:50cqw}
+.telegram-story small{display:block;margin-bottom:1.4cqw;font:600 1.45cqw var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--lime)}
+.telegram-story h3{max-width:48cqw;font:400 5.6cqw/.99 var(--display);letter-spacing:-.065em}
+.telegram-story p{max-width:43cqw;margin-top:1.6cqw;font:400 2.05cqw/1.25 Arial,sans-serif}
+#telegram-recording .track{position:absolute;bottom:5cqw;left:4.4cqw;width:46cqw;height:.25cqw;background:#668173}
+#telegram-recording .track span{display:block;height:100%;background:var(--lime);transform:scaleX(0);transform-origin:left}
 </style>
 </head>
 <body>
@@ -157,7 +121,7 @@ dialog::backdrop{background:#0a2019c9}
 <div id="stage">
 <section id="problem" class="slide opening" aria-labelledby="problem-title" data-title="The interruption" data-time="0:00–0:25">
   <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div>
-  <div class="open-copy"><h1 id="problem-title">Her shop is online.<br>She still runs it<br><em>chat by chat.</em></h1><p>Kak Siti is packing sambal. A buyer asks about delivery.<br>Her shop page has the menu. Only Siti knows the route.<br>The buyer waits until she puts the parcel down.</p></div>
+  <div class="open-copy"><h1 id="problem-title">Every repeat<br>question stops<br><em>the packing.</em></h1><p>Kak Siti puts down a parcel to answer a delivery question. The next buyer asks the same thing in another chat.</p></div>
   <div class="counter">
     <div class="package" aria-hidden="true"><div class="parcel-label"><b>DAPUR SITI</b><i>Sambal</i><span>BILIS</span></div></div>
     <div class="phone" aria-label="Illustrative chat on Kak Siti’s phone"><div class="phone-status" aria-hidden="true">9:41<i class="island"></i>▮▮▮ ▰</div><div class="phone-top"><b class="back" aria-hidden="true">‹</b><i class="avatar" aria-hidden="true">H</i>Hana</div><div class="phone-date">Today</div><div class="phone-message" lang="ms">Kak, Jumaat boleh hantar ke Subang?<span>9:41</span></div><div class="phone-compose" aria-hidden="true"></div></div>
@@ -167,62 +131,87 @@ dialog::backdrop{background:#0a2019c9}
 </section>
 <section id="market" class="slide market" hidden aria-labelledby="market-title" data-title="Why Malaysia" data-time="0:25–0:50">
   <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Malaysia · 2025</div>
-  <div class="market-main"><h2 id="market-title">1.29 million<span>micro, small and<br>medium businesses</span></h2><p>MSMEs made up 96.2% of Malaysian establishments. KRI found that digital tools reached sales and marketing more readily than day-to-day operations.</p></div>
+  <div class="market-main"><h2 id="market-title">1.29 million<span>micro, small and<br>medium businesses</span></h2><p>They accounted for 96.2% of Malaysian establishments in 2025. WakilKu starts with sellers who handle the inbox and pack the orders themselves.</p></div>
   <figure class="units"><div class="waffle" aria-hidden="true"></div><figcaption><strong>77.4%</strong><span>of these businesses were<br>microenterprises.</span></figcaption></figure>
   <div class="print-line"></div><p class="footer">Figures · <a href="https://smecorp.gov.my/index.php/en/policies/2020-02-11-08-01-24/profile-and-importance-to-the-economy" target="_blank" rel="noopener">SME Corp. Malaysia / DOSM</a>　 Digital adoption · <a href="https://www.krinstitute.org/publications/from-survival-to-scale-digital-empowerment-for-malaysias-micro-and-small-enterprises" target="_blank" rel="noopener">KRI / MDEC, May 2026</a></p>
   <template class="speaker"><h3>Say</h3><p>Malaysia had 1.29 million micro, small and medium businesses in 2025. More than three quarters of those were microenterprises. KRI and MDEC found that small firms use digital tools for sales and marketing more than for work behind the counter.</p><p>We’re starting with home sellers who answer buyers themselves. Can a buyer get the right answer while the seller keeps packing?</p><h3>Source details</h3><p>SME Corp. Malaysia and DOSM report 1,292,580 MSMEs, including 1,000,876 microenterprises. The 100-cell graphic shows the microenterprise share of MSMEs. Home sellers are a proposed starting audience. <a href="https://smecorp.gov.my/index.php/en/policies/2020-02-11-08-01-24/profile-and-importance-to-the-economy" target="_blank" rel="noopener">MSME profile</a> · <a href="https://www.krinstitute.org/publications/from-survival-to-scale-digital-empowerment-for-malaysias-micro-and-small-enterprises" target="_blank" rel="noopener">From Survival to Scale</a></p></template>
 </section>
-<section id="gap" class="slide feature " hidden aria-labelledby="gap-title" data-title="One owner does three jobs." data-time="0:50–0:57"><div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">The work behind a digital shop</div><h2 id="gap-title">One owner does three jobs.</h2><div class="storybody"><div class="workitem"><b>Maintain the menu</b><p>Learn the storefront tools and update prices, pack sizes and availability.</p><p class="example">“Which listing is current?”</p></div><div class="workitem"><b>Work the inbox</b><p>Switch chats, translate the question and type the same answer again.</p><p class="example">“Friday delivery to Subang?”</p></div><div class="workitem"><b>Fulfil the order</b><p>Put down the phone and get back to cooking, packing and delivery.</p><p class="example">“Where was I?”</p></div></div><div class="print-line"></div><p class="footer">WakilKu starts with the menu the seller already has and the answers she already gives.</p><template class="speaker"><h3>Presenter cue</h3><p>The skill gap is maintaining a digital shop. The time gap is doing that work while fulfilling orders. The film follows one approved pack and price through the seller and buyer tools.</p></template></section>
-<section id="film" class="slide film" hidden aria-labelledby="film-title" data-title="Did the order come through?" data-time="0:57–1:27">
-  <video id="movie" class="film-media" playsinline controls preload="metadata" aria-label="Animated Ah Bakes order story" src="media/wakilku-order-motion.mp4"><track kind="captions" src="media/wakilku-order-demo.en.vtt" srclang="en" label="English"></video>
-  <div class="film-cover"><h2 id="film-title">Did the order<br>come through?</h2><button id="play" type="button" aria-label="Play the 30-second Ah Bakes order film with sound"><svg aria-hidden="true" viewBox="0 0 50 60"><path d="M4 3q0-3 3-1l40 25q4 3 0 6L7 58q-3 2-3-1z"/></svg></button></div>
-  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">One buyer order request · 30 sec</div>
-  <p class="footer">Local rehearsal · simulated Telegram</p><p id="film-error" role="alert" class="film-error" hidden>This device couldn’t play the film. A buyer requests one RM28 box. The seller checks the matching receipt using /orders.</p>
-  <template class="speaker"><h3>Play</h3><p>Press P and give the film all 30 seconds. The illustrated baker sets up Ah Bakes, publishes from Telegram and finds the buyer’s matching receipt. The submission and receipt use the local storefront API. Telegram transport is simulated and the order report uses a demo adapter. The voices are synthetic.</p><h3>If the film fails</h3><p>Show the recorded buyer receipt and the matching private seller report. Both identify one request for one RM28 box.</p></template>
+<section id="solution" class="slide statement" hidden aria-labelledby="solution-title" data-title="How WakilKu works" data-time="Introduce the solution">
+  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div>
+  <div class="kicker label">Our solution</div>
+  <div class="statement-copy"><h2 id="solution-title">Let the shop answer<br>in Siti’s words.</h2>
+    <p>Siti decides what her shop can promise. WakilKu uses the details she approves to answer buyers. Watch what happens when the next customer asks about Subang.</p></div>
+  <template class="speaker"><h3>Presenter cue</h3><p>In this concept film, Siti confirms one delivery rule in Malay. Listen for what the next buyer hears in English.</p></template>
 </section>
-<section id="roles" class="slide feature " hidden aria-labelledby="roles-title" data-title="Turn an existing menu into a shop." data-time="1:27–1:55"><div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Seller setup · local storefront capture</div><h2 id="roles-title">Turn an existing menu into a shop.</h2><div class="storybody"><div class="setupcopy"><p><b>1　Paste the shop link.</b><br>The private seller assistant prepares a draft.</p><p><b>2　Check the price and pack.</b><br>The owner reviews RM28 for a box of ten.</p><p><b>3　Confirm and publish.</b><br>Buyers can now see the approved listing.</p></div><span class="arrow" aria-hidden="true">→</span><img class="shopshot" src="media/ah-bakes-storefront.png" alt="Ah Bakes public storefront, showing the approved Matcha Cookies price and pack size"></div><div class="print-line"></div><p class="footer">Right: public Ah Bakes rehearsal storefront. Proposed chat setup shown in the walkthrough.</p><template class="speaker"><h3>Presenter cue</h3><p>Use Lavaa as an example of a real source. Switch to the separate, signed-in Ah Bakes fixture to show private review and the approved public result.</p></template></section>
-<section id="remember" class="slide feature memory" hidden aria-labelledby="remember-title" data-title="Siti says it once. Her shop remembers." data-time="1:55–2:23"><div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Saturday delivery · concept mockup</div><h2 id="remember-title">Siti says it once. Her shop remembers.</h2><div class="storybody"><div class="mock "><header>Siti · private seller chat</header><div class="bubble mine">“Subang? Sabtu je.”</div><div class="bubble ">Save this for Subang deliveries?<br><b>Saturdays only.</b></div><div class="bubble mine">Yes, save it.</div><small></small></div><span class="arrow" aria-hidden="true">→</span><div class="mock customer"><header>Mei · customer chat</header><div class="bubble mine">Can you deliver to Subang on Friday?</div><div class="bubble ">For Subang, we deliver on <b>Saturdays only.</b></div><small>Automatic reply from Siti’s approved rule.</small></div></div><div class="print-line"></div><p class="footer">The saved rule belongs to Siti’s shop and Subang. A new delivery area needs its own answer.</p><template class="speaker"><h3>Presenter cue</h3><p>The owner confirms the locality and weekday before the assistant may reuse them. Malay in, English out, same meaning. Siti can be away from her phone. This separate mockup illustrates the proposed multilingual reply.</p></template></section>
-<section id="routes" class="slide feature " hidden aria-labelledby="routes-title" data-title="Let buyers start where they already are." data-time="2:23–2:45"><div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Customer entry points · proposed channel map</div><h2 id="routes-title">Let buyers start where they already are.</h2><div class="storybody"><div class="routes"><div class="route"><div><b>Message the shop</b><small>Instagram · WhatsApp · Telegram</small></div><span>→</span><div>Customer-facing shop bot<small>Answers from this shop’s approved details.</small></div></div><div class="route"><div><b>Tap a bio link</b><small>Instagram profile · Linktree</small></div><span>→</span><div>Public storefront → Shop in ChatGPT<small>The buyer starts with a specific shop.</small></div></div><div class="route"><div><b>Ask a buyer assistant</b><small>ChatGPT · proposed Telegram buyer bot</small></div><span>→</span><div>Search approved offers<small>The buyer starts with a need and finds matching shops.</small></div></div></div></div><div class="print-line"></div><p class="footer">ChatGPT discovery has signed-in rehearsal evidence. The full set of social-channel routes is proposed.</p><template class="speaker"><h3>Presenter cue</h3><p>The private seller bot manages the shop. The public shop bot speaks for one shop. The buyer assistant works for the customer across shops. Demonstrate the third path next.</p></template></section>
-
-<section id="buyer" class="slide buyer" hidden aria-labelledby="buyer-title" data-title="Buyer demo" data-time="2:45–3:25">
-  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Buyer demo · fictional catalogue</div>
-  <div class="prompt"><h2 id="buyer-title" lang="ms">“Cari biskut<br>dekat Puchong<br>bawah RM30.”</h2><p>The shop sells ten cookies for RM28. Withdraw the listing, then repeat the search.</p></div>
-  <figure class="capture"><button type="button" class="capture-frame" id="enlarge" aria-label="Enlarge product card" aria-pressed="false" title="Enlarge product card"><img id="product-shot" src="media/buyer-result.png" alt="Local WakilKu search returning Ah Bakes Matcha Cookies at RM28 for a box of ten, made to order."></button><figcaption><span id="capture-label">Local rehearsal · published</span><button type="button" id="swap">Show withdrawal</button></figcaption></figure>
-  <div class="print-line"></div><p class="footer">ChatGPT dot × WakilKu</p>
-  <template class="speaker"><h3>2:45–3:25 · show customer discovery</h3><p>In the signed-in seller workspace, open Improve storefront, review the private draft, then open View public shop. In the presentation dot, ask “Find matcha cookies.” Choose the product and point to RM28 for ten.</p><p>Show the seller’s Buyer enquiries dashboard only after rehearsing a consented request with the local receiver on this laptop. An inbox receipt records the request. Checkout and payment are pending.</p><h3>If the live path stalls</h3><p>Return to this slide. Enlarge the saved product card and click Show withdrawal for the second local rehearsal capture. Use the <a href="deck-brief.md" target="_blank">operator cue sheet</a> for the verified local rehearsal and seller fallback.</p></template>
+<section id="film" class="slide film" hidden aria-labelledby="film-title" data-title="Kak Siti’s delivery rule" data-time="Kak Siti · concept film · 22 sec">
+  <h2 id="film-title" class="sr-only">Kak Siti’s delivery rule</h2>
+  <video class="film-media" controls playsinline preload="metadata" hidden src="media/wakilku-social-cut.mp4" aria-label="Kak Siti’s delivery rule"></video>
+  <p class="film-error" role="alert" hidden>Playback unavailable. Siti confirms Saturday deliveries to Subang.</p>
+  <template class="speaker"><h3>Presenter cue</h3><p>Let the staged film run. “Sabtu je” means “Saturdays only.” Next, move from Siti’s story to a storefront walkthrough.</p></template>
 </section>
-<section id="pickup" class="slide feature " hidden aria-labelledby="pickup-title" data-title="What if the shop hasn’t answered yet?" data-time="3:25–3:55"><div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Pickup enquiry · proposed conversation</div><h2 id="pickup-title">What if the shop hasn’t answered yet?</h2><div class="storybody"><div class="mock "><header>Mei · buyer assistant</header><div class="bubble mine">Can I collect on Saturday?</div><div class="bubble ">Ask Ah Bakes?</div><div class="bubble mine">Yes, ask them.</div><small></small></div><span class="arrow" aria-hidden="true">→</span><div class="mock "><header>Ah Bakes · shop bot</header><div class="bubble ">Pickup time is missing. Ask the owner privately.</div><div class="bubble mine">Saturday after 10am works.</div><small>Owner’s illustrative reply.</small></div><span class="arrow" aria-hidden="true">→</span><div class="mock customer"><header>Back in Mei’s chat</header><div class="bubble ">The owner says you can collect on <b>Saturday after 10am.</b></div><small>Same conversation.</small></div></div><div class="print-line"></div><p class="footer">Verified locally: a consented enquiry reaches the shop inbox. The owner reply back to Mei is proposed.</p><template class="speaker"><h3>Presenter cue</h3><p>Zhi Heng operates the buyer assistant, Kean the receiving shop bot; Yi Hong verifies the intended shop binding. Rehearse the local receipt before showing the inbox. Pickup is separate from Siti’s Subang delivery rule.</p></template></section>
-<section id="budget" class="slide budget" hidden aria-labelledby="budget-title" data-title="A decision the buyer can make" data-time="3:55–4:15">
-<div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Buyer value · local demo result</div>
-<h2 id="budget-title">“I need 12 cookies.<br>Is RM50 enough?”</h2>
-<div class="sum"><strong>RM6 over.</strong><p>One box has ten. Twelve cookies means<br>buying two boxes for RM56 before delivery.</p></div>
-<figure><img src="media/buyer-budget.jpg" alt="Ah Bakes buyer budget result showing two boxes, twenty cookies and RM56 before delivery"><figcaption>Actual buyer tool output · fictional Ah Bakes listing</figcaption></figure>
-<div class="print-line"></div><p class="footer">The buyer can change their budget or keep looking, before contacting the seller.</p>
-<template class="speaker"><h3>Let the number land</h3><p>RM28 sounds comfortably under RM50 until you ask how many people one box feeds. The buyer gives their assistant the number of people and the budget. It uses the confirmed selling unit and calculates the whole-box cost. This rehearsal shows a purchase decision, with delivery and payment still separate.</p></template></section>
-<section id="pilot" class="slide feature " hidden aria-labelledby="pilot-title" data-title="What can a shop do while its owner is away?" data-time="4:15–5:00"><div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Direction 02 · AI-Native Products &amp; Operations</div><h2 id="pilot-title">What can a shop do while its owner is away?</h2><div class="storybody"><div class="routes"><div class="route"><div><b>Set up a shop</b><small>Previously: enter the same menu again.</small></div><span>→</span><div>Review a draft from an existing link.<small>The owner decides what goes public.</small></div></div><div class="route"><div><b>Answer in another language</b><small>Previously: wait for Siti to translate and reply.</small></div><span>→</span><div>Reuse the approved Saturday rule in English.<small>Proposed auto-reply. Missing details go back to the owner.</small></div></div><div class="route"><div><b>Help a buyer decide</b><small>Previously: compare packs and do the maths.</small></div><span>→</span><div>Ask “Is RM50 enough?” in their own assistant.<small>Local result: two boxes cost RM56 before delivery.</small></div></div></div></div><div class="print-line"></div><p class="footer">Pilot with one consenting seller: check reply accuracy and count owner interruptions per ten enquiries. Time savings remain unmeasured.</p><template class="speaker"><h3>Presenter cue</h3><p>AI handles everyday wording and translation, while software checks published terms and calculates money. We can demonstrate the budget decision now. The pilot tests whether approved replies reduce interruptions when the owner is busy.</p></template></section>
-
-<section id="codex" class="slide codex" hidden aria-labelledby="codex-title" data-title="What Codex did" data-time="5:00–6:00 · Q&amp;A 6:00–8:00">
-  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div><div class="kicker label">Build evidence</div>
-  <h2 id="codex-title">Codex built<br><span>the test shop.</span></h2><p class="sample">Repeatable SQLite fixture, price checks<br>and withdrawal replay.</p>
-  <div class="proof"><div class="proof-row"><div class="proof-icon" aria-hidden="true">✓</div><div><h3>RM28 · published</h3><p>The buyer sees the approved price for a box of ten.</p></div></div><div class="proof-row"><div class="proof-icon" aria-hidden="true">…</div><div><h3>RM30 · proposed</h3><p>The new price stays in the private import proposal.</p></div></div><div class="proof-row"><div class="proof-icon" aria-hidden="true">↺</div><div><h3>Withdraw and replay</h3><p>The listing disappears on the next read. Two fresh builds reproduce the same data.</p></div></div></div>
-  <div class="print-line"></div><p class="footer">Evidence · <a href="../primitives/link-import/sample-db/seed.sql" target="_blank">SQLite fixture</a>　 <a href="../primitives/link-import/sample-db/verify.py" target="_blank">Price and withdrawal checks</a></p>
-  <template class="speaker"><h3>5:00–6:00 · show the work</h3><p>Our team used Codex to build a small, reproducible SQLite shop. Its published price is RM28 for ten cookies. The next import proposes RM30. The public catalogue still shows RM28. Codex built the seed and a verifier that checks both amounts, withdrawal and two identical rebuilds. Open the seed or run <code>python3 primitives/link-import/sample-db/verify.py</code> from the repo root. The fixture is in commit <code>d5c6989</code> and sits separately from the buyer plugin’s catalogue.</p><p>Codex also rehearsed the buyer MCP calls, captured the results and authored the Remotion film. The local test checks withdrawal on the next read. Reconfirm the presenting dot connection on the stage laptop.</p><p>Close with the result: “If the seller takes her cookies off the shelf, her customer’s AI should stop recommending them. That’s the part you can check today.”</p><h3>6:00–8:00 · questions</h3><ul><li><b>Why this approach?</b> The buyer keeps their assistant and the seller keeps their shop. WakilKu supplies current shop facts and honours withdrawal.</li><li><b>What can the buyer do?</b> Search, compare, read shop terms and request a simulated contact. Orders and payment verification are planned.</li><li><b>What about voice and delivery?</b> The film illustrates seller voice and rule reuse. End-to-end social-channel and production catalogue integration still need proof.</li><li><b>Who benefits, and by how much?</b> Our initial audience is home sellers who handle questions while they fulfil orders. The proposed pilot measures answer accuracy and interruptions.</li></ul><p><a href="../video/src/PhoneFilm.tsx" target="_blank">Composition</a> · <a href="../packages/buyer-agent/plugin.test.mjs" target="_blank">HTTP test</a> · <a href="../proposal/ACCEPTANCE.md" target="_blank">Integration acceptance criteria</a></p></template>
+<section id="storefront" class="slide film" hidden aria-labelledby="storefront-title" data-title="Storefront walkthrough" data-time="Storefront · 15 sec">
+  <h2 id="storefront-title" class="sr-only">Storefront walkthrough</h2>
+  <video class="film-media" controls playsinline preload="metadata" hidden src="media/storefront-onboarding-15s.mp4" aria-label="Storefront walkthrough"></video>
+  <p class="film-error" role="alert" hidden>Playback unavailable. The storefront gives buyers a way to ask about the shop in ChatGPT.</p>
+  <template class="speaker"><h3>Presenter cue</h3><p>When the buyer taps “Ask in ChatGPT,” advance to the buyer recording.</p></template>
+</section>
+<section id="buyer" class="slide film" hidden aria-labelledby="buyer-title" data-title="Buyer demo" data-time="Buyer demo · 20 sec">
+  <h2 id="buyer-title" class="sr-only">Buyer demo</h2>
+  <video class="film-media" controls playsinline preload="metadata" hidden src="media/wakilku-buyer-demo-20s.mp4" aria-label="Buyer demo"></video>
+  <p class="film-error" role="alert" hidden>Playback unavailable. The buyer searches for cookies and asks about pickup.</p>
+  <template class="speaker"><h3>Presenter cue</h3><p>Follow the search through to the pickup enquiry, then move to the seller side.</p></template>
+</section>
+<section id="seller-bot" class="slide film" hidden aria-labelledby="seller-bot-title" data-title="Telegram seller bot" data-time="Seller demo · 15 sec">
+  <h2 id="seller-bot-title" class="sr-only">The seller publishes a listing in Telegram</h2>
+  <video class="film-media" controls playsinline preload="metadata" hidden src="media/telegram-seller-15s.mp4" aria-label="The seller reviews a private draft and publishes matcha cookies in Telegram"></video>
+  <p class="film-error" role="alert" hidden>Playback unavailable. The seller reviews the price and pack size, then confirms publication in Telegram.</p>
+  <template class="speaker"><h3>Presenter cue</h3><p>Here is how the listing got there. The seller reviews RM28 for a box of ten matcha cookies, then confirms publication in Telegram. Advance to the Telegram screen recording when the published listing appears.</p></template>
+</section>
+<section id="telegram-recording" class="slide film" hidden aria-labelledby="telegram-recording-title" data-title="Telegram screen recording" data-time="Telegram recording · 43 sec">
+  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div>
+  <div class="telegram-story">
+    <div data-start="0"><small>Seller bot</small><h3>Open the seller chat.</h3><p>Start WakilKu in Telegram and switch on online mode.</p></div>
+    <div data-start="7.5" hidden><small>Product name</small><h3>Choco cookie</h3><p>The seller starts a draft by typing the product name.</p></div>
+    <div data-start="15.3" hidden><small>Price and pack</small><h3>RM20 per bag</h3><p>The bot asks what a bag costs and how many cookies it holds.</p></div>
+    <div data-start="26.5" hidden><small>Draft review</small><h3>20 cookies in a bag</h3><p>The seller checks the draft and confirms the details.</p></div>
+    <div data-start="36.8" hidden><small>Publication</small><h3>Publish the listing.</h3><p>The seller reviews the terms in Telegram and taps “Publish this listing.”</p></div>
+  </div>
+  <div class="track" aria-hidden="true"><span></span></div>
+  <h2 id="telegram-recording-title" class="sr-only">Telegram screen recording</h2>
+  <video class="film-media" controls playsinline preload="metadata" hidden src="media/Screen_Recording_20261205_161810_Telegram.mp4" aria-label="Telegram phone screen recording"></video>
+  <p class="film-error" role="alert" hidden>Playback unavailable. Advance to the order film.</p>
+  <template class="speaker"><h3>Presenter cue</h3><p>Let the Telegram recording play, then advance to the order film.</p></template>
+</section>
+<section id="order-motion" class="slide film" hidden aria-labelledby="order-motion-title" data-title="Did the order come through?" data-time="Order motion film · 30 sec">
+  <h2 id="order-motion-title" class="sr-only">Did the order come through?</h2>
+  <video class="film-media" controls playsinline preload="metadata" hidden src="media/wakilku-order-motion.mp4" aria-label="WakilKu order motion film">
+    <track kind="captions" srclang="en" label="English" src="data:text/vtt;base64,V0VCVlRUCgowMDowMDowMC4xMzAgLS0+IDAwOjAwOjAzLjk1MApJJ20gcGFja2luZyBjb29raWVzLgpEaWQgdGhhdCBvcmRlciBjb21lIHRocm91Z2g/CgowMDowMDowNC4yNTAgLS0+IDAwOjAwOjA2LjEwMApTZXQgdXAgQWggQmFrZXMuCgowMDowMDowNi4xMDAgLS0+IDAwOjAwOjA5LjMwMApUZW4gbWF0Y2hhIGNvb2tpZXMgcGVyIGJveCwgUk0yOC4KCjAwOjAwOjA5LjU1MCAtLT4gMDA6MDA6MTEuNzUwCkluIFRlbGVncmFtLCB0eXBlIC9wdWJsaXNoLgoKMDA6MDA6MTEuNzUwIC0tPiAwMDowMDoxNC4zNTAKUmV2aWV3IHRoZSBsaXN0aW5nIGFuZCB0YXAgUHVibGlzaC4KCjAwOjAwOjE0LjYxMCAtLT4gMDA6MDA6MTcuMjUwCkknbGwgdGFrZSBvbmUgYm94LiBJIG9wZW4gdGhlIHNob3AsCgowMDowMDoxNy4yNTAgLS0+IDAwOjAwOjIxLjQ1MApyZXZpZXcgdGhlIHRvdGFsLCBhbmQgc2VuZCBteSBvcmRlciByZXF1ZXN0LgoKMDA6MDA6MjEuNzUwIC0tPiAwMDowMDoyNS4wNTAKSW4gdGhlIHNlbGxlcidzIHByaXZhdGUgVGVsZWdyYW0gY2hhdCwKdHlwZSAvb3JkZXJzLgoKMDA6MDA6MjUuMDUwIC0tPiAwMDowMDoyOS44NTAKTWF0Y2ggdGhlIHJlZmVyZW5jZS4gT25lIGJveCwgUk0yOC4KUGF5bWVudCBpcyB1bmNvbmZpcm1lZC4K">
+  </video>
+  <p class="film-error" role="alert" hidden>Playback unavailable. The buyer requests one box of cookies and the seller finds the same order reference in Telegram.</p>
+  <template class="speaker"><h3>Presenter cue</h3><p>Let the film follow one RM28 box of matcha cookies from the seller’s listing to the buyer’s order request. When the seller checks the reference in Telegram, advance to the closing.</p></template>
+</section>
+<section id="closing" class="slide closing" hidden aria-labelledby="closing-title" data-title="Closing" data-time="Closing">
+  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div>
+  <div class="closing-copy"><h2 id="closing-title">WakilKu tells buyers what 30 cookies cost, <em>so Siti can keep packing.</em></h2></div>
+  <template class="speaker"><p>WakilKu tells buyers what 30 cookies cost, so Siti can keep packing.</p></template>
+</section>
+<section id="qa" class="slide qa" hidden aria-labelledby="qa-title" data-title="Q&amp;A" data-time="Discussion">
+  <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>WakilKu</div>
+  <h2 id="qa-title">Q&amp;A</h2>
+  <template class="speaker"><h3>Discussion</h3><p>Invite questions and leave this slide on screen.</p></template>
 </section>
 </div></main>
 <nav id="tools" aria-label="Presentation controls">
 <div class="items"><button type="button" id="prev" aria-label="Previous slide">←</button><button type="button" id="next" aria-label="Next slide">→</button><button type="button" id="notes-btn" title="Speaker notes (N)">Notes</button><button type="button" id="full" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button></div><button type="button" id="menu" aria-expanded="false" aria-label="Show or hide presentation controls">···</button>
 </nav>
-<dialog id="notes" aria-labelledby="notes-title"><header class="notes-head"><div><p id="notes-clock"></p><strong id="notes-title"></strong></div><button type="button" id="close-notes">Close</button></header><div id="notes-body"></div><footer class="notes-nav"><button type="button" id="notes-prev">← Previous</button><span>← → Slides　 N Notes　 F Fullscreen　 P Film</span><button type="button" id="notes-next">Next →</button></footer></dialog>
+<dialog id="notes" aria-labelledby="notes-title"><header class="notes-head"><div><p id="notes-clock"></p><strong id="notes-title"></strong></div><button type="button" id="close-notes">Close</button></header><div id="notes-body"></div><footer class="notes-nav"><button type="button" id="notes-prev">← Previous</button><span>← → Slides　 N Notes　 F Fullscreen　 P Play / pause</span><button type="button" id="notes-next">Next →</button></footer></dialog>
 <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
 <p id="fullscreen-help" hidden role="status" style="position:fixed;bottom:4rem;right:1rem;z-index:8;background:#153f39;color:white;padding:.7em 1em;border-radius:.5em;font:16px/1.3 system-ui">Use your browser’s View menu to enter full screen.</p>
 <script>
 const byId = id => document.getElementById(id);
 const slides = [...document.querySelectorAll('.slide')];
-const movie = byId('movie');
-const film = byId('film');
 const notes = byId('notes');
 let index = -1;
-let withdrawn = false;
 
 for (let cell = 0; cell < 100; cell++) {
   const mark = document.createElement('i');
@@ -247,26 +236,32 @@ function renderNotes() {
   notes.scrollTop = 0;
 }
 
-function resetFilm() {
+function resetFilm(slide) {
+  const movie = slide?.querySelector('video');
+  if (!movie) return;
   movie.pause();
   if (movie.readyState > 0) movie.currentTime = 0;
-  film.classList.remove('playing');
-  movie.tabIndex = -1;
-  byId('film-error').hidden = true;
+  movie.hidden = true;
+  slide.classList.remove('playing');
+  slide.querySelector('.film-error').hidden = true;
 }
 
 function show(position) {
   const next = Math.max(0, Math.min(slides.length - 1, position));
   if (index === next) return;
-  setCaptureSize(false);
+  resetFilm(slides[index]);
   byId('fullscreen-help').hidden = true;
   slides.forEach((slide, i) => { slide.hidden = i !== next; });
-  if (slides[index] === film || index === -1) resetFilm();
   index = next;
   byId('prev').disabled = index === 0;
   byId('next').disabled = index === slides.length - 1;
   byId('announcer').textContent = 'Slide ' + (index + 1) + ' of ' + slides.length + '. ' + slides[index].dataset.title;
-  if (notes.open) renderNotes();
+  if (notes.open) {
+    resumeAfterNotes = true;
+    renderNotes();
+  } else {
+    startFilm();
+  }
 }
 
 function go(delta) {
@@ -274,44 +269,49 @@ function go(delta) {
   if (next !== index) location.hash = slides[next].id;
 }
 
-async function toggleFilm() {
-  if (slides[index] !== film || notes.open) return;
-  if (!movie.paused) { movie.pause(); return; }
+async function startFilm() {
+  const slide = slides[index];
+  const movie = slide.querySelector('video[src]');
+  if (!movie || notes.open) return;
+  const message = slide.querySelector('.film-error');
+  message.hidden = true;
+  movie.hidden = false;
+  slide.classList.add('playing');
   try {
-    byId('film-error').hidden = true;
-    film.classList.add('playing');
-    movie.tabIndex = 0;
-    await movie.play();
-  } catch {
-    resetFilm();
-    byId('film-error').hidden = false;
+    try {
+      await movie.play();
+    } catch (error) {
+      if (error.name !== 'NotAllowedError' || slide !== slides[index] || notes.open) throw error;
+      movie.muted = true;
+      await movie.play();
+    }
+  } catch (error) {
+    if (slide === slides[index] && error.name !== 'AbortError' && error.name !== 'NotAllowedError') message.hidden = false;
+    // Native controls remain available if the browser requires a gesture.
   }
 }
 
+function toggleFilm() {
+  const movie = slides[index].querySelector('video[src]');
+  if (!movie || notes.open) return;
+  if (movie.paused) startFilm();
+  else movie.pause();
+}
+
+let resumeAfterNotes = false;
 function toggleNotes() {
   if (notes.open) { notes.close(); return; }
-  if (!movie.paused) movie.pause();
+  const movie = slides[index].querySelector('video[src]');
+  resumeAfterNotes = Boolean(movie && !movie.paused);
+  movie?.pause();
   renderNotes();
   notes.showModal();
 }
 
-function setCaptureSize(expanded) {
-  const button = byId('enlarge');
-  button.closest('figure').classList.toggle('expanded', expanded);
-  button.setAttribute('aria-pressed', String(expanded));
-  const label = expanded ? 'Return to buyer slide' : 'Enlarge product card';
-  button.setAttribute('aria-label', label);
-  button.title = label;
-}
-
-function flipCapture() {
-  withdrawn = !withdrawn;
-  const shot = byId('product-shot');
-  shot.src = withdrawn ? 'media/buyer-withdrawn.png' : 'media/buyer-result.png';
-  shot.alt = withdrawn ? 'A fresh local search returns no matching products after the listing is withdrawn.' : 'Local WakilKu search returning Ah Bakes Matcha Cookies at RM28 for a box of ten, made to order.';
-  byId('capture-label').textContent = 'Local rehearsal · ' + (withdrawn ? 'withdrawn' : 'published');
-  byId('swap').textContent = withdrawn ? 'Show published' : 'Show withdrawal';
-}
+notes.addEventListener('close', () => {
+  if (resumeAfterNotes) startFilm();
+  resumeAfterNotes = false;
+});
 
 async function toggleFullscreen() {
   try {
@@ -326,23 +326,33 @@ async function toggleFullscreen() {
 byId('prev').onclick = byId('notes-prev').onclick = () => go(-1);
 byId('next').onclick = byId('notes-next').onclick = () => go(1);
 byId('notes-btn').onclick = byId('close-notes').onclick = toggleNotes;
-byId('play').onclick = toggleFilm;
-byId('swap').onclick = flipCapture;
-byId('enlarge').onclick = () => setCaptureSize(byId('enlarge').getAttribute('aria-pressed') !== 'true');
 byId('full').onclick = toggleFullscreen;
 byId('menu').onclick = () => {
   const open = byId('tools').classList.toggle('open');
   byId('menu').setAttribute('aria-expanded', String(open));
   if (!open) byId('menu').blur();
 };
-movie.addEventListener('ended', resetFilm);
+const telegramVideo = byId('telegram-recording').querySelector('video');
+const telegramCues = [...document.querySelectorAll('.telegram-story [data-start]')];
+const telegramProgress = document.querySelector('#telegram-recording .track span');
+function updateTelegramStory() {
+  const time = telegramVideo.currentTime;
+  telegramCues.forEach((cue, i) => {
+    const next = telegramCues[i + 1];
+    cue.hidden = time < Number(cue.dataset.start) || Boolean(next && time >= Number(next.dataset.start));
+  });
+  const progress = telegramVideo.duration ? time / telegramVideo.duration : 0;
+  telegramProgress.style.transform = 'scaleX(' + progress + ')';
+}
+telegramVideo.addEventListener('timeupdate', updateTelegramStory);
+telegramVideo.addEventListener('seeked', updateTelegramStory);
 window.addEventListener('hashchange', () => show(hashIndex()));
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
   const key = event.key.toLowerCase();
   if (key === 'n') { event.preventDefault(); toggleNotes(); }
   else if (key === 'f' && !notes.open) { event.preventDefault(); toggleFullscreen(); }
-  else if (key === 'escape' && !notes.open) { setCaptureSize(false); byId('fullscreen-help').hidden = true; }
+  else if (key === 'escape' && !notes.open) { byId('fullscreen-help').hidden = true; }
   else if (key === 'p' && !event.repeat) { event.preventDefault(); toggleFilm(); }
   else if (key === 'arrowright' || key === 'pagedown') { event.preventDefault(); go(1); }
   else if (key === 'arrowleft' || key === 'pageup') { event.preventDefault(); go(-1); }

@@ -1,6 +1,10 @@
 # WakilKu pitch deck brief
 
-Six minutes on stage, followed by two minutes for questions. One presenter speaks while a second person runs the film and demo. Give the product the longest slot. Use the [30-second Ah Bakes order film](media/wakilku-order-motion.mp4) as a self-contained insert. Start the film on click with local audio.
+The [current deck](presentation.html) has eleven slides. The Telegram screen recording follows the publication demo. The order film plays next, then the presenter delivers the closing line and opens Q&A.
+
+## Extended six-minute rehearsal
+
+Allow two further minutes for questions. One presenter speaks while a second person runs the film and demo. Give the product the longest slot. Use the [30-second Ah Bakes order film](media/wakilku-order-motion.mp4) as a self-contained insert. Advance to the film slide to start playback.
 
 | Clock | Audience sees | Presenter and operator cues |
 | --- | --- | --- |
