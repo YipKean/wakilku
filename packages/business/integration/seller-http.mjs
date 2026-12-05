@@ -151,7 +151,7 @@ test('allocated SQL matches T2; clean and 001 upgrade preserve records and migra
   for(const upgrade of [false,true]) await database(async pool=>{
     if(upgrade) {await migrate(pool,1);await seed(pool)}
     await migrate(pool);await seed(pool);await migrate(pool)
-    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4,5])
+    assert.deepEqual((await pool.query('SELECT version FROM catalogue_migrations ORDER BY version')).rows.map(r=>r.version),[1,2,3,4,5,6])
     assert.equal((await pool.query('SELECT data FROM products WHERE id=$1',[fixture.productId])).rows[0].data.price_minor,2800)
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM catalogue_approvals')).rows[0].n,0)
     await pool.query("UPDATE catalogue_migrations SET checksum='altered' WHERE version=2")

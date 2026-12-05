@@ -22,15 +22,21 @@ export async function provisionSession(pool, persona) {
   return token
 }
 
-export async function resolveSession(pool, authorization) {
+export async function resolveSession(pool, authorization, firebaseSessions) {
   const match = typeof authorization === 'string' && /^Bearer ([a-f0-9]{64})$/.exec(authorization)
   if (!match) throw new SessionError('unauthenticated')
-  const result = await pool.query(`SELECT s.actor_id,s.business_id,m.role
+  const result = await pool.query(`SELECT s.actor_id,s.business_id,m.role,s.firebase_project,s.firebase_uid,s.firebase_auth_time
     FROM local_demo_sessions s JOIN memberships m USING(actor_id,business_id)
-    WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>clock_timestamp()`, [tokenHash(match[1])])
+    WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>clock_timestamp()
+      AND (s.firebase_uid IS NULL OR EXISTS (SELECT 1 FROM firebase_seller_mappings f
+        WHERE f.project_id=s.firebase_project AND f.firebase_uid=s.firebase_uid AND f.actor_id=s.actor_id AND f.business_id=s.business_id))`, [tokenHash(match[1])])
   const row = result.rows[0]
   if (!row) throw new SessionError('unauthenticated')
   if (row.role !== 'seller') throw new SessionError('forbidden')
+  if (row.firebase_uid) {
+    if(!firebaseSessions) throw new SessionError('unauthenticated')
+    await firebaseSessions.validateSession(row)
+  }
   return { actorId:row.actor_id,businessId:row.business_id }
 }
 

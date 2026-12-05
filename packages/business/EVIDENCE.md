@@ -1,5 +1,11 @@
 # PostgreSQL execution evidence
 
+## Firebase Google identity backend
+
+5 December 2026: actual Firebase Auth Emulator 15.38.1 on 127.0.0.1:9199, project demo-wakilku, Node 24.13.1 and the isolated local PostgreSQL container. The dedicated Firebase test passed with real emulator-issued Google tokens, Admin SDK verification and normal seller HTTP reads. It covers mapping allow/deny/conflict, non-Google denial, wrong-shop access, session logout/expiry, deleted mapping, disabled user, Firebase revocation, issuer and project mismatch. No live Firebase project or Google account was used. Seller engineering owns the provider chooser and its single seeded Ah Bakes Seller identity on port 9099.
+
+After migration 006, all 6 HTTP integration tests, 8 catalogue/DTO tests, 2 pinned catalogue-v1 compatibility tests, typecheck and the root contract validator passed. Dedicated test command: FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9199 DATABASE_URL=postgres://postgres@127.0.0.1:55439/wakilku_t1 node --test packages/business/firebase-test/auth.test.mjs, using Node24 PATH. Full setup and exported APIs are in FIREBASE-AUTH.md. Existing fixture/public wire contracts remain unchanged; Lavaa access remains a separate observation grant.
+
 ## Lavaa private source observations
 
 5 December 2026: source dataset supplied by PM at commit 1d3529c, loaded without live calls into separate migration-005 tables. Node 24.13.1 on the isolated wakilku-catalogue-read-routes PostgreSQL container: 6 HTTP integration tests, 8 catalogue/DTO tests, 2 pinned catalogue-v1 compatibility tests, typecheck and root seed/reference validation passed. Commands use the same DATABASE_URL and Node path recorded below.
