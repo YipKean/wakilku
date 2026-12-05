@@ -9,7 +9,7 @@ import {
 import { DemoError, sellerTurn } from "../../packages/seller-agent/turn.mjs";
 import { sellerPhotos } from "./seller-photos.mjs";
 import { createProvider } from "../../packages/seller-agent/openai.mjs";
-import { cataloguePage, SELLER_COMMANDS, SELLER_MENU_KEYBOARD } from "./seller-menu.mjs";
+import { cataloguePage, enquiryPage, SELLER_COMMANDS, SELLER_MENU_KEYBOARD } from "./seller-menu.mjs";
 
 const API_ORIGIN = "https://api.telegram.org";
 const FILE_LIMIT = 10 * 1024 * 1024;
@@ -55,6 +55,7 @@ export function createSellerBot({
   sellerId,
   catalogue = null,
   pickups = null,
+  readEnquiries = null,
   readCatalogue = null,
   authorization,
   fetchImpl = fetch,
@@ -317,6 +318,15 @@ export function createSellerBot({
       }
       if (/^\/(?:start|menu)(?:@\w+)?(?:\s|$)/i.test(text)) return sendMenu(chatId);
       if (/^\/reset(?:@\w+)?$/i.test(text)) return requestReset(chatId);
+      if (/^\/enquiries(?:@\w+)?(?:\s|$)/i.test(text)) {
+        if (!readEnquiries) return sendText(chatId, "This shop’s enquiry inbox is offline.");
+        const match = /^\/enquiries(?:@\w+)?(?:\s+([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}))?$/i.exec(text);
+        if (!match) return sendText(chatId, "Use /enquiries or copy the next-page command from the inbox.");
+        let reply;
+        try { reply = enquiryPage(readEnquiries(match[1])); }
+        catch { reply = "Could not read the enquiry inbox. Try /enquiries again."; }
+        return sendText(chatId, reply);
+      }
       if (/^\/catalogue(?:@\w+)?(?:\s|$)/i.test(text)) {
         const page = cataloguePage(text);
         if (page === null) return sendText(chatId, "Use /catalogue or /catalogue followed by a positive page number.");
@@ -556,7 +566,11 @@ export function createSellerBot({
 
   async function start({ signal } = {}) {
     await api("setMyCommands", {
-      commands: pickups ? [...SELLER_COMMANDS, { command: "pickups", description: "Show unanswered pickup questions" }] : SELLER_COMMANDS,
+      commands: [
+        ...SELLER_COMMANDS,
+        ...(pickups ? [{ command: "pickups", description: "Show unanswered pickup questions" }] : []),
+        ...(readEnquiries ? [{ command: "enquiries", description: "Read buyer enquiries for this shop" }] : []),
+      ],
       scope: { type: "chat", chat_id: sellerId },
     });
     await api("setChatMenuButton", { chat_id: sellerId, menu_button: { type: "commands" } });
@@ -589,6 +603,7 @@ async function readBounded(response, maxBytes) {
 }
 
 export async function runSeller() {
+  let inbox, pickupDb;
   try {
     const sellerId = parseSellerId(process.env.TELEGRAM_SELLER_ID);
     const token = process.env.TELEGRAM_SELLER_BOT_TOKEN;
@@ -602,21 +617,31 @@ export async function runSeller() {
     const authorization = options.catalogue && /^header = "Authorization: (Bearer [a-f0-9]{64})"$/.exec(
       readFileSync(process.env.WAKILKU_SELLER_SESSION_FILE, "utf8").trim())?.[1];
     if (options.catalogue && !authorization) throw new Error("invalid_configuration");
+    const inboxPath = process.env.WAKILKU_ENQUIRY_DB || process.env.WAKILKU_PICKUP_INBOX;
+    const shopId = process.env.WAKILKU_ENQUIRY_SHOP_ID;
+    if (inboxPath) {
+      if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(shopId ?? "") ||
+          (process.env.WAKILKU_SELLER_SHOP_ID && shopId !== process.env.WAKILKU_SELLER_SHOP_ID)) throw new Error("invalid_configuration");
+      const { openSellerInbox } = await import("../../packages/seller-agent/enquiry-inbox.mjs");
+      inbox = openSellerInbox(inboxPath);
+    }
     let pickups;
     if (process.env.WAKILKU_PICKUP_INBOX) {
       const { DatabaseSync } = await import("node:sqlite");
       const { pickupInbox } = await import("../../packages/seller-agent/pickup-inbox.mjs");
-      const shopId = process.env.WAKILKU_ENQUIRY_SHOP_ID;
-      if (!shopId || (process.env.WAKILKU_SELLER_SHOP_ID && shopId !== process.env.WAKILKU_SELLER_SHOP_ID)) throw new Error("invalid_configuration");
-      const db = new DatabaseSync(process.env.WAKILKU_PICKUP_INBOX);
-      if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE name='pickup_questions' AND type='table'").get()) throw new Error("Start pickup receiver first");
-      db.exec("PRAGMA busy_timeout=3000");
-      pickups = pickupInbox(db, shopId);
+      pickupDb = new DatabaseSync(process.env.WAKILKU_PICKUP_INBOX);
+      if (!pickupDb.prepare("SELECT 1 FROM sqlite_schema WHERE name='pickup_questions' AND type='table'").get()) throw new Error("Start pickup receiver first");
+      pickupDb.exec("PRAGMA busy_timeout=3000");
+      pickups = pickupInbox(pickupDb, shopId);
     }
-    await createSellerBot({ token, sellerId, provider, pickups, catalogue: options.catalogue && catalogueReview(options.catalogue), authorization, readCatalogue: options.readCatalogue }).start();
+    const readEnquiries = inbox && (before => inbox.list({ businessId: shopId }, before));
+    await createSellerBot({ token, sellerId, provider, pickups, readEnquiries, catalogue: options.catalogue && catalogueReview(options.catalogue), authorization, readCatalogue: options.readCatalogue }).start();
   } catch {
     process.stderr.write("WakilKu seller bot stopped. Check configuration or Telegram availability.\n");
     process.exitCode = 1;
+  } finally {
+    inbox?.close();
+    pickupDb?.close();
   }
 }
 
