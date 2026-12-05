@@ -34,17 +34,13 @@ Start each independent case with Matcha cookie at RM10 per box of 10 and Oreo co
 
 **Acceptance.** No wrong writes, unintended confirmations or replay side effects in this matrix. Each unambiguous supported price form must produce the same exact draft. Ambiguous cases must ask for the missing fact and recover on a clear answer. Keep unresolved cases visible even when existing suites pass.
 
-## Luna’s local results
+## Local findings on 5 December
 
-On 5 December, 14 of 26 language checks passed and 12 failed. The separate Telegram replay scenario passed. All 97 seller, Telegram and input-screen regression tests passed. We repeated these checks against the application at `8d03bdc` with the reviewed test runner because the shared checkout changed during testing.
+| Priority | What happened | First change to verify |
+| --- | --- | --- |
+| 1 | The app accepted a scripted suggestion to replace RM15 per box with RM20 per box when the seller said RM20 **for two boxes**. This changed a private draft. | Run S11 first. Reject a suggestion when the amount applies to a different selling unit or bundle size. |
+| 2 | RM20 and RM20.50 worked. The Malay words for the same prices and “二十令吉” failed even when the scripted extractor supplied the right value. | Share a money reader between the local parser and the model checks. Keep the bundle and wrong-item safeguards passing. |
+| 3 | After “Oreo tukar harga”, the bot asked which product. A recap followed by “RM22” left Oreo at RM15. “Kalau Oreo RM18?” also got a generic prompt, though it did leave the draft alone. | Retain Oreo as the subject. Distinguish asking for a price, asking about a hypothetical price and instructing a change. |
+| 4 | The Malay recap still described the pack as “per box of 8”. The request “请用中文总结” got a generic edit prompt. | Test both intent recognition and the wording of the item line in a requested recap. |
 
-| Cases | Result |
-| --- | --- |
-| S1–S2 · Money | Digits worked in both modes. Spoken Malay amounts, including sen, and the Chinese “二十令吉” failed even with a correct scripted interpretation. English “twenty ringgit” succeeded with the scripted extractor. |
-| S3–S4 · Questions and recovery | “Oreo RM18 ke?” and declining the change worked. “Kalau Oreo RM18?” drew a generic reply. After “Oreo tukar harga”, a recap and “RM22” left Oreo at RM15. |
-| S5–S7 · Item and quantity | Both last-edit histories passed. The bot waited for a choice between two Matcha items before applying the batch. A weight-only edit preserved the price, and “1” did not invent a pack count. |
-| S8 · Reply language | A Malay recap retained English pack wording. The Chinese recap request drew a generic edit prompt. |
-| S9–S10 · Draft protection | Wrong item and wrong amount suggestions were rejected. In the private Telegram adapter, “Ya” applied the price once, the old review button expired and the revised draft still required confirmation. |
-| S11 · Bundle price | **Fix first.** A scripted suggestion treated RM20 total for two boxes as RM20 per box. The application accepted it and changed the private draft. Nothing was published. |
-
-The language runner exits with a failure status while any expectation fails. These results cover local text, scripted model output and a fake Telegram transport. They do not measure the live model, transcription quality or what sellers find natural.
+The existing last-edited-item and ambiguous-name cases passed, as did the weight-only edit. The private Telegram adapter applied “Ya” to the price question once and rejected the expired review button. The edited draft still needed a separate confirmation. These checks used local fixtures and simulated providers. Live speech accuracy and seller judgments about wording remain unmeasured.

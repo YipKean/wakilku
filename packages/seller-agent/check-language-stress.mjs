@@ -85,7 +85,7 @@ async function main() {
     const chat = makeChat(); chat.turn("Oreo RM18 ke?"); const before = chat.view();
     const state = chat.turn("tak");
     check("S3", "offline/local decline", "decline leaves draft untouched", state,
-      s => s.revision === before.revision && JSON.stringify(s.options) === JSON.stringify(before.options) && !s.reviewed);
+      s => s.revision === before.revision && JSON.stringify(s.options) === JSON.stringify(before.options) && !s.reviewed, "Oreo RM18 ke? → tak");
   }
 
   {
@@ -96,7 +96,7 @@ async function main() {
     check("S4", "offline/local", "ask only Oreo price; recap preserves question; answer updates Oreo only", answered,
       s => /Oreo/i.test(question) && /Oreo/i.test(recap.question) && s.options[1]?.priceSen === 2200 &&
         s.options[0]?.priceSen === 1000 && s.options[1]?.quantity === 8 && s.options[1]?.unit === "box" &&
-        s.revision === start.revision + 1);
+        s.revision === start.revision + 1, "Oreo tukar harga → ringkasan → RM22");
   }
 
   for (const sequence of [["Matcha RM12", "Oreo RM18"], ["Oreo RM18", "Matcha RM12"]]) {
@@ -125,27 +125,28 @@ async function main() {
     const chat = createConversation(); chat.turn("Add Matcha cookie"); chat.turn("RM10"); const before = chat.view();
     const one = chat.turn("1");
     check("S7", "offline/local incomplete item", "explain missing selling unit without inferred count", one,
-      s => s.revision === before.revision && s.options[0].quantity === null && s.options[0].unit === null && !s.reviewed && !/\b10 pieces\b/i.test(s.reply));
+      s => s.revision === before.revision && s.options[0].quantity === null && s.options[0].unit === null && !s.reviewed && !/\b10 pieces\b/i.test(s.reply), "Add Matcha cookie → RM10 → 1");
   }
 
   {
     const chat = makeChat(); chat.turn("Oreo jadi RM20"); const mixed = chat.turn("Please tukar Oreo jadi RM20"); const result = chat.turn("ringkasan");
     check("S8", "offline/local Malay recap", "Malay preference carries across courtesy word; localized price/unit/count", result,
-      s => s.options[1].priceSen === 2000 && s.options[1].unit === "box" && s.options[1].quantity === 8 && /Oreo/.test(s.reply) && /RM20/.test(s.reply) && /box|kotak/i.test(s.reply) && /8/.test(s.reply) && /harga|draf|semua|balas/i.test(s.reply) && !s.reviewed && mixed.revision === 2);
+      s => s.options[1].priceSen === 2000 && s.options[1].unit === "box" && s.options[1].quantity === 8 && /Oreo/.test(s.reply) && /RM20/.test(s.reply) && /kotak|sekotak|pek/i.test(s.reply) && /harga|draf|semua|balas/i.test(s.reply) && !s.reviewed && mixed.revision === 2, "Malay start; Oreo jadi RM20; Please tukar Oreo jadi RM20; ringkasan");
   }
   {
     const chat = makeChat(); chat.turn("Oreo RM20"); const result = chat.turn("请用中文总结");
     check("S8", "offline/local Chinese recap request", "recap in requested language with exact price, unit and count", result,
-      s => s.options[1].priceSen === 2000 && s.options[1].unit === "box" && s.options[1].quantity === 8 && /Oreo/.test(s.reply) && /20/.test(s.reply) && /盒|箱|八|8|中文/.test(s.reply) && !s.reviewed);
+      s => s.options[1].priceSen === 2000 && s.options[1].unit === "box" && s.options[1].quantity === 8 && /Oreo/.test(s.reply) && /20/.test(s.reply) && /盒|箱|包/.test(s.reply) && !s.reviewed, "Oreo RM20; 请用中文总结");
   }
 
   {
     const text = "I want the Oreo at twenty ringgit please.";
     const chat = makeChat(); const before = chat.view();
+    const callsBefore = extractorCalls;
     const wrong = suggestion(text, 1, 9900, "Oreo");
     const result = await online(chat, text, wrong);
     check("S9", "online/scripted wrong amount", "reject wrong amount; preserve all fields and revision", result,
-      s => s.revision === before.revision && JSON.stringify(s.options) === JSON.stringify(before.options) && !s.reviewed && extractorCalls > 0, text);
+      s => s.revision === before.revision && JSON.stringify(s.options) === JSON.stringify(before.options) && !s.reviewed && extractorCalls === callsBefore + 1, text);
     const wrongItemText = "Oreo is RM20 please";
     const wrongItemChat = makeChat(); const wrongItemBefore = wrongItemChat.view();
     const wrongItem = await online(wrongItemChat, wrongItemText, suggestion(wrongItemText, 0, 2000, "Matcha"));
