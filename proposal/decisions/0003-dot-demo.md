@@ -1,0 +1,9 @@
+# 0003 · Present the buyer demo in ChatGPT dot
+
+5 December 2026 · T3 demo scope
+
+The buyer talks to their dot. T3 provides one read-only MCP endpoint that ChatGPT registers as a plugin. External clients can use the same tools. The presentation covers discovery across the seller’s catalogue, comparisons, published fulfilment terms, current availability and a requested, simulated seller contact. This decision supersedes the Telegram-first presentation order for T3.
+
+T3 owns the buyer tools and the fixture adapter. T1 owns future authoritative catalogue reads. Keep the existing product IDs, MYR sen, pack size and publication rules at that boundary. Seller setup and commerce integration remain in the wider team proposal.
+
+The demo passes locally when an MCP client discovers the buyer tools, finds the published cookie fixture and loses access after withdrawal. Only the requested, configured demo channel can appear. The venue rehearsal adds one more check: the presentation dot must invoke the buyer tools in the target workspace. Follow the [runbook](../../packages/buyer-agent/README.md).

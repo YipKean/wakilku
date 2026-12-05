@@ -2,6 +2,8 @@
 
 ## What exists
 
+The [buyer plugin](packages/buyer-agent/README.md) serves search and simulated contact tools over Streamable HTTP at /mcp. T3 owns the demo adapter. The catalogue reads come from local fictional records.
+
 | Location | Responsibility |
 |---|---|
 | [AGENTS.md](AGENTS.md) and [rules.md](rules.md) | Agent workflow and development conventions. CLAUDE.md imports the same instructions. |

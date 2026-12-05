@@ -1,0 +1,12 @@
+{
+  "name": "wakilku-local",
+  "interface": { "displayName": "WakilKu Local" },
+  "plugins": [
+    {
+      "name": "wakilku",
+      "source": { "source": "local", "path": "./packages/buyer-agent" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Shopping"
+    }
+  ]
+}
