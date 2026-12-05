@@ -52,7 +52,7 @@ See the [deck brief](../pitch/deck-brief.md) for the six-minute live presentatio
 
 ## Storefront onboarding in 15 seconds
 
-[Play the portrait clip](../pitch/media/storefront-onboarding-15s.mp4). The silent animation follows one illustrative Linktree import through the private Ah Bakes preview, explicit seller approval and the published Matcha Cookies listing. The rainbow skeleton marks the import in progress. Source pages must expose readable product information for the live importer.
+[Play the 16:9 clip](../pitch/media/storefront-onboarding-15s.mp4). The silent animation follows one illustrative Linktree import through the private Ah Bakes preview, explicit seller approval and the published Matcha Cookies listing. The rainbow skeleton marks the import in progress. Source pages must expose readable product information for the live importer.
 
 From the video directory, run:
 
