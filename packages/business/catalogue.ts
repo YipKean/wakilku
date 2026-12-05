@@ -2,7 +2,7 @@ import { confirmationResponse, draftResponse, publishedCatalogue, sellerProductR
 import type pg from 'pg'
 import { randomUUID } from 'node:crypto'
 import { transaction } from './database.js'
-import { digest, DomainError, edited, revision, uuid, validate } from './model.js'
+import { digest, DomainError, edited, parseEditable, revision, uuid, validate } from './model.js'
 import type { Action, Context, Editable, Product } from './model.js'
 
 export type ApprovalBinding = Context & {
@@ -72,6 +72,44 @@ async function reviewed(tx: pg.PoolClient, context: Context, id: string, action:
 /** Context must come from a trusted auth adapter. Role is reloaded from PostgreSQL. */
 export class Catalogue {
   constructor(private pool: pg.Pool, private approvals: ApprovalPort) {}
+
+  async listSellerProducts(context: Context) {
+    return transaction(this.pool, async tx => {
+      await authorize(tx, context)
+      const rows = await tx.query('SELECT data FROM products WHERE business_id=$1 ORDER BY id', [context.businessId])
+      const products = rows.rows.map(row => {
+        validate('product', row.data)
+        if (row.data.business_id !== context.businessId.toLowerCase()) throw new Error('invalid_seller_product_response')
+        return row.data as Product
+      })
+      return { products }
+    })
+  }
+
+  async createSellerProduct(context: Context, input: Editable, key: string) {
+    if (typeof key !== 'string' || !key.length || key.length > 200) throw new DomainError('idempotency_key_required')
+    const fields = parseEditable(input)
+    const fingerprint = digest(fields)
+    const action = 'create_product'
+    return transaction(this.pool, async tx => {
+      await authorize(tx, context)
+      const scope = JSON.stringify([context.actorId, context.businessId, action, key])
+      await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [scope])
+      const prior = (await tx.query('SELECT fingerprint,result FROM command_results WHERE actor_id=$1 AND business_id=$2 AND action=$3 AND idempotency_key=$4', [context.actorId,context.businessId,action,key])).rows[0]
+      if (prior) {
+        if (prior.fingerprint !== fingerprint) throw new DomainError('idempotency_conflict')
+        return sellerProductResponse(prior.result, prior.result.product.id, context.businessId)
+      }
+      const now = new Date().toISOString()
+      const data: Product = { ...fields, id: randomUUID(), business_id: context.businessId.toLowerCase(), status: 'draft', revision: 1, created_at: now, updated_at: now }
+      validate('product', data)
+      const result = sellerProductResponse({ product: data, draft: { revision: 1, data } }, data.id, context.businessId)
+      await tx.query('INSERT INTO products(id,business_id,data) VALUES($1,$2,$3)', [data.id,context.businessId,data])
+      await tx.query('INSERT INTO product_drafts(product_id,revision,data) VALUES($1,1,$2)', [data.id,data])
+      await tx.query('INSERT INTO command_results VALUES($1,$2,$3,$4,$5,$6)', [context.actorId,context.businessId,action,key,fingerprint,result])
+      return result
+    })
+  }
 
   async getSellerProduct(context: Context, productId: string) {
     return transaction(this.pool, async tx => {

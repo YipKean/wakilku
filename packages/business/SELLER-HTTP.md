@@ -177,3 +177,7 @@ curl --fail --output cover.jpg \
 ```
 
 The route checks current shop and product publication and exact media membership on every read. It sends `Cache-Control: no-store`. A private upload, withdrawn product, hidden shop, or legacy UUID without stored bytes returns 404. The demo seller server binds to loopback. A teammate on another machine needs a reachable public read proxy for these GET routes. Keep the seller bearer and private write routes on the seller side.
+
+## Multiple products in one shop
+
+An authenticated seller can list the active shop’s products with `GET /v1/seller/products`. To add another product, send the editable product fields and an `Idempotency-Key` to `POST /v1/seller/products`. The server takes the shop from the session, saves a private draft and returns its product ID and draft revision. Repeating the same request with the same key returns the original product. Each product uses the existing review and publish routes independently.

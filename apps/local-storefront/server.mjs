@@ -123,6 +123,8 @@ const routes = new Map([
     "/v1/public/businesses/" + fixture.businessId + "/catalogue",
   ],
   ["GET /api/owner", seller],
+  ["GET /api/products", "/v1/seller/products"],
+  ["POST /api/products", "/v1/seller/products"],
   ["GET /api/setup/claim", "/v1/seller/onboarding/claim"],
   ["POST /api/setup/claim", "/v1/seller/onboarding/claim"],
   ["POST /api/setup/review", "/v1/seller/onboarding/review"],
