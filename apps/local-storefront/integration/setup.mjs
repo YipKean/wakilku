@@ -64,15 +64,18 @@ try {
   await expect(owner.getByLabel("Operator code")).toBeVisible();
   await owner.getByLabel("Operator code").fill(code.trim());
   await owner.getByRole("button", { name: "Open workspace" }).click();
-  const sample = owner.getByRole("button", { name: "Import saved Ah Bakes page" });
-  await sample.click();
+  const enterSource = async () => {
+    await owner.locator('input[name="shop-url"]').fill(fixtureUrl);
+    await owner.getByRole("button", { name: "Read page" }).click();
+  };
+  await enterSource();
   await expect(owner.getByText(/Import held for screening/)).toBeVisible();
   await owner.getByRole("link", { name: "Edit draft manually" }).click();
   await owner.locator(".listing-summary").getByRole("button", { name: "Open current draft" }).click();
   await expect(owner.getByRole("button", { name: "Review publication" })).toHaveCount(0);
   await owner.getByRole("button", { name: "Review storefront" }).click();
   clearSample = true;
-  await sample.click();
+  await enterSource();
   const review = owner.getByRole("button", { name: "Review storefront" });
   await expect(review).toBeDisabled();
   await owner.getByRole("combobox", { name: "Availability" }).selectOption("made_to_order");

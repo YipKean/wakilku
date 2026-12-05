@@ -1,34 +1,23 @@
-import React, { useState } from "react";
+import React from "react";
 import { pack } from "./copy.mjs";
 import "./shop-in-chatgpt.css";
 
-const copy = {
-  "en-MY": ["Ask in ChatGPT", "Copy these prices, then paste them into a new chat.", "Copy shop details", "Copied", "Select the text below to copy it.", "Open ChatGPT"],
-  "ms-MY": ["Tanya di ChatGPT", "Salin harga ini dan tampal dalam sembang baharu.", "Salin maklumat kedai", "Disalin", "Pilih teks di bawah untuk menyalinnya.", "Buka ChatGPT"],
-  "zh-Hans-MY": ["到 ChatGPT 提问", "复制以下价格，再粘贴到新对话里。", "复制店铺信息", "已复制", "请选择下方文字并复制。", "打开 ChatGPT"],
-  "ta-MY": ["ChatGPT இல் கேளுங்கள்", "இந்த விலைகளை நகலெடுத்து புதிய அரட்டையில் ஒட்டுங்கள்.", "கடை விவரங்களை நகலெடு", "நகலெடுக்கப்பட்டது", "கீழுள்ள உரையைத் தேர்ந்தெடுத்து நகலெடுக்கவும்.", "ChatGPT ஐத் திற"]
+const labels = {
+  "en-MY": ["Ask in ChatGPT", "Help me shop at"],
+  "ms-MY": ["Tanya di ChatGPT", "Bantu saya membeli-belah di"],
+  "zh-Hans-MY": ["到 ChatGPT 提问", "我想了解这家店的商品："],
+  "ta-MY": ["ChatGPT இல் கேளுங்கள்", "இந்தக் கடையில் பொருள் வாங்க உதவுங்கள்:"],
 };
 
 export default function ShopInChatGPT({ shop, products, locale }) {
-  const [feedback, setFeedback] = useState("");
   const offers = products.filter(p => p.status === "published" && p.business_id === shop.id);
   if (shop.status !== "published" || !offers.length) return null;
-  const [title, instructions, copyLabel, copied, manual, open] = copy[locale];
-  const details = [shop.name, ...offers.map(p => p.name + " · " + pack(locale, p))].join("\n");
-  async function copyDetails() {
-    try {
-      await navigator.clipboard.writeText(details);
-      setFeedback(copied);
-    } catch {
-      setFeedback(manual);
-    }
-  }
-  return <details className="chat-shop">
-    <summary>{title}</summary>
-    <p>{instructions}</p>
-    <p className="chat-shop-request" style={{whiteSpace:"pre-line"}}>{details}</p>
-    <button type="button" onClick={copyDetails}>{copyLabel}</button>
-    <span role="status">{feedback}</span>
-    <p><a className="chat-shop-launch" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">{open} ↗</a></p>
-  </details>;
+
+  const [label, prompt] = labels[locale];
+  const chat = new URL("https://chatgpt.com/");
+  chat.searchParams.set("q", prompt + " " + shop.name + "\n" +
+    offers.slice(0, 3).map(p => p.name + " · " + pack(locale, p)).join("\n"));
+  return <a className="chat-shop-launch" href={chat.href} target="_blank" rel="noopener noreferrer">
+    {label} <span aria-hidden="true">↗</span>
+  </a>;
 }

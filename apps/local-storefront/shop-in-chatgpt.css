@@ -1,9 +1,14 @@
-.chat-shop { margin-block: 1rem 1.5rem; }
-.chat-shop-launch, .chat-shop button, .chat-shop summary { min-height: 44px; }
-.chat-shop-launch, .chat-shop button { display: inline-flex; align-items: center; gap: .5rem; padding: .625rem 1rem; border-radius: .6rem; font: inherit; font-weight: 600; }
-.chat-shop-launch { background: var(--primary); color: var(--primary-foreground); text-decoration: none; }
-.chat-shop summary { cursor: pointer; width: fit-content; padding-block: .65rem; }
-.chat-shop button { background: var(--card); color: var(--foreground); border: 1px solid var(--input); cursor: pointer; }
-.chat-shop details p { max-width: 60ch; }
-.chat-shop [role=status] { margin-inline-start: .5rem; }
-.chat-shop-request { overflow-wrap: anywhere; user-select: all; }
+.chat-shop-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  margin-block: .75rem 1.25rem;
+  padding: .625rem 1rem;
+  border-radius: .6rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}

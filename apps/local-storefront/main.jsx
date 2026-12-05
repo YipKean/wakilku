@@ -787,7 +787,7 @@ function App() {
       )}
       </>}
       <nav className="owner-links shop-owner-entry" aria-label={owner ? wording(locale, "workspace") : wording(locale, "shopsNav")}>
-        {(owner ? [["/owner","workspace"],["/owner/orders","ordersNav"],["/owner/assistant","sellerBot"],["/owner/setup","setupShop"],["/shops","shopsNav"]]
+        {(setup ? [["/owner","workspace"]] : owner ? [["/owner","workspace"],["/owner/orders","ordersNav"],["/owner/assistant","sellerBot"],["/owner/setup","setupShop"],["/shops","shopsNav"]]
           : [["/shops","shopsNav"],["/owner","workspace"]]).filter(([path]) => path !== location.pathname && !(location.pathname === "/owner" && path === "/owner/setup")).map(([path, key]) =>
           <a href={path.startsWith("/owner") ? path + contextHash : path} key={path}>{wording(locale, key)}</a>)}
       </nav>

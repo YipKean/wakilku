@@ -52,9 +52,9 @@ See the [deck brief](../pitch/deck-brief.md) for the six-minute live presentatio
 
 ## Storefront onboarding in 15 seconds
 
-[Play the 16:9 clip](../pitch/media/storefront-onboarding-15s.mp4). A phone mockup frames captured WakilKu screens. It moves from the seller’s shop-link form to private review, confirmation, publication and the buyer’s shop. Confetti starts on the success screen. In the last shot the buyer copies the shop details and taps **Open ChatGPT**. Cut straight to the separate dot recording at 00:15.
+[Play the 16:9 clip](../pitch/media/storefront-onboarding-15s.mp4). A phone mockup frames captured WakilKu screens. It moves from the seller’s shop-link form to private review, confirmation, publication and the buyer’s shop. Confetti starts on the success screen. The film ends with a single tap on **Ask in ChatGPT** from the published shop. Cut straight to the separate dot recording at 00:15.
 
-The seller screens come from the local Ah Bakes onboarding rehearsal. The buyer and expanded ChatGPT screens were captured at 390 CSS pixels from the local storefront. Cursor, rainbow import skeleton, camera moves and confetti are editorial overlays. The button opens ChatGPT in a new tab. The clip ends before that navigation. The soundtrack uses the pitch film’s existing instrumental score.
+The seller screens come from the local Ah Bakes onboarding rehearsal. The buyer screen was captured at 390 CSS pixels from the local storefront. Cursor, rainbow import skeleton, camera moves and confetti are editorial overlays. The button opens ChatGPT with a prompt containing the shop name and published offer details. The clip ends before that navigation. The soundtrack uses the pitch film’s existing instrumental score.
 
 From the video directory, run:
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import samplePhoto from "../../packages/buyer-agent/assets/matcha-illustration.jpg";
 import { pack, wording } from "./copy.mjs";
 import {
   CandidateForm,
@@ -231,10 +232,6 @@ export default function SellerSetup({
   const product =
     approval?.card.product ?? approval?.card.fields ?? item?.draft.data;
   const sourceShop = approval?.card.business ?? item?.source.merchant_proposal;
-  const imports =
-    account?.claim.products.filter(
-      (p) => ["curated_snapshot", "public_url"].includes(p.import?.source.kind)
-    ) ?? [];
   const form = (
     <ShopLinkForm
       {...{ t, url, busy, heading }}
@@ -243,7 +240,10 @@ export default function SellerSetup({
         (!preview.requested_url || preview.requested_url === url.trim())
       }
       onChange={setUrl}
-      onSubmit={() => run(readPage, "read")}
+      onSubmit={() => run(
+        business?.slug === "ah-bakes-demo" && url.trim() === "https://ah-bakes.example/" ? importSample : readPage,
+        "read"
+      )}
     />
   );
   return (
@@ -270,13 +270,8 @@ export default function SellerSetup({
           )
         ) : (
           <>
-            {!item && (!preview || preview.status !== "ready") && <>
-              {form}
-              {business.slug === "ah-bakes-demo" && <div className="actions">
-                <button className="secondary" disabled={busy} onClick={() => run(importSample)}>{t("importSample")}</button>
-                <a href="/owner">{t("manualDraft")}</a>
-              </div>}
-            </>}
+            {!item && operation !== "read" && (!preview || preview.status !== "ready") && form}
+            {["import_held", "import_blocked"].includes(notice) && <a href="/owner">{t("manualDraft")}</a>}
             {operation === "read" ? (
               <Progress>
                 {t("readingPage")} · {new URL(url).hostname}
@@ -384,7 +379,10 @@ export default function SellerSetup({
                     <p>{sourceShop.description}</p>
                   </>
                 )}
-                <SiteLink url={item.source.url} />
+                {item.source.kind === "public_url" && <SiteLink url={item.source.url} />}
+                {item.source.snapshot_id === "ah-bakes-v1" && product.media.some(m => m.asset_id === "00000000-0000-4000-8000-000000000003") && (
+                  <figure className="source-art"><img src={samplePhoto} alt={product.name} /><figcaption>{t("artCaption")}</figcaption></figure>
+                )}
                 <article className="shop-offer">
                   <div className="offer-copy">
                     <h3>{product.name}</h3>
@@ -520,49 +518,8 @@ export default function SellerSetup({
                 )}
               </section>
             )}
-            {!item && !preview && imports.length > 0 && (
-              <section>
-                <h3>{t("previousProducts")}</h3>
-                {imports.map((p) => (
-                  <p key={p.product_id}>
-                    <button
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          history.replaceState(
-                            null,
-                            "",
-                            "#product=" + p.product_id
-                          );
-                          await showItem(p.product_id, account.claim);
-                        })
-                      }
-                    >
-                      {p.import.source.product_title || t("importSample")}
-                    </button>
-                  </p>
-                ))}
-              </section>
-            )}
           </>
         )}
-        <div className="owner-links">
-          {account && (
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await api("logout", "POST", {});
-                  lock();
-                })
-              }
-            >
-              {t("logout")}
-            </button>
-          )}
-        </div>
       </div>
     </>
   );

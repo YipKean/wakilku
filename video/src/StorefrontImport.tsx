@@ -13,7 +13,7 @@ const captions = [
   {at:78, text:['Import your','storefront.'], note:'WakilKu reads the product details.'},
   {at:149, text:['Check the','details.'], note:'RM28.00 per box of 10. Still private.'},
   {at:253, text:['You’re','published.'], note:'Your listing is ready for buyers.'},
-  {at:359, text:['Continue in','ChatGPT.'], note:'Copy the shop details and open a chat.'},
+  {at:359, text:['Continue in','ChatGPT.'], note:''},
 ];
 
 function Hand({x,y,start,click,f}:{x:number;y:number;start:number;click:number;f:number}) {
@@ -35,7 +35,7 @@ function Importing({f}:{f:number}) {
     width,height,borderRadius:8,backgroundImage:gradient,backgroundSize:'300% 100%',
     backgroundPosition:(105-(f-78)*1.55-offset)+'% 50%',
   });
-  return <div style={{position:'absolute',top:110,left:16,right:16,padding:18,background:'#FFFDF8',border:'1px solid #C6D0C6',borderRadius:12,boxShadow:'0 0 0 50px '+paper,clipPath:'inset(-6px -15px -370px -15px)'}}>
+  return <div style={{position:'absolute',top:110,left:16,right:16,padding:18,background:'#FFFDF8',border:'1px solid #C6D0C6',borderRadius:12,}}>
     <b style={{fontFamily:'Georgia',fontSize:23}}>Reading your shop page</b>
     <div style={{...bar('100%',95,0),margin:'17px 0'}}/><div style={bar('72%',14,12)}/><div style={{...bar('45%',13,23),marginTop:10}}/>
   </div>;
@@ -55,21 +55,19 @@ function Confetti({f}:{f:number}) {
 }
 
 function PhoneScreen({f}:{f:number}) {
-  const reviewScroll=325*progress(f,203,226);
-  const shot=f<149?'source':f<194?'private':f<253?'review':f<287?'success':f<382?'buyer':f<414?'chat':'copied';
-  const scroll=shot==='review'?reviewScroll:0;
+  const shot=f<149?'source':f<194?'private':f<253?'review':f<287?'success':'buyer';
   const ratio=frameWidth/390;
   return <div style={{position:'relative',height:665,overflow:'hidden',background:paper}}>
-    <Img src={asset(shot)} style={{display:'block',width:'100%',transform:'translateY(-'+scroll+'px)'}}/>
+    <div style={{overflow:'hidden',height:shot==='source'?(f<78?390:100):shot==='success'?283:665}}>
+      <Img src={asset(shot)} style={{display:'block',width:'100%'}}/>
+    </div>
     {f>=78 && f<149 && <Importing f={f}/>}
     {f>=31 && f<78 && <div style={{position:'absolute',left:43,top:276,font:'16px Arial',color:ink,opacity:progress(f,30,35)}}>https://linktr.ee/…</div>}
     {f<38 && <Hand f={f} x={86} y={285} start={14} click={30}/>}
     {f>=38 && f<78 && <Hand f={f} x={94} y={351} start={45} click={74}/>}
-    {shot==='review' && <Hand f={f} x={185} y={739-scroll} start={226} click={248}/>}
+    {shot==='review' && <Hand f={f} x={185} y={633} start={226} click={248}/>}
     {shot==='success' && <Hand f={f} x={110} y={220} start={268} click={284}/>}
-    {shot==='buyer' && <Hand f={f} x={86} y={299*ratio} start={357} click={379}/>}
-    {shot==='chat' && <Hand f={f} x={113*ratio} y={448*ratio} start={393} click={412}/>}
-    {shot==='copied' && <Hand f={f} x={106*ratio} y={498*ratio} start={420} click={445}/>}
+    {shot==='buyer' && <Hand f={f} x={106*ratio} y={311*ratio} start={391} click={444}/>}
   </div>;
 }
 
