@@ -11,4 +11,5 @@
 .assistant-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
 .assistant-review { border: 1px solid var(--border); border-radius: .7rem; padding: 1rem; }
 .assistant-review pre { font: inherit; }
+@media (min-width: 52rem) { .connected-assistant { grid-column: 2; align-self: start; margin-inline: 0; } }
 @media (max-width: 37rem) { .assistant-actions button { flex: 1 1 100%; } }
