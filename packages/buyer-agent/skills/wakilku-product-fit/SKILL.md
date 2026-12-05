@@ -10,3 +10,5 @@ Call `check_product_budget` for each candidate’s current product ID and reques
 Keep a hard quantity, date or spend cap when comparing options. When only one listing qualifies, evaluate that listing. If none qualify, explain the shortfall. Use `get_seller_profile` when pickup, delivery or opening hours affect the choice. Unknown fees leave an all-in budget unconfirmed. Made-to-order availability alone cannot confirm a deadline or available quantity.
 
 For example, a buyer wants at least 12 matcha cookies for up to RM50. If the catalogue returns RM28 per box of 10, two boxes supply 20 cookies for RM56 before delivery. That is RM6 over budget. One box falls two cookies short.
+
+Answer in the buyer’s language, directly in the conversation. Name the product and pack size, then give the requested quantity’s subtotal and the difference from their budget. When it would help, finish with one short next step, such as checking another pack size.
