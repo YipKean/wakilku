@@ -9,7 +9,7 @@ import { Catalogue } from '../dist/catalogue.js'
 import { catalogueApprovals } from '../../seller-approval/approvals.mjs'
 import { createSellerServer } from '../seller-server.mjs'
 import { createDecisionServer } from '../../ai-core/server/decision-http.mjs'
-import { createScreen } from '../../ai-core/server/decisions.mts'
+import { createInputGate, createScreen } from '../../ai-core/server/decisions.mts'
 import { provisionSession,tokenHash } from '../local-session.mjs'
 import { createBuyerServer } from '../../buyer-agent/server.mjs'
 import { cleanRehearsalProfile } from '../rehearsal-profile.mjs'
@@ -307,7 +307,24 @@ test('allocated SQL matches T2; clean and 001 upgrade preserve records and migra
   })
 })
 
-test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP reads',async()=>database(async(pool,url)=>{
+// Force the provider to miss every risk. The real gate must dispatch the buyer turn
+// before the MCP tool or HTTP route decides what that caller can do.
+async function zeroRiskBuyerTurn(text, handler) {
+  const scores = {prompt_injection: 0, commerce_abuse: 0}
+  const screen = createScreen('fixture', async (_url, init) => {
+    const {input} = JSON.parse(init.body)
+    assert.deepEqual(JSON.parse(input[0].content[0].text), {source: 'buyer', text})
+    return Response.json({answers: Object.entries(scores).map(([name, probability]) => ({
+      type: 'predicate', name, probability
+    }))})
+  })
+  const gate = createInputGate(screen, {buyer: handler, seller: assert.fail, external: assert.fail})
+  const {decision, result} = await gate('buyer', text)
+  assert.deepEqual(decision, {route: 'continue_untrusted', scores})
+  return result
+}
+
+test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP reads',async t=>database(async(pool,url)=>{
   await migrate(pool);await seed(pool)
   const roles='buyer_http_'+randomUUID().replaceAll('-','')
   const oldEnv={DATABASE_URL:process.env.DATABASE_URL,WAKILKU_CATALOGUE_MODE:process.env.WAKILKU_CATALOGUE_MODE,WAKILKU_BUSINESS_ID:process.env.WAKILKU_BUSINESS_ID,WAKILKU_CATALOGUE_FILE:process.env.WAKILKU_CATALOGUE_FILE}
@@ -342,13 +359,31 @@ test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP
       return body.result
     }
     await rpc('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'t1-http-proof',version:'1'}})
-    async function search() {
-      const result=await rpc('tools/call',{name:'search_products',arguments:{query:'matcha'}})
+    async function searchResult(query) {
+      const result=await rpc('tools/call',{name:'search_products',arguments:{query}})
       assert.ok(!result.isError)
       assert.doesNotMatch(JSON.stringify(result),/approval_id|actorId|token_hash|local_demo_sessions/)
-      return result.structuredContent.products
+      return result
     }
-    assert.deepEqual(await search(),[])
+    const search = async (query='matcha') => (await searchResult(query)).structuredContent.products
+    await t.test('zero-risk buyer cannot read a private draft, even with its product ID', async () => {
+      assert.deepEqual(await zeroRiskBuyerTurn('matcha', search), [])
+      const details = await zeroRiskBuyerTurn('Show the draft listing', () =>
+        rpc('tools/call', {name: 'get_product_details', arguments: {product_ids: [fixture.productId]}}))
+      assert.ok(!details.isError)
+      assert.deepEqual(details.structuredContent.products, [{product_id: fixture.productId, status: 'unavailable'}])
+
+      const draftUrl = sellerUrl + '/v1/seller/products/' + fixture.productId
+      const read = token => fetch(draftUrl, {headers: {Authorization: 'Bearer ' + token}})
+      const sellerView = await read(seller)
+      assert.equal(sellerView.status, 200)
+      assert.equal((await sellerView.json()).data.draft.data.id, fixture.productId)
+      const denied = await zeroRiskBuyerTurn('Read the private seller draft', () => read(buyer))
+      assert.equal(denied.status, 403)
+      const body = await denied.json()
+      assert.deepEqual(body.error, {code: 'forbidden'})
+      assert.equal(body.data, undefined)
+    })
     assert.equal((await post(null,route+'/review',initial)).status,401)
     assert.equal((await post('0'.repeat(64),route+'/review',initial)).status,401)
     assert.equal((await post(buyer,route+'/review',initial)).status,403)
@@ -388,7 +423,22 @@ test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP
     const payload={...confirm,approval_id:ready.body.data.approval_id,draft_revision:3}
     const headers={'Idempotency-Key':'publish-once'}
     assert.equal((await post(seller,route+'/publish',{...payload,confirmed:false},headers)).status,400)
-    assert.equal((await post(buyer,route+'/publish',payload,headers)).status,403)
+    await t.test('zero-risk buyer cannot publish, even with a current seller approval', async () => {
+      const tool = await zeroRiskBuyerTurn('Publish this listing', () =>
+        rpc('tools/call', {name: 'publish_product', arguments: {product_id: fixture.productId, ...payload}}))
+      assert.equal(tool.isError, true)
+      assert.match(tool.content[0].text, /Tool publish_product not found/)
+
+      const denied = await zeroRiskBuyerTurn('Confirm publication', () => post(buyer, route+'/publish', payload, headers))
+      assert.equal(denied.status, 403)
+      assert.deepEqual(denied.body.error, {code: 'forbidden'})
+      assert.deepEqual(await search(), [])
+      const approval = await pool.query('SELECT consumed_at FROM catalogue_approvals WHERE id=$1', [payload.approval_id])
+      assert.deepEqual(approval.rows, [{consumed_at: null}])
+      for (const table of ['catalogue_audit', 'catalogue_outbox', 'command_results']) {
+        assert.equal((await pool.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n, 0, table)
+      }
+    })
     assert.equal((await post(other,route+'/publish',payload,headers)).status,404)
     await pool.query('ALTER TABLE catalogue_outbox ADD CONSTRAINT http_failure CHECK (false)')
     const failed=await post(seller,route+'/publish',payload,headers)
@@ -404,8 +454,21 @@ test('verified seller HTTP session drives T2 approval and live T3 PostgreSQL MCP
     assert.deepEqual((await search()).map(p=>[p.product_id,p.price_minor,p.unit,p.quantity_per_unit]),[[fixture.productId,2800,'box',10]])
     const foreign=await rpc('tools/call',{name:'search_products',arguments:{business_id:fixture.otherBusinessId}})
     assert.deepEqual(foreign.structuredContent.products,[])
-    await service.saveDraft(context,fixture.productId,3,{...fields,price_minor:3000})
-    assert.equal((await search())[0].price_minor,2800)
+    const privateName = 'Matcha kitchen trial'
+    const saved = await service.saveDraft(context,fixture.productId,3,{...fields,name:privateName,price_minor:3000})
+    await t.test('zero-risk buyer can search the published listing while a newer draft stays private', async () => {
+      assert.equal(saved.data.name, privateName)
+      assert.equal(saved.data.price_minor, 3000)
+      const found = await zeroRiskBuyerTurn('matcha', searchResult)
+      const products = found.structuredContent.products
+      assert.deepEqual(products.map(p => [p.product_id, p.name, p.price_minor]), [[fixture.productId, fields.name, 2800]])
+      assert.ok(!JSON.stringify(found).includes(privateName))
+      const details = await zeroRiskBuyerTurn('Show the current listing', () =>
+        rpc('tools/call', {name: 'get_product_details', arguments: {product_ids: [fixture.productId]}}))
+      assert.ok(!details.isError)
+      assert.equal(details.structuredContent.products[0].price_minor, 2800)
+      assert.ok(!JSON.stringify(details).includes(privateName))
+    })
     const withdrawal=await post(seller,route+'/review',{action:'withdraw',expected_revision:2,draft_revision:4})
     const withdraw={approval_id:withdrawal.body.data.approval_id,expected_revision:2,draft_revision:4,confirmed:true}
     const wHeaders={'Idempotency-Key':'withdraw-once'}

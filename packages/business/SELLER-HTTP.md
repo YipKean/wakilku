@@ -129,6 +129,8 @@ npm --prefix packages/business run test:integration
 node --test packages/buyer-agent/integration/postgres.mjs
 ```
 
+The buyer permission tests in `test:integration` set both Decisions probabilities to zero. They run cleared turns through the buyer MCP server and use a buyer session for direct requests to the seller API. Search returns the published RM28 listing while the seller has a private RM30 edit. Draft reads and publication requests receive HTTP 403, including a publish request carrying a current seller approval.
+
 The new suite checks a clean database and an upgrade from tracked migration 001, checksum mismatch rejection, real HTTP session expiry/revocation/membership, buyer and cross-shop denial, body-identity injection, request origins, expired/stale challenges, concurrent confirmation/replay, transaction rollback and current T3 MCP publication/withdrawal. PostgreSQL is real; persona provisioning is deliberately fictional.
 
 Migration 002 is byte-for-byte T2's proposed catalogue-approvals.sql. Migration 003 adds the local demo session store and revokes PUBLIC privileges on both private tables. Existing tracked 001 databases upgrade without changing their records. An untracked manually installed approval table is not silently adopted; migrate that test setup through its owning lane.
